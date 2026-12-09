@@ -8,6 +8,7 @@ let passes = [];
 let state = { starred: [], hidden: [], expanded: [] };
 let routeVersion = 0;
 let stateQueue = Promise.resolve();
+let selectionQueue = Promise.resolve();
 
 function currentRoute() {
   const match = /^#\/pass\/([a-f0-9]{12})(?:\/(.*))?$/.exec(location.hash);
@@ -55,7 +56,18 @@ window.addEventListener('keydown', event => {
   if (event.key === 'Escape' && !event.defaultPrevented) backToGrid();
 });
 window.addEventListener('message', event => {
-  if (event.source === boardFrame()?.frame.contentWindow && event.data?.type === 'dfd-escape') backToGrid();
+  const board = boardFrame();
+  if (!board || event.origin !== 'null' || event.source !== board.frame.contentWindow) return;
+  const { type, question, option } = event.data ?? {};
+  if (type === 'dfd-escape') return backToGrid();
+  if (type !== 'dfd-restore' && type !== 'dfd-select') return;
+  selectionQueue = selectionQueue.then(async () => {
+    const url = '/api/pass/' + board.id + '/selections';
+    const result = type === 'dfd-restore'
+      ? await api(url + '?item=' + encodeURIComponent(board.item))
+      : await api(url, { item: board.item, question, option });
+    if (board === boardFrame()) event.source.postMessage({ type: 'dfd-selections', ...result }, '*');
+  }).catch(error => console.error('Could not load or save selections:', error));
 });
 
 try {

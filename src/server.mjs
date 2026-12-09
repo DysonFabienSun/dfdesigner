@@ -2,11 +2,12 @@ import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { DATA_DIR, ensureDataDir, HOST, PORT, readRoots, URL_BASE } from './config.mjs';
 import { createRegistry } from './registry.mjs';
-import { inspectPass, safePassFile, servePassFile } from './pass.mjs';
+import { inspectPass, itemKind, safePassFile, servePassFile } from './pass.mjs';
 import { createState } from './state.mjs';
 import { activateEgo, launchEgo } from './ego.mjs';
 import { createEvents } from './events.mjs';
 import { capturePass } from './snapshots.mjs';
+import { getSelections, toggleSelection } from './selections.mjs';
 
 const registry = createRegistry(DATA_DIR);
 const state = createState(DATA_DIR);
@@ -116,15 +117,36 @@ function showWindow(show) {
   }, WINDOW_RECONNECT_MS);
 }
 
+async function selections(request, response, id) {
+  const pass = await registry.get(id);
+  if (!pass) return json(response, 404, { error: 'Unknown pass' });
+  const body = request.method === 'POST' ? await readBody(request) : null;
+  const item = body?.item ?? new URL(request.url, URL_BASE).searchParams.get('item');
+  if (typeof item !== 'string' || /[\\/]/.test(item) || itemKind(item) !== 'html' ||
+      (await safePassFile(pass.path, encodeURIComponent(item))).status !== 200) {
+    return json(response, 400, { error: 'Expected a board file.' });
+  }
+  if (request.method === 'GET') {
+    return json(response, 200, { selections: await getSelections(pass.path, item) });
+  }
+  if (typeof body?.question !== 'string' || typeof body?.option !== 'string') {
+    return json(response, 400, { error: 'Expected a question and option.' });
+  }
+  return json(response, 200, { selections: await toggleSelection(pass.path, item, body.question, body.option) });
+}
+
 async function handle(request, response) {
   if (request.headers.host !== new URL(URL_BASE).host) {
     return json(response, 403, { error: 'Forbidden' });
   }
+  const pathname = request.url.split('?')[0];
+  const selectionPath = /^\/api\/pass\/([a-f0-9]{12})\/selections$/.exec(pathname);
   if (request.method === 'POST') {
     if (request.headers.origin && request.headers.origin !== URL_BASE) {
       return json(response, 403, { error: 'Forbidden' });
     }
     if (request.url === '/api/show') return show(request, response);
+    if (selectionPath) return selections(request, response, selectionPath[1]);
     if (request.url === '/api/stop') {
       json(response, 200, { ok: true });
       clearTimeout(launchTimer);
@@ -139,7 +161,6 @@ async function handle(request, response) {
       return saved ? json(response, 200, saved) : json(response, 400, { error: 'Invalid sidebar state change.' });
     }
   }
-  const pathname = request.url.split('?')[0];
   if (request.method === 'GET' || request.method === 'HEAD') {
     const passFile = /^\/p\/([a-f0-9]{12})\/(.*)$/.exec(pathname);
     if (passFile) {
@@ -149,6 +170,7 @@ async function handle(request, response) {
     }
   }
   if (request.method === 'GET') {
+    if (selectionPath) return selections(request, response, selectionPath[1]);
     if (pathname === '/api/health') return json(response, 200, { ok: true, app: 'dfdesigner' });
     if (pathname === '/api/events') {
       if (request.headers['sec-fetch-site'] === 'cross-site') return json(response, 403, { error: 'Forbidden' });

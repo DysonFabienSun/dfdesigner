@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
+import path from 'node:path';
+import test from 'node:test';
+import { getSelections, toggleSelection } from '../src/selections.mjs';
+
+async function fixture(t) {
+  const scratch = path.resolve('.scratch/2026-12-09-001');
+  await mkdir(scratch, { recursive: true });
+  const folder = await mkdtemp(path.join(scratch, 'selection-'));
+  t.after(() => rm(folder, { force: true, recursive: true }));
+  return folder;
+}
+
+test('selects, restores, replaces and clears an option while keeping the file', async t => {
+  const folder = await fixture(t);
+  const item = 'board.html';
+  assert.deepEqual(await getSelections(folder, item), {});
+  assert.deepEqual(await toggleSelection(folder, item, 'Q1', 'a'), { Q1: 'a' });
+  assert.deepEqual(await toggleSelection(folder, item, 'Q1', 'b'), { Q1: 'b' });
+  assert.deepEqual(await getSelections(folder, item), { Q1: 'b' });
+  const yaml = path.join(folder, 'selections.yaml');
+  assert.match(await readFile(yaml, 'utf8'), /^# Written by DFDesigner\. The owner's chat reply overrides this file\.\nupdated: .+\nboard\.html:\n  Q1: b\n$/);
+  assert.deepEqual(await toggleSelection(folder, item, 'Q1', 'b'), {});
+  assert.doesNotMatch(await readFile(yaml, 'utf8'), /board\.html|Q1/);
+});
+
+test('preserves other items and questions across concurrent writes', async t => {
+  const folder = await fixture(t);
+  await Promise.all([
+    toggleSelection(folder, 'board.html', 'Q1', 'b'),
+    toggleSelection(folder, 'board.html', 'Q2', 'a'),
+    toggleSelection(folder, 'other.htm', 'Q1', 'c'),
+  ]);
+  assert.deepEqual(await getSelections(folder, 'board.html'), { Q1: 'b', Q2: 'a' });
+  assert.deepEqual(await toggleSelection(folder, 'board.html', 'Q1', 'b'), { Q2: 'a' });
+  assert.deepEqual(await getSelections(folder, 'other.htm'), { Q1: 'c' });
+});

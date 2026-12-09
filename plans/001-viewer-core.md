@@ -70,7 +70,7 @@ An agent runs `dfd show <folder or file>` and the owner sees that pass in one de
 - [x] S5 Main pane: header, single-HTML full view, grid, focus and back, empty state (Q21, Q24, Q25). — check: screenshots `.scratch/2026-12-09-001/single.png`, `grid.png` (fixture pass with 1 HTML, 1 PNG, 1 GIF, 1 MP4, plus an `assets/` folder that must not appear), `focused.png`.
 - [x] S6 Window launch and focus: server-sent events `/api/events`, `show` handling in the UI, Ego launch with `ego-profile/`, `AppActivate`, `dfd stop` (Q14). — check: `node bin/dfd.mjs show <fixture pass A>` opens one window; `node bin/dfd.mjs show <fixture pass B>` switches the same window to B with no second window (count visible Ego windows titled `DFDesigner*` = 1); `node bin/dfd.mjs stop` ends the server.
 - [x] S7 Snapshots (Q12): after a `show`, a background headless Ego run per HTML item writes `.dfd/snapshots/`, using `ego-headless-profile/`; the grid uses them. — check: after `dfd show` of the fixture pass, `<pass>/.dfd/snapshots/<item>.png` exists, is 1440×900, and the grid tile shows it.
-- [ ] S8 Selections (Q23): `src/ui/inject.js`, `POST /api/pass/<id>/selections`, YAML write and restore. — check: `node --test tests/selections.test.mjs` passes (select, replace, clear, multiple items in one file); a fixture board with `data-q="Q1" data-opt="a|b"` and `Q2` shows the outline after clicking and again after reload.
+- [x] S8 Selections (Q23): `src/ui/inject.js`, `POST /api/pass/<id>/selections`, YAML write and restore. — check: `node --test tests/selections.test.mjs` passes (select, replace, clear, multiple items in one file); a fixture board with `data-q="Q1" data-opt="a|b"` and `Q2` shows the outline after clicking and again after reload.
 - [ ] S9 Live reload (Q13). — check: with the fixture pass open, editing its HTML updates the window within 1 s; editing a file in an unrelated folder does nothing.
 - [ ] S10 Docs: `README.md` run instructions (`dfd show`, `dfd stop`, data folder, first-run wizard per Q26, `data-q`/`data-opt` markup for board authors). — check: README covers each item listed here.
 
@@ -107,5 +107,7 @@ ode --test tests/ → Could not find 'tests/'. No listener on port 47800. Ego ex
 - S6: Window check opened Previous board, then Asset comparison in the same visible foreground Ego HWND. dfd stop removed the listener; restart also reused the window (implementation in this commit).
 
 - S7: dfd show produced board.html.png; PIL measured 1440×900, API reported the snapshot, and Ego grid.png showed the HTML tile (implementation in this commit).
+
+- S8: node --test tests/selections.test.mjs → 2 passed, 0 failed. Headless Ego confirmed Q1 b YAML, 2 px cyan outline, reload restoration and second-click clearing (implementation in this commit).
 
 ## Review
