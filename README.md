@@ -1,7 +1,47 @@
 # DFDesigner
 
-A local viewer for design passes: HTML boards, images, GIFs and video that agents send for review, shown in one dedicated window instead of scattered across apps.
+DFDesigner opens design passes in a dedicated Ego Lite window. A pass is a folder containing an HTML board, images, GIFs, or video. The sidebar keeps previously shown passes grouped by project and subject.
 
-Behavior: [SPEC.md](SPEC.md). Status: [plans/README.md](plans/README.md).
+## Run
 
-Run (once implemented): `node bin/dfd.mjs show <folder>`
+Use PowerShell 7 with Node.js 24 and Ego Lite installed at
+`C:\Program Files\Citro Labs\ego lite\Application\ego.exe`.
+
+```powershell
+npm ci
+node bin/dfd.mjs show 'C:/path/to/pass'
+node bin/dfd.mjs show 'C:/path/to/pass/board.html'
+node bin/dfd.mjs stop
+```
+
+For the shorter `dfd show` and `dfd stop` commands, run `npm link` once from this checkout. Showing a folder opens its single HTML board or a grid of items. Showing a file opens its pass and focuses that item. Use `--project`, `--subject`, and `--title` to override inferred labels. Use `--no-window` to register a pass and capture its snapshots without opening a window.
+
+The first window on a new DFDesigner profile opens Ego Lite's one-time setup wizard. Complete it to use that profile. DFDesigner uses its own profile and keeps data at
+`D:/1. Workflow/2. Resources (for Projects)/DFS/DFDesigner/`.
+Set `DFD_DATA_DIR` to use a different folder. The local server binds to `127.0.0.1:47800`. Its detached CLI launch writes `server.log` in the data folder.
+
+## Prepare a pass
+
+Keep viewable items at the top level and shared resources under `assets/`. An optional `pass.yaml` can provide a title and order items:
+
+```yaml
+title: Layout studies
+items:
+  - file: board.html
+    title: Composition
+  - file: palette.png
+    title: Palette
+```
+
+Each `dfd show` refreshes the PNG for every HTML item under `.dfd/snapshots/`. Copy board resources into the pass to preserve the live board as well.
+
+To let the owner record an option, give each marked element a question and option:
+
+```html
+<button data-q="Q1" data-opt="a">Stack</button>
+<button data-q="Q1" data-opt="b">Columns</button>
+```
+
+A click saves the choice in `selections.yaml`. Clicking the same choice again clears it. The owner's chat reply overrides the file.
+
+See [the behavior spec](SPEC.md) and [plan status](plans/README.md).

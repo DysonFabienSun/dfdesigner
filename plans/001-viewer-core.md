@@ -72,7 +72,7 @@ An agent runs `dfd show <folder or file>` and the owner sees that pass in one de
 - [x] S7 Snapshots (Q12): after a `show`, a background headless Ego run per HTML item writes `.dfd/snapshots/`, using `ego-headless-profile/`; the grid uses them. — check: after `dfd show` of the fixture pass, `<pass>/.dfd/snapshots/<item>.png` exists, is 1440×900, and the grid tile shows it.
 - [x] S8 Selections (Q23): `src/ui/inject.js`, `POST /api/pass/<id>/selections`, YAML write and restore. — check: `node --test tests/selections.test.mjs` passes (select, replace, clear, multiple items in one file); a fixture board with `data-q="Q1" data-opt="a|b"` and `Q2` shows the outline after clicking and again after reload.
 - [x] S9 Live reload (Q13). — check: with the fixture pass open, editing its HTML updates the window within 1 s; editing a file in an unrelated folder does nothing.
-- [ ] S10 Docs: `README.md` run instructions (`dfd show`, `dfd stop`, data folder, first-run wizard per Q26, `data-q`/`data-opt` markup for board authors). — check: README covers each item listed here.
+- [x] S10 Docs: `README.md` run instructions (`dfd show`, `dfd stop`, data folder, first-run wizard per Q26, `data-q`/`data-opt` markup for board authors). — check: README covers each item listed here.
 
 ## Acceptance checks
 - [ ] `node --test tests/` → all tests pass, zero failures.
@@ -91,8 +91,7 @@ An agent runs `dfd show <folder or file>` and the owner sees that pass in one de
 - Resizable left bar, light theme, search.
 
 ## Execution notes
-Baseline: 62bd0ac, 2026-12-09. Clean main. Only the plan and index differ from Base 76cc9cd. Node v24.18.0 and npm 12.0.1 available. 
-ode --test tests/ → Could not find 'tests/'. No listener on port 47800. Ego executable and DFS token source present.
+Baseline: 62bd0ac, 2026-12-09. Clean main. Only the plan and index differ from Base 76cc9cd. Node v24.18.0 and npm 12.0.1 available. `node --test tests/` reported "Could not find 'tests/'". No listener on port 47800. Ego executable and DFS token source present.
 
 - S1: Fixture server /api/health → {"ok":true,"app":"dfdesigner"} (implementation in this commit).
 
@@ -111,5 +110,7 @@ ode --test tests/ → Could not find 'tests/'. No listener on port 47800. Ego ex
 - S8: node --test tests/selections.test.mjs → 2 passed, 0 failed. Headless Ego confirmed Q1 b YAML, 2 px cyan outline, reload restoration and second-click clearing (implementation in this commit).
 
 - S9: Headless Ego reloaded edited HTML in 343 ms. An edit outside the open pass left the same iframe active (implementation in this commit).
+
+- S10: README covers show and stop, the data directory, the first-run wizard and author markup. Added an explicit Node directory test entry to support the plan acceptance command (implementation in this commit).
 
 ## Review
