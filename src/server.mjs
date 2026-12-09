@@ -5,7 +5,7 @@ import { createRegistry } from './registry.mjs';
 import { inspectPass, itemKind, passFileUrl, safePassFile, servePassFile } from './pass.mjs';
 import { servingRoot } from './infer.mjs';
 import { createState } from './state.mjs';
-import { activateEgo, launchEgo } from './ego.mjs';
+import { activateEgo, launchEgo, setEgoIcon } from './ego.mjs';
 import { createEvents } from './events.mjs';
 import { capturePass } from './snapshots.mjs';
 import { getSelections, toggleSelection } from './selections.mjs';
@@ -217,6 +217,7 @@ async function handle(request, response, pathname) {
         activateEgo();
       }
       events.connect(response, pendingShow);
+      setEgoIcon();
       for (const capture of waitingForWindow) capture();
       pendingShow = undefined;
       launching = undefined;

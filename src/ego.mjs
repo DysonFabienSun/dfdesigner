@@ -21,11 +21,21 @@ export function launchEgo(show) {
   return child;
 }
 
-export function activateEgo() {
+function runWindowHelper(...args) {
   const child = spawn('pwsh', [
     '-NoProfile', '-NonInteractive', '-File',
     fileURLToPath(new URL('./activate-window.ps1', import.meta.url)),
     '-Profile', EGO_PROFILE,
+    '-Icon', fileURLToPath(new URL('../assets/icon/dfdesigner.ico', import.meta.url)),
+    ...args,
   ], { windowsHide: true, stdio: ['ignore', 'inherit', 'inherit'] });
-  child.on('error', error => console.error('Could not activate Ego:', error.message));
+  child.on('error', error => console.error('Could not run the Ego window helper:', error.message));
+}
+
+export function activateEgo() {
+  runWindowHelper();
+}
+
+export function setEgoIcon() {
+  runWindowHelper('-IconOnly');
 }

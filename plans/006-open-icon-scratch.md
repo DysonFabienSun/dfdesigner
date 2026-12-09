@@ -53,3 +53,5 @@ The owner can open DFDesigner from the Start menu without a pass. The window's t
 ## Execution notes
 
 Baseline: `670167a`, 2026-12-09, clean `main`. `node --test tests/infer.test.mjs tests/ego.test.mjs` passed 6/6. The recorded plan base `2b7417b` differs from the execution baseline because the intervening commit only updates plans, including adding P6. The implementation matches the plan context.
+
+- S1 `91f7e5f`. `node --test tests/infer.test.mjs` passed 6/6, including both scratch roots, mixed case and separator styles, priority over a configured project root, and the fallback for an unrelated Temp folder.
