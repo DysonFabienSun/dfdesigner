@@ -1,7 +1,7 @@
 # P4 — App icon
 <!-- File plans/004-app-icon.md; ID P4. IDs: DFDesign standards/ids.md. -->
 
-Status: ready
+Status: review
 Base: 720e37a
 Created: 2026-12-09 · Approved: 2026-12-09
 
@@ -27,17 +27,33 @@ DFDesigner shows its own DFS icon (coral, rotated pen nib) as the favicon of its
 - No new runtime dependency.
 
 ## Steps
-- [ ] S1 Build into `.scratch/2026-12-09-004/icon/` with the command in Context, check `check-sheet.png`, copy the outputs per Q1. — check: build exits 0 (centring check passed); `assets/icon/` has 13 files plus `SOURCE.md`.
-- [ ] S2 Favicon (Q2) and sidebar header icon (Q3). — check: `Invoke-WebRequest http://127.0.0.1:47800/favicon.svg` → 200 `image/svg+xml`, `/favicon.ico` → 200; CDP screenshot of the sidebar header.
+- [x] S1 Build into `.scratch/2026-12-09-004/icon/` with the command in Context, check `check-sheet.png`, copy the outputs per Q1. — check: build exits 0 (centring check passed); `assets/icon/` has 13 files plus `SOURCE.md`.
+- [x] S2 Favicon (Q2) and sidebar header icon (Q3). — check: `Invoke-WebRequest http://127.0.0.1:47800/favicon.svg` → 200 `image/svg+xml`, `/favicon.ico` → 200; CDP screenshot of the sidebar header.
 
 ## Acceptance checks
-- [ ] `node --test tests/` → all pass.
-- [ ] Sidebar header screenshot `.scratch/2026-12-09-004/header.png`, dark theme: 20 px coral pen-nib icon before "DFDesigner", vertically centred on the text.
+- [x] `node --test tests/` → all pass.
+- [x] Sidebar header screenshot `.scratch/2026-12-09-004/header.png`, dark theme: 20 px coral pen-nib icon before "DFDesigner", vertically centred on the text.
 - [ ] After `dfd stop` and a fresh `dfd show`, the window's favicon is the DFDesigner icon (title bar or app-window icon, whichever Ego shows); the taskbar result is recorded per Q4.
 
 ## Out of scope
 - Start menu shortcut, custom taskbar identity (AppUserModelID), installer.
 
 ## Execution notes
+
+Baseline: `99b1d3e` (2026-12-09), clean `main`. `720e37a..99b1d3e` only adds P4 and indexes it. `node --test tests/` returned 15 passes. The running viewer served `/` with no icon links or sidebar image, and both favicon routes returned 404. `assets/icon/` was absent. DFDesign was clean at `4f47a05`.
+
+- S1 `daba8b7`: `python "D:/1. Workflow/2. Resources (for Projects)/DFS/DFDesign/design/generate/build-icons.py" .scratch/2026-12-09-004/icon dfdesigner` exited 0 with `OK`. All six frames had equal top, bottom, left and right margins. Inspected `icon/check-sheet.png` on light and dark. `assets/icon/` contains 13 byte-identical generated files and `SOURCE.md`.
+- S2 `6dcdad4`: `Invoke-WebRequest` against `http://127.0.0.1:47800` returned 200 for `/favicon.svg` (`image/svg+xml`, 1,498 bytes), `/favicon.ico` (`image/vnd.microsoft.icon`, 18,631 bytes), and `/dfdesigner-20.svg` (`image/svg+xml`, 1,410 bytes). `node --check src/server.mjs` and `git diff --check` exited 0.
+- Acceptance at `6dcdad4`: `node --test tests/` returned 15 passes, zero failures or skips. `node .scratch/2026-12-09-004/header.mjs` captured the dark header in headless Ego over CDP and measured a 20 × 20 px icon with an 8 px gap and a 0 px vertical centre offset. Visual inspection confirmed the coral pen motif.
+
+Evidence: `.scratch/2026-12-09-004/icon/check-sheet.png`, `.scratch/2026-12-09-004/header.png`. Preliminary isolated-window evidence is in `.scratch/2026-12-09-004/title-bar.png` and `.scratch/2026-12-09-004/taskbar-icon-2.png`.
+
+Follow-ups: The reviewer will run Q4 on the existing DFDesigner Ego profile. Before that handoff, an isolated `dfd stop` and fresh `dfd show` on ports 47940/47941 showed the DFDesigner icon in the title bar and Ego's icon in the Windows taskbar. A custom taskbar identity remains outside P4.
+
+Proposed AGENTS.md rules: Use headless Ego with disposable profiles for UI evidence. Use the existing DFDesigner profile for an approved visible-window check because a new visible profile opens Ego's first-run wizard on the owner's desktop.
+
+Blocked: None for implementation. Q4 acceptance is pending reviewer verification at the coordinator's direction.
+
+Summary: Built and wired the generated DFDesigner icon in the sidebar and as the SVG favicon with ICO fallback. The existing viewer server was restarted on its normal ports. DFDesign and its art library were left untouched. The isolated visible Ego profile opened its first-run wizard, so further visible verification was handed to the reviewer.
 
 ## Review
