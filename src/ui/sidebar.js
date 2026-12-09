@@ -11,7 +11,7 @@ function passRow(pass, context) {
   row.dataset.passId = pass.id;
   const link = element('a', 'pass-link');
   link.href = route(pass.id);
-  link.title = [pass.project, pass.subject, pass.title].filter(Boolean).join(' / ');
+  link.title = recent ? `${pass.title} · ${pass.project}` : pass.title;
   if (chosen === pass.id) link.setAttribute('aria-current', 'page');
   const title = element('span', 'pass-name', pass.title);
   link.append(title);

@@ -67,10 +67,9 @@ button, .pass-link { border-radius: var(--dfs-radius); }
 
 .pass-link {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   flex: 1;
-  gap: 0 8px;
   min-width: 0;
   padding: 6px;
   color: inherit;
@@ -78,13 +77,29 @@ button, .pass-link { border-radius: var(--dfs-radius); }
 }
 
 .pass-name, .recent-project {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .recent-project, .missing-label { color: var(--dfs-night-muted); font-size: 11px; }
-.missing-label { border: 1px solid var(--dfs-night-line2); border-radius: var(--dfs-radius); padding: 0 4px; }
+
+.recent-project {
+  /* Use space left after the pass name and badge, including the leading space. */
+  flex: 1 0 0;
+  max-width: max-content;
+  text-indent: 8px;
+}
+
+.missing-label {
+  flex: none;
+  margin-inline-start: 8px;
+  border: 1px solid var(--dfs-night-line2);
+  border-radius: var(--dfs-radius);
+  padding: 0 4px;
+  white-space: nowrap;
+}
 
 .row-action, .older {
   background: transparent;
