@@ -12,7 +12,10 @@ import { createPassWatcher } from './watch.mjs';
 
 const registry = createRegistry(DATA_DIR);
 const state = createState(DATA_DIR);
-const events = createEvents();
+const events = createEvents(() => {
+  watchVersion++;
+  watcher.close();
+});
 const watcher = createPassWatcher(id => events.send('reload', { id }));
 const shutdown = new AbortController();
 const waitingForWindow = new Set();
@@ -213,7 +216,9 @@ async function handle(request, response) {
     if (file) {
       const [name, type] = file;
       const body = await readFile(new URL(`./ui/${name}`, import.meta.url));
-      response.writeHead(200, { 'Content-Type': `${type}; charset=utf-8`, 'Cache-Control': 'no-store' });
+      const headers = { 'Content-Type': `${type}; charset=utf-8`, 'Cache-Control': 'no-store' };
+      if (name === 'index.html') headers['Content-Security-Policy'] = 'frame-src ' + URL_BASE + '/p/; object-src \'none\'';
+      response.writeHead(200, headers);
       return response.end(body);
     }
   }

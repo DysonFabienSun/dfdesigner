@@ -45,7 +45,10 @@ async function openRoute(updateWatch = true) {
       if (updateWatch) api('/api/watch', { id }).catch(console.error);
     }
   } catch (error) {
-    if (version === routeVersion) displayMessage(error.message);
+    if (version === routeVersion) {
+      displayMessage(error.message);
+      if (updateWatch) api('/api/watch', { id: null }).catch(console.error);
+    }
   }
 }
 
@@ -84,6 +87,9 @@ try {
 }
 
 const events = new EventSource('/api/events');
+events.addEventListener('open', () => {
+  api('/api/watch', { id: currentRoute().id ?? null }).catch(console.error);
+});
 events.addEventListener('reload', event => {
   if (currentRoute().id === JSON.parse(event.data).id) openRoute(false);
 });

@@ -1,4 +1,4 @@
-export function createEvents() {
+export function createEvents(disconnect) {
   const clients = new Set();
   return {
     get connected() { return clients.size > 0; },
@@ -15,6 +15,7 @@ export function createEvents() {
       response.on('close', () => {
         clearInterval(heartbeat);
         clients.delete(response);
+        if (!clients.size) disconnect();
       });
     },
     send(event, data) {
