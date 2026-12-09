@@ -1,7 +1,7 @@
 # P3 — Recommended default, right-click deny, clearer selection
 <!-- File plans/003-recommend-and-deny.md; ID P3. IDs: DFDesign standards/ids.md. -->
 
-Status: review
+Status: done
 Base: 8849b83
 Created: 2026-12-09 · Approved: 2026-12-09
 
