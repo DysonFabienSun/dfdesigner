@@ -26,6 +26,9 @@ button, .pass-link { border-radius: var(--dfs-radius); }
 }
 
 .sidebar-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   padding: 16px 20px;
   border-bottom: 1px solid var(--dfs-night-line);
   font-size: 16px;

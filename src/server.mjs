@@ -27,14 +27,17 @@ let watchVersion = 0;
 const WINDOW_RECONNECT_MS = 650;
 
 const uiFiles = new Map([
-  ['/', ['index.html', 'text/html']],
-  ['/app.css', ['app.css', 'text/css']],
-  ['/app.js', ['app.js', 'text/javascript']],
-  ['/dom.js', ['dom.js', 'text/javascript']],
-  ['/sidebar.js', ['sidebar.js', 'text/javascript']],
-  ['/viewer.js', ['viewer.js', 'text/javascript']],
-  ['/inject.js', ['inject.js', 'text/javascript']],
-  ['/tokens.css', ['tokens.css', 'text/css']],
+  ['/', ['./ui/index.html', 'text/html; charset=utf-8']],
+  ['/app.css', ['./ui/app.css', 'text/css; charset=utf-8']],
+  ['/app.js', ['./ui/app.js', 'text/javascript; charset=utf-8']],
+  ['/dom.js', ['./ui/dom.js', 'text/javascript; charset=utf-8']],
+  ['/sidebar.js', ['./ui/sidebar.js', 'text/javascript; charset=utf-8']],
+  ['/viewer.js', ['./ui/viewer.js', 'text/javascript; charset=utf-8']],
+  ['/inject.js', ['./ui/inject.js', 'text/javascript; charset=utf-8']],
+  ['/tokens.css', ['./ui/tokens.css', 'text/css; charset=utf-8']],
+  ['/favicon.ico', ['../assets/icon/dfdesigner.ico', 'image/vnd.microsoft.icon']],
+  ['/favicon.svg', ['../assets/icon/dfdesigner-256.svg', 'image/svg+xml']],
+  ['/dfdesigner-20.svg', ['../assets/icon/dfdesigner-20.svg', 'image/svg+xml']],
 ]);
 
 async function passDetails(pass) {
@@ -235,9 +238,9 @@ async function handle(request, response, pathname) {
     const file = uiFiles.get(pathname);
     if (file) {
       const [name, type] = file;
-      const body = await readFile(new URL(`./ui/${name}`, import.meta.url));
-      const headers = { 'Content-Type': `${type}; charset=utf-8`, 'Cache-Control': 'no-store' };
-      if (name === 'index.html') {
+      const body = await readFile(new URL(name, import.meta.url));
+      const headers = { 'Content-Type': type, 'Cache-Control': 'no-store' };
+      if (pathname === '/') {
         headers['Content-Security-Policy'] = `frame-src ${BOARD_URL}/p/; frame-ancestors 'none'; object-src 'none'`;
       }
       response.writeHead(200, headers);
