@@ -1,0 +1,53 @@
+# P6 — Open command, Start shortcut, crisp icon, scratch grouping
+<!-- File plans/006-open-icon-scratch.md; ID P6. IDs: DFDesign standards/ids.md. -->
+
+Status: ready
+Base: 2b7417b
+Created: 2026-12-09 · Approved: 2026-12-09
+
+> **Executor:** read this whole file and `AGENTS.md` first. The Decisions are settled; don't relitigate them. Work the Steps in order, one commit per step where practical, and tick each box as it lands. Record baseline, results, deviations and follow-ups under Execution notes only. Stop and ask if a step conflicts with the code. Set Status to `review` when every step is done.
+
+## Goal
+The owner can open DFDesigner from the Start menu without a pass. The window's taskbar icon is crisp every time. Passes in agent scratch folders are grouped under readable project names instead of a session ID.
+
+## Context
+- `bin/dfd.mjs` has only `show <path>` and `stop`. `show` posts to `/api/show`; `src/server.mjs` `showWindow(show)` either sends a `show` event and calls `activateEgo()` (window connected) or launches Ego with `launchEgo(pendingShow)` after `WINDOW_RECONNECT_MS`. `egoLaunchArgs(show)` in `src/ego.mjs` always builds a `#/pass/<id>` URL.
+- `src/ui/app.js` `currentRoute()` returns no id for an empty hash; the viewer then shows no pass.
+- Blurry icon (P5-R1-A): Ego sets the window's big icon (32×32) by upscaling the 16 px favicon. Sending `WM_SETICON` (0x80) with `LoadImage(assets/icon/dfdesigner.ico, IMAGE_ICON, 32, 32, LR_LOADFROMFILE)` for `ICON_BIG` and the 16×16 frame for `ICON_SMALL` fixed it (owner confirmed), but it is lost when the window is reopened. `assets/icon/dfdesigner.ico` has 16, 20, 24, 32, 48, 256 frames.
+- `src/activate-window.ps1` finds the DFDesigner window (visible, owned by an `ego.exe` with the window profile, title starting `DFDesigner`) and foregrounds it.
+- `src/infer.mjs` `classify()`: paths outside the projects, GP and art roots fall to the default (project = grandparent folder name, serving root = grandparent). Claude session scratchpads look like `C:/Users/<u>/AppData/Local/Temp/claude/<id>/<session-uuid>/scratchpad/<pass>`, so the project shows as the session UUID. Orca chat scratch looks like `C:/Users/<u>/AppData/Roaming/orca/chat-scratch/<id>/<pass or file>`.
+- Existing DFS Start shortcuts live in `%APPDATA%\Microsoft\Windows\Start Menu\Programs\` (e.g. `DFVox.lnk`: windowless target, `IconLocation` = the project `.ico`, `WorkingDirectory` = the project folder).
+
+## Decisions
+- Q1 Claude scratchpad rule (owner: ok): a folder whose normalized path contains `/Temp/claude/<seg>/<seg>/scratchpad/` (case-insensitive) gets project `Scratchpad`, subject empty, title = the folder name as today, serving root = that `scratchpad` folder. A pass that is the `scratchpad` folder itself gets the same project and root.
+- Q2 Orca chat rule (owner: ok): a folder under `/orca/chat-scratch/<id>/` (case-insensitive) gets project `Orca chat`, subject empty, serving root = the `<id>` folder. The pass `<id>` folder itself gets the same.
+- Q1 and Q2 are checked before the projects/GP/art rules. Recognition is by path pattern only; no new config root.
+- Q3 Crisp icon (owner: ok): a helper sets `WM_SETICON` on the DFDesigner window: `ICON_BIG` from the ICO at `GetSystemMetricsForDpi(SM_CXICON, dpi)` and `ICON_SMALL` at `GetSystemMetricsForDpi(SM_CXSMICON, dpi)`, with `dpi = GetDpiForWindow(window)`; `LoadImage` picks the nearest frame. The helper is `src/activate-window.ps1` with a new `-IconOnly` switch (shared window lookup); without the switch it sets the icon and then activates, as today. Icon handles are not destroyed (the window keeps using them).
+  - It runs on every `/api/events` connection (window opened, reloaded or reconnected) with `-IconOnly`, so it never steals focus on reload, and on every activation (`activateEgo`).
+  - The window title may not be set yet when the event stream connects: in `-IconOnly` mode the lookup retries for up to 3 s before giving up quietly (log one line, exit 0).
+  - `src/ego.mjs` exports `setEgoIcon()` (spawns the helper with `-IconOnly`); ICO path from `assets/icon/dfdesigner.ico` resolved from the module URL and passed as `-Icon`.
+- Q4 `dfd open` (owner: ok): new CLI command with no arguments. It starts the server like `show`, then `POST /api/open`. The server: window connected → `activateEgo()`; otherwise launch Ego at the viewer root URL (no hash), using the same launch/reconnect timer path as `showWindow` so concurrent `open`/`show` calls don't open two windows. `egoLaunchArgs(show)` accepts `undefined` and then omits the hash. The viewer with no hash opens the most recent pass in Recent if there is one, else shows the empty state.
+  - `/api/open` has the same same-origin and method checks as `/api/show`. Usage string gains `dfd open`.
+- Q5 Start shortcut (owner: ok): `scripts/install-shortcut.ps1` (new, idempotent) writes `%APPDATA%\Microsoft\Windows\Start Menu\Programs\DFDesigner.lnk`: target `C:\Windows\System32\conhost.exe`, arguments `--headless "<node.exe>" "<repo>\bin\dfd.mjs" open` (node path from `(Get-Command node).Source`), `WorkingDirectory` = repo, `IconLocation` = `<repo>\assets\icon\dfdesigner.ico,0`, description `DFDesigner`. The executor writes and tests the script but does **not** run it against the real Start menu: test it with `-Path` pointing into `.scratch/`. The reviewer installs the real shortcut.
+- Q6 The taskbar still groups the window under Ego Lite; a separate taskbar identity is out of scope.
+
+## Constraints
+- **Do not open any visible Ego window** (AGENTS.md). Icon and `open` window behaviour are checked by the reviewer.
+- Do not stop or restart the owner's running server on port 47800; use fixture data folders and, for server tests, ports the tests already use.
+
+## Steps
+- [ ] S1 Q1, Q2 in `src/infer.mjs`; cases in `tests/infer.test.mjs` (synthetic paths, both slash styles): a Claude scratchpad pass, the scratchpad folder itself, an Orca chat pass, and an unrelated `Temp` folder still using the default rule. — check: `node --test tests/infer.test.mjs` passes.
+- [ ] S2 Q3: `-IconOnly`/`-Icon` in `src/activate-window.ps1`, `setEgoIcon()` and the `-Icon` argument in `src/ego.mjs`, calls in `src/server.mjs` on each events connection. — check: `pwsh -NoProfile -File src/activate-window.ps1 -Profile <nonexistent folder> -Icon assets/icon/dfdesigner.ico -IconOnly` exits 0 with one "not found" line after ≤ 3 s; the script parses (`[scriptblock]::Create`) and the C# compiles in a headless run.
+- [ ] S3 Q4: `dfd open`, `/api/open`, `egoLaunchArgs(undefined)`, viewer default to the most recent pass. — check: `tests/ego.test.mjs` covers `egoLaunchArgs(undefined)` (root URL, no `#`); a headless CDP screenshot of the viewer root on a fixture data folder with two passes shows the most recent one; `node bin/dfd.mjs` usage lists `open`.
+- [ ] S4 Q5: `scripts/install-shortcut.ps1` with a `-Path` parameter (default the Start menu path above). — check: run with `-Path .scratch/2026-12-09-006/DFDesigner.lnk`; reading it back via `WScript.Shell` shows the target, arguments, working directory and icon from Q5.
+- [ ] S5 SPEC: Showing gains `dfd open`; Window notes the ICO-based icon; Unit notes the scratch grouping. — check: SPEC states all three.
+
+## Acceptance checks
+- [ ] `node --test tests/` → all pass.
+- [ ] `rg -n "chat-scratch|scratchpad" src/infer.mjs` → both rules present.
+- [ ] Reviewer only: install the real shortcut; Start → DFDesigner opens or focuses the window with no console flash; after a fresh launch the taskbar icon is crisp (`WM_GETICON ICON_BIG` returns a handle whose `GetIconInfo` bitmap is the ICO's 32 px frame); a scratchpad pass shows under `Scratchpad`.
+
+## Out of scope
+- Own taskbar identity (AppUserModelID), pinning, hiding existing scratch passes in the owner's registry, uninstalling the shortcut.
+
+## Execution notes

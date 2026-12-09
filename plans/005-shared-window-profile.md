@@ -1,7 +1,7 @@
 # P5 — One window profile
 <!-- File plans/005-shared-window-profile.md; ID P5. IDs: DFDesign standards/ids.md. -->
 
-Status: review
+Status: done
 Base: f359f1a
 Created: 2026-12-09 · Approved: 2026-12-09
 
@@ -35,7 +35,7 @@ Ego's first-run wizard never appears again because of DFDesigner: every visible 
 ## Acceptance checks
 - [x] `node --test tests/` → all pass.
 - [x] `rg -n "ego-profile" src` → only `src/config.mjs` (the default path); `rg -n "path.join\(DATA_DIR, 'ego-profile'\)" src` → no matches.
-- [ ] Reviewer only: after `dfd stop`, a server started with `DFD_DATA_DIR` set to a new `.scratch` folder and `dfd show <fixture>` opens or reuses a window in the owner's existing profile (process command line shows `DFS\DFDesigner\ego-profile`), with no first-run wizard; the real server is restarted afterwards.
+- [x] Reviewer only: after `dfd stop`, a server started with `DFD_DATA_DIR` set to a new `.scratch` folder and `dfd show <fixture>` opens or reuses a window in the owner's existing profile (process command line shows `DFS\DFDesigner\ego-profile`), with no first-run wizard; the real server is restarted afterwards.
 
 ## Out of scope
 - Seeding Ego's first-run markers; separate QA profiles; custom taskbar identity.
