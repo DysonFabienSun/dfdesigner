@@ -18,6 +18,7 @@ One place to see what agents make for review: HTML boards, images, GIFs and vide
 
 ## Window
 - A dedicated Ego Lite app window (`--app`) with its own profile, separate from the owner's browsing.
+- Every DFDesigner window uses the same dedicated profile regardless of the server's data folder.
 - Left bar: Recent at the top, then a tree of Project → Subject → Pass, newest first. Old passes collapse by default. Passes can be starred or hidden; this is app state only and never touches files.
 - Main pane: a pass with exactly one HTML item shows the board full size and any other items in a thumbnail strip. Passes with multiple HTML items or with only media use a grid. Clicking a tile focuses it.
 
