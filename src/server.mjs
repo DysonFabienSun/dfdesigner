@@ -14,6 +14,8 @@ const uiFiles = new Map([
   ['/app.js', ['app.js', 'text/javascript']],
   ['/dom.js', ['dom.js', 'text/javascript']],
   ['/sidebar.js', ['sidebar.js', 'text/javascript']],
+  ['/viewer.js', ['viewer.js', 'text/javascript']],
+  ['/inject.js', ['inject.js', 'text/javascript']],
   ['/tokens.css', ['tokens.css', 'text/css']],
 ]);
 

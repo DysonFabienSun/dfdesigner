@@ -1,7 +1,7 @@
-import { api, element } from './dom.js';
+import { api, route } from './dom.js';
 import { renderSidebar } from './sidebar.js';
+import { boardFrame, displayMessage, displayPass } from './viewer.js';
 
-const passPane = document.querySelector('#pass');
 const showHidden = document.querySelector('#show-hidden');
 const sidebarStatus = document.querySelector('#sidebar-status');
 let passes = [];
@@ -30,22 +30,33 @@ function updateState(field, key, enabled) {
 
 async function openRoute() {
   const version = ++routeVersion;
-  const { id } = currentRoute();
+  const { id, item } = currentRoute();
   drawSidebar();
   if (!id) {
-    passPane.replaceChildren(element('p', 'empty', 'Select a pass.'));
+    displayMessage('Select a pass.');
     return;
   }
   try {
     const pass = await api('/api/pass/' + id);
-    if (version === routeVersion) passPane.replaceChildren(element('p', 'empty', pass.title));
+    if (version === routeVersion) displayPass(pass, item);
   } catch (error) {
-    if (version === routeVersion) passPane.replaceChildren(element('p', 'empty', error.message));
+    if (version === routeVersion) displayMessage(error.message);
   }
+}
+
+function backToGrid() {
+  const { id, item } = currentRoute();
+  if (id && item) location.hash = route(id);
 }
 
 showHidden.onchange = drawSidebar;
 window.addEventListener('hashchange', openRoute);
+window.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !event.defaultPrevented) backToGrid();
+});
+window.addEventListener('message', event => {
+  if (event.source === boardFrame()?.frame.contentWindow && event.data?.type === 'dfd-escape') backToGrid();
+});
 
 try {
   const [result, saved] = await Promise.all([api('/api/passes'), api('/api/state')]);

@@ -67,7 +67,7 @@ An agent runs `dfd show <folder or file>` and the owner sees that pass in one de
 - [x] S2 Grouping and registry: `src/infer.mjs` (Q11) and `src/registry.mjs` (Q18, atomic writes); `bin/dfd.mjs show <path> [--project] [--subject] [--title] [--no-window]` registers via `POST /api/show`, starting the server first per Q14. — check: `node --test tests/infer.test.mjs tests/registry.test.mjs` passes, covering one path per Q11 rule, flag overrides, re-show updating `lastShownAt`, and same id for different path casing.
 - [x] S3 Pass contents and file serving: `src/pass.mjs` (Q16 listing, Q17 `pass.yaml`), `GET /api/passes`, `GET /api/pass/<id>`, `GET /p/<id>/...` with containment and script injection (Q22). — check: `node --test tests/pass.test.mjs` passes (listing filters, `pass.yaml` order, invalid `pass.yaml`, `..` traversal → 403).
 - [x] S4 Left bar: Recent, tree, Older collapse, star/hide/show hidden, missing passes (Q19, Q20), `state.json` via `POST /api/state`. — check: headless Ego screenshot of the UI against a fixture data folder with at least 2 projects, a subject with 5 passes, 1 starred, 1 hidden, 1 missing; saved to `.scratch/2026-12-09-001/sidebar.png` and inspected.
-- [ ] S5 Main pane: header, single-HTML full view, grid, focus and back, empty state (Q21, Q24, Q25). — check: screenshots `.scratch/2026-12-09-001/single.png`, `grid.png` (fixture pass with 1 HTML, 1 PNG, 1 GIF, 1 MP4, plus an `assets/` folder that must not appear), `focused.png`.
+- [x] S5 Main pane: header, single-HTML full view, grid, focus and back, empty state (Q21, Q24, Q25). — check: screenshots `.scratch/2026-12-09-001/single.png`, `grid.png` (fixture pass with 1 HTML, 1 PNG, 1 GIF, 1 MP4, plus an `assets/` folder that must not appear), `focused.png`.
 - [ ] S6 Window launch and focus: server-sent events `/api/events`, `show` handling in the UI, Ego launch with `ego-profile/`, `AppActivate`, `dfd stop` (Q14). — check: `node bin/dfd.mjs show <fixture pass A>` opens one window; `node bin/dfd.mjs show <fixture pass B>` switches the same window to B with no second window (count visible Ego windows titled `DFDesigner*` = 1); `node bin/dfd.mjs stop` ends the server.
 - [ ] S7 Snapshots (Q12): after a `show`, a background headless Ego run per HTML item writes `.dfd/snapshots/`, using `ego-headless-profile/`; the grid uses them. — check: after `dfd show` of the fixture pass, `<pass>/.dfd/snapshots/<item>.png` exists, is 1440×900, and the grid tile shows it.
 - [ ] S8 Selections (Q23): `src/ui/inject.js`, `POST /api/pass/<id>/selections`, YAML write and restore. — check: `node --test tests/selections.test.mjs` passes (select, replace, clear, multiple items in one file); a fixture board with `data-q="Q1" data-opt="a|b"` and `Q2` shows the outline after clicking and again after reload.
@@ -101,5 +101,7 @@ ode --test tests/ → Could not find 'tests/'. No listener on port 47800. Ego ex
 - S3: node --test tests/pass.test.mjs → 4 passed, 0 failed; server syntax valid (implementation in this commit).
 
 - S4: Inspected the Ego sidebar screenshot with 11 passes across 2 projects, starred rows, missing label and Older (2) (implementation in this commit).
+
+- S5: Captured and inspected single.png, grid.png and focused.png in headless Ego. Grid showed four top-level items in manifest order (implementation in this commit).
 
 ## Review
