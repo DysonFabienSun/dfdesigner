@@ -1,7 +1,7 @@
 # P4 — App icon
 <!-- File plans/004-app-icon.md; ID P4. IDs: DFDesign standards/ids.md. -->
 
-Status: review
+Status: done
 Base: 720e37a
 Created: 2026-12-09 · Approved: 2026-12-09
 
