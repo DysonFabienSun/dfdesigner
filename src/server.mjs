@@ -113,24 +113,27 @@ function scheduleSnapshots(pass, ready) {
 
 function showWindow(show) {
   if (events.connected) {
-    events.send('show', show);
+    if (show) events.send('show', show);
     activateEgo();
     return;
   }
-  pendingShow = show;
+  if (show) pendingShow = show;
   if (launching || launchTimer) return;
   // An open viewer can reconnect shortly after the server restarts.
   launchTimer = setTimeout(() => {
     launchTimer = undefined;
     const child = launchEgo(pendingShow);
     launching = child;
+    function clearLaunch() {
+      if (launching !== child) return;
+      launching = undefined;
+      pendingShow = undefined;
+    }
     child.on('error', error => {
-      if (launching === child) launching = undefined;
+      clearLaunch();
       console.error('Could not launch Ego:', error.message);
     });
-    child.on('exit', () => {
-      if (launching === child) launching = undefined;
-    });
+    child.on('exit', clearLaunch);
   }, WINDOW_RECONNECT_MS);
 }
 
@@ -181,6 +184,10 @@ async function handle(request, response, pathname) {
   const selectionPath = /^\/api\/pass\/([a-f0-9]{12})\/selections$/.exec(pathname);
   if (request.method === 'POST') {
     if (request.url === '/api/show') return show(request, response);
+    if (request.url === '/api/open') {
+      showWindow();
+      return json(response, 200, { ok: true });
+    }
     if (selectionPath) return selections(request, response, selectionPath[1]);
     if (request.url === '/api/watch') {
       const version = ++watchVersion;

@@ -82,15 +82,14 @@ export function renderSidebar(passes, state, chosen, showingHidden, update) {
   const hidden = new Set(state.hidden);
   const expanded = new Set(state.expanded);
   const context = { chosen, starred, hidden, expanded, update };
-  const sorted = [...passes].sort((a, b) => b.lastShownAt.localeCompare(a.lastShownAt));
   const recent = element('section', 'recent');
   recent.append(element('h2', 'section-label', 'Recent'));
-  for (const pass of sorted.filter(pass => !hidden.has(pass.id)).slice(0, 10)) {
+  for (const pass of passes.filter(pass => !hidden.has(pass.id)).slice(0, 10)) {
     recent.append(passRow(pass, { ...context, recent: true }));
   }
 
   const tree = element('div', 'pass-tree');
-  for (const [project, subjects] of groupPasses(sorted.filter(pass => showingHidden || !hidden.has(pass.id)))) {
+  for (const [project, subjects] of groupPasses(passes.filter(pass => showingHidden || !hidden.has(pass.id)))) {
     const section = element('section', 'project');
     section.append(element('h2', 'project-title', project));
     for (const [subject, entries] of subjects) {

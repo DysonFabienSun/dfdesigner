@@ -18,6 +18,10 @@ function currentRoute() {
   return { id: match?.[1], item };
 }
 
+function setPasses(records) {
+  passes = records.sort((a, b) => b.lastShownAt.localeCompare(a.lastShownAt));
+}
+
 function drawSidebar() {
   renderSidebar(passes, state, currentRoute().id, showHidden.checked, updateState);
 }
@@ -32,6 +36,10 @@ function updateState(field, key, enabled) {
 
 async function openRoute(updateWatch = true) {
   const version = ++routeVersion;
+  if (!location.hash) {
+    const mostRecent = passes.find(pass => !state.hidden.includes(pass.id));
+    if (mostRecent) history.replaceState(null, '', route(mostRecent.id));
+  }
   const { id, item } = currentRoute();
   drawSidebar();
   if (!id) {
@@ -80,7 +88,7 @@ window.addEventListener('message', event => {
 
 try {
   const [result, saved] = await Promise.all([api('/api/passes'), api('/api/state')]);
-  passes = result.passes;
+  setPasses(result.passes);
   state = saved;
   await openRoute();
 } catch (error) {
@@ -103,7 +111,7 @@ events.addEventListener('show', async event => {
   if (location.hash === target) openRoute();
   else location.hash = target;
   try {
-    ({ passes } = await api('/api/passes'));
+    setPasses((await api('/api/passes')).passes);
     drawSidebar();
   } catch (error) {
     sidebarStatus.textContent = error.message;

@@ -10,7 +10,7 @@ export function passRoute(id, item) {
 
 export function egoLaunchArgs(show) {
   return [
-    '--app=' + URL_BASE + '/' + passRoute(show.id, show.item),
+    '--app=' + URL_BASE + '/' + (show ? passRoute(show.id, show.item) : ''),
     '--user-data-dir=' + EGO_PROFILE,
   ];
 }
