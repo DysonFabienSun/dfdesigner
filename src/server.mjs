@@ -2,7 +2,8 @@ import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { DATA_DIR, ensureDataDir, HOST, PORT, readRoots, URL_BASE } from './config.mjs';
 import { createRegistry } from './registry.mjs';
-import { inspectPass, itemKind, safePassFile, servePassFile } from './pass.mjs';
+import { inspectPass, itemKind, passFileUrl, safePassFile, servePassFile } from './pass.mjs';
+import { servingRoot } from './infer.mjs';
 import { createState } from './state.mjs';
 import { activateEgo, launchEgo } from './ego.mjs';
 import { createEvents } from './events.mjs';
@@ -38,11 +39,13 @@ const uiFiles = new Map([
 
 async function passDetails(pass) {
   const { title, ...details } = await inspectPass(pass.path);
+  const roots = await readRoots();
   for (const item of details.items) {
+    item.url = passFileUrl(pass, roots, item.file);
     if (item.kind !== 'html') continue;
-    const url = '.dfd/snapshots/' + encodeURIComponent(item.file + '.png');
-    const snapshot = await safePassFile(pass.path, url);
-    if (snapshot.status === 200) item.snapshot = url;
+    const file = item.file + '.png';
+    const snapshot = await safePassFile(pass.path, '.dfd/snapshots/' + encodeURIComponent(file));
+    if (snapshot.status === 200) item.snapshot = passFileUrl(pass, roots, '.dfd', 'snapshots', file);
   }
   return { ...pass, ...details };
 }
@@ -180,7 +183,7 @@ async function handle(request, response) {
     if (passFile) {
       const pass = await registry.get(passFile[1]);
       if (!pass) return json(response, 404, { error: 'Unknown pass' });
-      return servePassFile(request, response, pass.path, passFile[2]);
+      return servePassFile(request, response, servingRoot(pass.path, await readRoots()), passFile[2]);
     }
   }
   if (request.method === 'GET') {

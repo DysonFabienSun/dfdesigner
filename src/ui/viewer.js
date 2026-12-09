@@ -8,7 +8,7 @@ export function boardFrame() {
 }
 
 function media(pass, item, miniature = false) {
-  const url = '/p/' + pass.id + '/' + encodeURIComponent(item.file);
+  const url = item.url;
   if (item.kind === 'html') {
     const frame = element('iframe', miniature ? 'live-preview' : 'board-frame');
     frame.title = item.title;
@@ -67,7 +67,7 @@ function tile(pass, item) {
     const snapshot = element('img');
     snapshot.alt = item.title;
     snapshot.onerror = () => snapshot.replaceWith(media(pass, item, true));
-    snapshot.src = '/p/' + pass.id + '/' + item.snapshot;
+    snapshot.src = item.snapshot;
     preview.append(snapshot);
   } else {
     preview.append(media(pass, item, true));

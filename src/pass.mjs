@@ -2,6 +2,7 @@ import { createReadStream } from 'node:fs';
 import { readFile, readdir, realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { parse } from 'yaml';
+import { servingRoot } from './infer.mjs';
 
 const mediaTypes = new Map([
   ['.html', ['html', 'text/html; charset=utf-8']],
@@ -30,6 +31,12 @@ const notFound = error => ['ENOENT', 'ENOTDIR'].includes(error.code);
 
 export function itemKind(name) {
   return mediaTypes.get(path.extname(name).toLowerCase())?.[0];
+}
+
+export function passFileUrl(pass, roots, ...segments) {
+  const root = servingRoot(pass.path, roots);
+  const relative = path.relative(root, path.join(pass.path, ...segments));
+  return '/p/' + pass.id + '/' + relative.split(path.sep).map(encodeURIComponent).join('/');
 }
 
 export async function inspectPass(folder) {

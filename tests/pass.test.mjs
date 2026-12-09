@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import test from 'node:test';
-import { injectScript, inspectPass, safePassFile } from '../src/pass.mjs';
+import { injectScript, inspectPass, passFileUrl, safePassFile } from '../src/pass.mjs';
 
 async function fixture(t) {
   const base = path.resolve('.scratch/2026-12-09-001');
@@ -43,6 +43,28 @@ test('returns 403 for escaped paths and external directory links', async t => {
   assert.equal((await safePassFile(pass, '..%5Csecret.txt')).status, 403);
   assert.equal((await safePassFile(pass, 'external/secret.txt')).status, 403);
   assert.equal((await safePassFile(pass, 'assets/logo.png')).status, 200);
+});
+
+test('serves board-relative references within a wider root and rejects paths outside it', async t => {
+  const { root } = await fixture(t);
+  const library = path.join(root, 'DFDesign');
+  const art = path.join(library, 'art');
+  const subject = path.join(art, 'bots', 'dealer');
+  const pass = path.join(subject, 'passes', 'Pass with spaces');
+  const refs = path.join(subject, 'refs');
+  await mkdir(pass, { recursive: true });
+  await mkdir(refs);
+  await writeFile(path.join(pass, 'board.html'), '');
+  await writeFile(path.join(refs, 'avatar.png'), '');
+  await writeFile(path.join(root, 'outside.png'), '');
+  await symlink(root, path.join(library, 'external'), process.platform === 'win32' ? 'junction' : 'dir');
+  const id = '1234567890ab';
+  const url = passFileUrl({ path: pass, id }, { art, projects: path.join(root, 'projects'), gp: path.join(root, 'gp') }, 'board.html');
+  assert.equal(url, '/p/1234567890ab/art/bots/dealer/passes/Pass%20with%20spaces/board.html');
+  const ref = new URL('../../refs/avatar.png', 'http://127.0.0.1:47800' + url).pathname;
+  assert.equal((await safePassFile(library, ref.slice(('/p/' + id + '/').length))).status, 200);
+  assert.equal((await safePassFile(library, '..%2Foutside.png')).status, 403);
+  assert.equal((await safePassFile(library, 'external/outside.png')).status, 403);
 });
 
 test('injects exactly one script before the closing body or at the end', () => {
