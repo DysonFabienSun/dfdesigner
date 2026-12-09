@@ -5,7 +5,7 @@ Status board for this repository. One plan is `in progress` at a time. Statuses:
 | ID | Plan | Status | Updated | Note |
 |---|---|---|---|---|
 | P1 | [Viewer core](001-viewer-core.md) | done | 2026-12-09 | Accepted after R2 |
-| P2 | [Sidebar rows stay on one line](002-sidebar-row-fit.md) | review | 2026-12-09 | F3 remainder |
+| P2 | [Sidebar rows stay on one line](002-sidebar-row-fit.md) | review | 2026-12-09 | R1 pass; awaiting owner acceptance |
 
 ## Ideas
 <!-- One line each, numbered F1, F2, … and never renumbered. When promoted, mark it "→ P<N>". -->

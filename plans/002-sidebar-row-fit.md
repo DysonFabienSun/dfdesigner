@@ -4,6 +4,7 @@
 Status: review
 Base: b53b0b6
 Created: 2026-12-09 · Approved: 2026-12-09
+
 > **Executor:** read this whole file and `AGENTS.md` first. The Decisions are settled; don't relitigate them. Work the Steps in order, one commit per step where practical, and tick each box as it lands. Record baseline, results, deviations and follow-ups under Execution notes only. Stop and ask if a step conflicts with the code. Set Status to `review` when every step is done.
 
 ## Goal
@@ -52,3 +53,13 @@ Blocked: None.
 Summary: Sidebar pass links use a single flex line. Recent project labels use the space left after the pass name and `Missing` badge. Native tooltips provide the full pass title and include the project in Recent. All acceptance checks passed with no deviations.
 
 ## Review
+
+### R1 — 2026-12-09
+Verdict: pass
+Reviewed: 4489292..ae4c95b
+Checks run:
+- `node --test --test-reporter=tap tests/` at ae4c95b → 14 passed, 0 failed (run by the reviewer).
+- Diff read by the reviewer: `src/ui/app.css` `.pass-link` `nowrap`; `.recent-project` `flex: 1 0 0` with `max-width: max-content` (takes only leftover space, so it shortens before the name); `.missing-label` `flex: none`; `src/ui/sidebar.js:14` title is `<title> · <project>` in Recent, `<title>` elsewhere (Q34). `recent` comes from the row context (`:4`, set at `:89`).
+- Screenshot `.scratch/2026-12-09-002/sidebar.png` inspected by the reviewer: every row one line; `An unusually long…` + full `Missing` tag in Recent and tree; `Missing board · Stu… · Missing` shows project-first truncation; star buttons in place.
+- 18 rows at 32 px via CDP, tooltip attributes, `git diff --check` → accepted from Execution notes at 04eda19.
+Findings: none.
