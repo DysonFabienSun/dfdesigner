@@ -1,0 +1,161 @@
+import { createReadStream } from 'node:fs';
+import { readFile, readdir, realpath, stat } from 'node:fs/promises';
+import path from 'node:path';
+import { parse } from 'yaml';
+
+const mediaTypes = new Map([
+  ['.html', ['html', 'text/html; charset=utf-8']],
+  ['.htm', ['html', 'text/html; charset=utf-8']],
+  ['.png', ['image', 'image/png']],
+  ['.jpg', ['image', 'image/jpeg']],
+  ['.jpeg', ['image', 'image/jpeg']],
+  ['.webp', ['image', 'image/webp']],
+  ['.gif', ['image', 'image/gif']],
+  ['.svg', ['image', 'image/svg+xml']],
+  ['.mp4', ['video', 'video/mp4']],
+  ['.webm', ['video', 'video/webm']],
+]);
+
+const assetTypes = new Map([
+  ['.css', 'text/css'],
+  ['.js', 'text/javascript'],
+  ['.mjs', 'text/javascript'],
+  ['.json', 'application/json'],
+  ['.woff', 'font/woff'],
+  ['.woff2', 'font/woff2'],
+]);
+
+const nameOrder = new Intl.Collator('en', { sensitivity: 'base' });
+const notFound = error => ['ENOENT', 'ENOTDIR'].includes(error.code);
+
+export function itemKind(name) {
+  return mediaTypes.get(path.extname(name).toLowerCase())?.[0];
+}
+
+export async function inspectPass(folder) {
+  let entries;
+  try {
+    entries = await readdir(folder, { withFileTypes: true });
+  } catch (error) {
+    if (notFound(error)) return { missing: true, items: [] };
+    throw error;
+  }
+  const { manifest, notice } = await readManifest(folder);
+  const files = new Map(entries
+    .filter(entry => entry.isFile() && itemKind(entry.name))
+    .sort((a, b) => nameOrder.compare(a.name, b.name))
+    .map(entry => [entry.name.toLowerCase(), { file: entry.name, title: entry.name, kind: itemKind(entry.name) }]));
+  const ordered = [];
+  for (const item of manifest?.items ?? []) {
+    const key = item.file.toLowerCase();
+    const file = files.get(key);
+    if (file) {
+      ordered.push({ ...file, title: item.title ?? file.title });
+      files.delete(key);
+    }
+  }
+  return { missing: false, items: [...ordered, ...files.values()], title: manifest?.title, notice };
+}
+
+async function readManifest(folder) {
+  try {
+    const file = await safePassFile(folder, 'pass.yaml');
+    if (file.status === 404) return {};
+    if (file.status !== 200) throw new Error('Inaccessible pass.yaml');
+    const manifest = parse(await readFile(file.path, 'utf8'));
+    if (manifest === null) return {};
+    if (typeof manifest !== 'object' || Array.isArray(manifest) ||
+        (manifest.title !== undefined && typeof manifest.title !== 'string') ||
+        (manifest.items !== undefined && (!Array.isArray(manifest.items) ||
+          manifest.items.some(item => !item || typeof item.file !== 'string' ||
+            (item.title !== undefined && typeof item.title !== 'string'))))) {
+      throw new Error('Invalid pass.yaml structure');
+    }
+    return { manifest };
+  } catch {
+    return { notice: 'Invalid pass.yaml' };
+  }
+}
+
+function inside(folder, file) {
+  const relative = path.relative(folder, file);
+  return relative && relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative);
+}
+
+export async function safePassFile(folder, encodedPath) {
+  let relative;
+  try {
+    relative = decodeURIComponent(encodedPath).replaceAll('\\', '/');
+  } catch {
+    return { status: 400 };
+  }
+  if (relative.startsWith('/') || relative.includes(':') || relative.includes('\0')) return { status: 403 };
+  const file = path.resolve(folder, relative);
+  if (!inside(folder, file)) return { status: 403 };
+
+  try {
+    const root = await realpath(folder);
+    const resolved = await realpath(file);
+    if (!inside(root, resolved)) return { status: 403 };
+    const stats = await stat(resolved);
+    return stats.isFile() ? { status: 200, path: resolved, size: stats.size } : { status: 404 };
+  } catch (error) {
+    if (notFound(error)) return { status: 404 };
+    throw error;
+  }
+}
+
+export function injectScript(html) {
+  const script = '<script src="/inject.js"></script>';
+  if (/<\/body\s*>/i.test(html)) return html.replace(/<\/body\s*>/i, closing => script + closing);
+  return html + script;
+}
+
+function byteRange(header, size) {
+  const match = /^bytes=(\d*)-(\d*)$/.exec(header);
+  if (!match || !(match[1] || match[2]) || size === 0) return null;
+  const start = match[1] ? Number(match[1]) : Math.max(size - Number(match[2]), 0);
+  const end = match[1] && match[2] ? Math.min(Number(match[2]), size - 1) : size - 1;
+  return start <= end ? { start, end } : null;
+}
+
+export async function servePassFile(request, response, folder, relative) {
+  const file = await safePassFile(folder, relative);
+  if (file.status !== 200) {
+    response.writeHead(file.status);
+    return response.end();
+  }
+  const extension = path.extname(file.path).toLowerCase();
+  const [kind, mediaType] = mediaTypes.get(extension) ?? [];
+  const headers = {
+    'Content-Type': mediaType ?? assetTypes.get(extension) ?? 'application/octet-stream',
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+  };
+  if (kind === 'html' || extension === '.svg') headers['Content-Security-Policy'] = 'sandbox allow-scripts';
+  if (kind === 'html') {
+    const body = injectScript(await readFile(file.path, 'utf8'));
+    response.writeHead(200, headers);
+    return response.end(request.method === 'HEAD' ? undefined : body);
+  }
+
+  let range;
+  if (kind === 'video') {
+    headers['Accept-Ranges'] = 'bytes';
+    if (request.headers.range) {
+      range = byteRange(request.headers.range, file.size);
+      if (!range) {
+        response.writeHead(416, { ...headers, 'Content-Range': 'bytes */' + file.size });
+        return response.end();
+      }
+      headers['Content-Range'] = 'bytes ' + range.start + '-' + range.end + '/' + file.size;
+    }
+  }
+  headers['Content-Length'] = range ? range.end - range.start + 1 : file.size;
+  response.writeHead(range ? 206 : 200, headers);
+  if (request.method === 'HEAD') return response.end();
+  const stream = createReadStream(file.path, range);
+  stream.on('error', error => response.destroy(error));
+  response.on('close', () => stream.destroy());
+  stream.pipe(response);
+}

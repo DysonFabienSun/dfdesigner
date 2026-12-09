@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { DATA_DIR, ensureDataDir, HOST, PORT, readRoots, URL_BASE } from './config.mjs';
 import { createRegistry } from './registry.mjs';
+import { inspectPass, servePassFile } from './pass.mjs';
 
 const registry = createRegistry(DATA_DIR);
 
@@ -11,6 +12,11 @@ const uiFiles = new Map([
   ['/app.js', ['app.js', 'text/javascript']],
   ['/tokens.css', ['tokens.css', 'text/css']],
 ]);
+
+async function passDetails(pass) {
+  const { title, ...details } = await inspectPass(pass.path);
+  return { ...pass, ...details };
+}
 
 function json(response, status, value) {
   response.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
@@ -41,6 +47,8 @@ async function show(request, response) {
   }
   const overrides = Object.fromEntries(['project', 'subject', 'title']
     .filter(key => typeof body[key] === 'string').map(key => [key, body[key]]));
+  const { title } = await inspectPass(body.folder);
+  if (title !== undefined && overrides.title === undefined) overrides.title = title;
   const pass = await registry.register(body.folder, await readRoots(), overrides);
   return json(response, 200, { pass });
 }
@@ -55,9 +63,30 @@ async function handle(request, response) {
     }
     if (request.url === '/api/show') return show(request, response);
   }
+  const pathname = request.url.split('?')[0];
+  if (request.method === 'GET' || request.method === 'HEAD') {
+    const passFile = /^\/p\/([a-f0-9]{12})\/(.*)$/.exec(pathname);
+    if (passFile) {
+      const pass = await registry.get(passFile[1]);
+      if (!pass) return json(response, 404, { error: 'Unknown pass' });
+      return servePassFile(request, response, pass.path, passFile[2]);
+    }
+  }
   if (request.method === 'GET') {
-    if (request.url === '/api/health') return json(response, 200, { ok: true, app: 'dfdesigner' });
-    const file = uiFiles.get(request.url);
+    if (pathname === '/api/health') return json(response, 200, { ok: true, app: 'dfdesigner' });
+    if (pathname === '/api/passes') {
+      const passes = await Promise.all((await registry.list()).map(async pass => ({
+        ...pass,
+        missing: !(await stat(pass.path).catch(() => null))?.isDirectory(),
+      })));
+      return json(response, 200, { passes });
+    }
+    const details = /^\/api\/pass\/([a-f0-9]{12})$/.exec(pathname);
+    if (details) {
+      const pass = await registry.get(details[1]);
+      return pass ? json(response, 200, await passDetails(pass)) : json(response, 404, { error: 'Unknown pass' });
+    }
+    const file = uiFiles.get(pathname);
     if (file) {
       const [name, type] = file;
       const body = await readFile(new URL(`./ui/${name}`, import.meta.url));
