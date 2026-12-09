@@ -1,0 +1,16 @@
+# --- agent scratch (DFDesign standards/git.md) ---
+.scratch/
+
+# --- local personal overrides ---
+AGENTS.local.md
+
+# --- environments and build output ---
+node_modules/
+dist/
+
+# --- runtime data ---
+*.log
+
+# --- secrets ---
+.env
+*.key
