@@ -243,3 +243,20 @@ button, .pass-link { border-radius: var(--dfs-radius); }
 .item-time { display: block; margin-top: 2px; }
 .side-items .tile-caption { flex-direction: column; gap: 0; padding: 4px 8px; }
 .side-items .tile-caption .tile-title { padding: 0; }
+
+.period { padding-top: 12px; }
+.period + .period { margin-top: 4px; border-top: 1px solid var(--dfs-night-line); }
+.period-toggle {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: var(--dfs-radius);
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.period-toggle:hover { background: var(--dfs-night-c3); color: var(--dfs-night-text); }
+.period-toggle::before { content: '▸'; display: inline-block; margin-right: 6px; }
+.period-toggle[aria-expanded="true"]::before { transform: rotate(90deg); }
+.period .project:first-of-type { margin-top: 4px; }

@@ -1,11 +1,11 @@
 import path from 'node:path';
 import { createQueue, readJson, writeAtomic } from './storage.mjs';
 
-const fields = ['starred', 'hidden', 'expanded'];
+const fields = ['starred', 'hidden', 'expanded', 'collapsed'];
 
 export function createState(dataDir) {
   const file = path.join(dataDir, 'state.json');
-  const read = () => readJson(file, { starred: [], hidden: [], expanded: [] });
+  const read = () => readJson(file, { starred: [], hidden: [], expanded: [], collapsed: [] });
   const enqueue = createQueue();
 
   return {
