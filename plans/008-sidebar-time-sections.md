@@ -1,7 +1,7 @@
 # P8 — Sidebar time sections
 <!-- File plans/008-sidebar-time-sections.md; ID P8. IDs: DFDesign standards/ids.md. -->
 
-Status: review
+Status: done
 Base: 6fd5c30
 Created: 2026-12-09 · Approved: 2026-12-09
 
