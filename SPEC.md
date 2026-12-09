@@ -7,18 +7,21 @@ One place to see what agents make for review: HTML boards, images, GIFs and vide
 
 ## Unit: the pass
 - A pass is one folder of things shown together (for example `passes/03-slug/`, a GP `output/` folder, or a project `.scratch/YYYY-MM-DD-topic/`).
-- Only top-level viewable files in the pass folder are listed. Boards can load resources within their serving root, which is the project folder, GP topic, DFDesign root, or pass folder’s grandparent.
+- Only top-level viewable files in the pass folder are listed. Boards can load resources within their serving root, which is the project folder, GP topic, DFDesign root, agent scratch root, or pass folder’s grandparent.
+- Claude session scratchpad passes are grouped under `Scratchpad` and served from their `scratchpad` folder. Orca chat scratch passes are grouped under `Orca chat` and served from their chat ID folder. The scratch root itself can also be shown as a pass.
 - An optional `pass.yaml` in the folder sets the order and titles of items.
 - Old passes are kept as folders. The app never stores history in git and never creates worktrees.
 
 ## Showing
 - Agents run `dfd show <folder or file>`. It registers the pass, starts the server and window if needed, and brings the window forward with that pass open.
+- `dfd open` starts the server if needed and opens or focuses the viewer. A new viewer opens the newest pass in Recent or shows the empty state. The optional Start menu shortcut runs `dfd open`.
 - The app lists only registered passes. It does not scan folders on its own.
 - On show, the app saves a PNG snapshot of each HTML item, so the pass keeps a record of what the owner saw even if shared files (tokens, generators) change later. Copying shared files into a pass to freeze it is optional and done by the agent that writes the board, not by the app.
 
 ## Window
 - A dedicated Ego Lite app window (`--app`) with its own profile, separate from the owner's browsing.
 - Every DFDesigner window uses the same dedicated profile regardless of the server's data folder.
+- DFDesigner sets the window's large and small icons from its ICO at the window's DPI when the viewer connects or the window is activated. A reconnect alone refreshes the icons without taking focus. Windows groups the window under Ego Lite.
 - Left bar: Recent at the top, then a tree of Project → Subject → Pass, newest first. Old passes collapse by default. Passes can be starred or hidden; this is app state only and never touches files.
 - Main pane: a pass with exactly one HTML item shows the board full size and any other items in a thumbnail strip. Passes with multiple HTML items or with only media use a grid. Clicking a tile focuses it.
 
