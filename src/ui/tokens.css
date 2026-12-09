@@ -1,0 +1,54 @@
+/* Source: DFDesign/design/generated/tokens.css (tokens.json v1.0.0) */
+/* Generated from DFDesign design/tokens.json v1.0.0 by build-tokens.mjs. Do not edit; rebuild. */
+:root{
+  --dfs-night-c0:#0B0E13;
+  --dfs-night-c1:#11151B;
+  --dfs-night-c2:#171C23;
+  --dfs-night-c3:#1E242D;
+  --dfs-night-line:#2A323D;
+  --dfs-night-line2:#3A4552;
+  --dfs-night-muted:#8A96A3;
+  --dfs-night-text2:#C4CDD6;
+  --dfs-night-text:#EEF2F6;
+  --dfs-status-ok:#62C98D;
+  --dfs-status-attention:#FFCD86;
+  --dfs-status-danger:#EF6A70;
+  --dfs-app-dfsorter-main:#3D8BFF;
+  --dfs-app-dfsorter-dark:#0A1F44;
+  --dfs-app-dfsorter-tuft:#11E3FD;
+  --dfs-app-dfvox-main:#E7A6D8;
+  --dfs-app-dfvox-dark:#2A1B33;
+  --dfs-app-dfvox-tuft:#CFA0E0;
+  --dfs-app-dfreel-main:#43B6C3;
+  --dfs-app-dfreel-dark:#0E1A20;
+  --dfs-app-dfreel-tuft:#52DFEE;
+  --dfs-app-dflow-main:#BD423A;
+  --dfs-app-dflow-dark:#1A1514;
+  --dfs-app-dflow-tuft:#E0574C;
+  --dfs-app-dflow-dictation-main:#BD423A;
+  --dfs-app-dflow-dictation-dark:#1A1514;
+  --dfs-app-dflow-dictation-tuft:#E0574C;
+  --dfs-app-video-main:#A897F0;
+  --dfs-app-video-dark:#16132A;
+  --dfs-app-video-tuft:#C6B8FF;
+  --dfs-mascot-ink:#F4F7FA;
+  --dfs-mascot-ink-on-light:#191717;
+  --dfs-mascot-head-on-light:#FFFDFA;
+  --dfs-lead:#43B6C3;
+  --dfs-on-lead:#071417;
+  --dfs-second:#A897F0;
+  --dfs-focus:#FFCD86;
+  --dfs-font-signature:"Saira", "Glow Sans SC", "Glow Sans TC", sans-serif;
+  --dfs-font-bulk:"Sora", "MiSans", sans-serif;
+  --dfs-font-ui:"Segoe UI Variable Text", "Segoe UI", "Noto Sans SC", sans-serif;
+  --dfs-font-mono:"JetBrains Mono", "Maple Mono CN", "Maple Mono CN SemiBold", monospace;
+  --dfs-signature-stretch:112%;
+  --dfs-radius:2px;
+  --dfs-tick:12px;
+  --dfs-tick-w:2px;
+  --dfs-grid:4px;
+}
+[data-acc=B]{--dfs-lead:#3D8BFF;--dfs-on-lead:#04112A;--dfs-second:#3FD6E8;--dfs-focus:#FFCD86;}
+[data-acc=C]{--dfs-lead:#3FC8D6;--dfs-on-lead:#06181B;--dfs-second:#FF7AC0;--dfs-focus:#FFD36E;}
+/* Mixed-font rows align on the text baseline. */
+.dfs-row{display:flex;align-items:baseline}

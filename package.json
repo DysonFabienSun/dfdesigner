@@ -1,0 +1,12 @@
+{
+  "name": "dfdesigner",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "dfd": "bin/dfd.mjs"
+  },
+  "dependencies": {
+    "yaml": "^2.8.2"
+  }
+}

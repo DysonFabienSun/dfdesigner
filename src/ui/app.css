@@ -1,0 +1,10 @@
+html {
+  color-scheme: dark;
+  background: var(--dfs-night-c0);
+  color: var(--dfs-night-text);
+  font-family: var(--dfs-font-ui);
+}
+
+body {
+  margin: 0;
+}

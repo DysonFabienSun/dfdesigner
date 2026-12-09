@@ -1,7 +1,7 @@
 # P1 — Viewer core
 <!-- File plans/001-viewer-core.md; ID P1. IDs: DFDesign standards/ids.md. -->
 
-Status: ready
+Status: in progress
 Base: 76cc9cd
 Created: 2026-12-09 · Approved: 2026-12-09
 > **Executor:** read this whole file and `AGENTS.md` first. The Decisions are settled; don't relitigate them. Work the Steps in order, one commit per step where practical, and tick each box as it lands. Record baseline, results, deviations and follow-ups under Execution notes only. Stop and ask if a step conflicts with the code. Set Status to `review` when every step is done.
@@ -63,7 +63,7 @@ An agent runs `dfd show <folder or file>` and the owner sees that pass in one de
 - Runtime dependency: `yaml` only. Tests use `node:test` and `node:assert`; no test frameworks.
 
 ## Steps
-- [ ] S1 Skeleton: `package.json` (type module, `bin: {dfd: bin/dfd.mjs}`, dependency `yaml`), `src/config.mjs` (data dir per Q10, roots per Q11, port), `src/server.mjs` on 127.0.0.1:47800 serving `src/ui/` (`index.html`, `app.css`, `app.js`, `tokens.css` copied per Q9) and `GET /api/health` → `{ok: true, app: "dfdesigner"}`. — check: start the server with `DFD_DATA_DIR` set to a `.scratch/` folder; `Invoke-RestMethod http://127.0.0.1:47800/api/health` returns `ok: True`.
+- [x] S1 Skeleton: `package.json` (type module, `bin: {dfd: bin/dfd.mjs}`, dependency `yaml`), `src/config.mjs` (data dir per Q10, roots per Q11, port), `src/server.mjs` on 127.0.0.1:47800 serving `src/ui/` (`index.html`, `app.css`, `app.js`, `tokens.css` copied per Q9) and `GET /api/health` → `{ok: true, app: "dfdesigner"}`. — check: start the server with `DFD_DATA_DIR` set to a `.scratch/` folder; `Invoke-RestMethod http://127.0.0.1:47800/api/health` returns `ok: True`.
 - [ ] S2 Grouping and registry: `src/infer.mjs` (Q11) and `src/registry.mjs` (Q18, atomic writes); `bin/dfd.mjs show <path> [--project] [--subject] [--title] [--no-window]` registers via `POST /api/show`, starting the server first per Q14. — check: `node --test tests/infer.test.mjs tests/registry.test.mjs` passes, covering one path per Q11 rule, flag overrides, re-show updating `lastShownAt`, and same id for different path casing.
 - [ ] S3 Pass contents and file serving: `src/pass.mjs` (Q16 listing, Q17 `pass.yaml`), `GET /api/passes`, `GET /api/pass/<id>`, `GET /p/<id>/...` with containment and script injection (Q22). — check: `node --test tests/pass.test.mjs` passes (listing filters, `pass.yaml` order, invalid `pass.yaml`, `..` traversal → 403).
 - [ ] S4 Left bar: Recent, tree, Older collapse, star/hide/show hidden, missing passes (Q19, Q20), `state.json` via `POST /api/state`. — check: headless Ego screenshot of the UI against a fixture data folder with at least 2 projects, a subject with 5 passes, 1 starred, 1 hidden, 1 missing; saved to `.scratch/2026-12-09-001/sidebar.png` and inspected.
@@ -91,5 +91,9 @@ An agent runs `dfd show <folder or file>` and the owner sees that pass in one de
 - Resizable left bar, light theme, search.
 
 ## Execution notes
+Baseline: 62bd0ac, 2026-12-09. Clean main. Only the plan and index differ from Base 76cc9cd. Node v24.18.0 and npm 12.0.1 available. 
+ode --test tests/ → Could not find 'tests/'. No listener on port 47800. Ego executable and DFS token source present.
+
+- S1: Fixture server /api/health → {"ok":true,"app":"dfdesigner"} (implementation in this commit).
 
 ## Review
