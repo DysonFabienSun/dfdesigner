@@ -1,11 +1,14 @@
 import { element, route } from './dom.js';
 
+// Missing or empty passes are kept out of view like hidden ones, until they have files again.
+const concealed = (pass, hidden) => hidden.has(pass.id) || pass.missing || pass.empty;
+
 function passRow(pass, context) {
   const { chosen, starred, hidden, update, recent } = context;
   const isStarred = starred.has(pass.id);
   const isHidden = hidden.has(pass.id);
   const row = element('div', 'pass-row');
-  row.classList.toggle('missing', pass.missing);
+  row.classList.toggle('missing', pass.missing || pass.empty);
   row.classList.toggle('hidden-pass', isHidden);
   row.classList.toggle('active', chosen === pass.id);
   row.dataset.passId = pass.id;
@@ -16,7 +19,7 @@ function passRow(pass, context) {
   const title = element('span', 'pass-name', pass.title);
   link.append(title);
   if (recent) link.append(element('span', 'recent-project', pass.project));
-  if (pass.missing) link.append(element('span', 'missing-label', 'Missing'));
+  if (pass.missing || pass.empty) link.append(element('span', 'missing-label', pass.missing ? 'Missing' : 'Empty'));
 
   const star = element('button', 'row-action star', isStarred ? '★' : '☆');
   star.title = isStarred ? 'Unstar pass' : 'Star pass';
@@ -36,7 +39,7 @@ function passGroup(parent, passes, project, subject, context) {
   const older = [];
   let recentCount = 0;
   for (const pass of passes) {
-    if (context.hidden.has(pass.id)) {
+    if (concealed(pass, context.hidden)) {
       parent.append(passRow(pass, context));
       continue;
     }
@@ -84,12 +87,12 @@ export function renderSidebar(passes, state, chosen, showingHidden, update) {
   const context = { chosen, starred, hidden, expanded, update };
   const recent = element('section', 'recent');
   recent.append(element('h2', 'section-label', 'Recent'));
-  for (const pass of passes.filter(pass => !hidden.has(pass.id)).slice(0, 10)) {
+  for (const pass of passes.filter(pass => !concealed(pass, hidden)).slice(0, 10)) {
     recent.append(passRow(pass, { ...context, recent: true }));
   }
 
   const tree = element('div', 'pass-tree');
-  for (const [project, subjects] of groupPasses(passes.filter(pass => showingHidden || !hidden.has(pass.id)))) {
+  for (const [project, subjects] of groupPasses(passes.filter(pass => showingHidden || !concealed(pass, hidden)))) {
     const section = element('section', 'project');
     section.append(element('h2', 'project-title', project));
     for (const [subject, entries] of subjects) {

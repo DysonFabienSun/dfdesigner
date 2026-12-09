@@ -5,6 +5,7 @@ import { createRegistry } from './registry.mjs';
 import { inspectPass, itemKind, passFileUrl, safePassFile, servePassFile } from './pass.mjs';
 import { servingRoot } from './infer.mjs';
 import { createState } from './state.mjs';
+import { createItemTimes } from './items.mjs';
 import { activateEgo, ensureIconKeeper, launchEgo } from './ego.mjs';
 import { createEvents } from './events.mjs';
 import { capturePass } from './snapshots.mjs';
@@ -13,6 +14,7 @@ import { createPassWatcher } from './watch.mjs';
 
 const registry = createRegistry(DATA_DIR);
 const state = createState(DATA_DIR);
+const itemTimes = createItemTimes(DATA_DIR);
 const events = createEvents(() => {
   watchVersion++;
   watcher.close();
@@ -43,7 +45,9 @@ const uiFiles = new Map([
 async function passDetails(pass) {
   const { title, ...details } = await inspectPass(pass.path);
   const roots = await readRoots();
+  const times = await itemTimes.record(pass.id, pass.path, details.items.map(item => item.file));
   for (const item of details.items) {
+    item.firstSeenAt = times[item.file];
     item.url = passFileUrl(pass, roots, item.file);
     if (item.kind !== 'html') continue;
     item.url = BOARD_URL + item.url;
@@ -87,9 +91,11 @@ async function show(request, response) {
   }
   const overrides = Object.fromEntries(['project', 'subject', 'title']
     .filter(key => typeof body[key] === 'string').map(key => [key, body[key]]));
-  const { title } = await inspectPass(body.folder);
+  const { title, items } = await inspectPass(body.folder);
+  if (!items.length) return json(response, 400, { error: `No viewable files in ${body.folder}.` });
   if (title !== undefined && overrides.title === undefined) overrides.title = title;
   const pass = await registry.register(body.folder, await readRoots(), overrides);
+  await itemTimes.record(pass.id, pass.path, items.map(item => item.file));
   if (!body.noWindow) showWindow({ id: pass.id, item: typeof body.item === 'string' ? body.item : undefined });
   json(response, 200, { pass });
   scheduleSnapshots(pass, body.noWindow || events.connected);
@@ -233,10 +239,10 @@ async function handle(request, response, pathname) {
     }
     if (pathname === '/api/state') return json(response, 200, await state.read());
     if (pathname === '/api/passes') {
-      const passes = await Promise.all((await registry.list()).map(async pass => ({
-        ...pass,
-        missing: !(await stat(pass.path).catch(() => null))?.isDirectory(),
-      })));
+      const passes = await Promise.all((await registry.list()).map(async pass => {
+        const { missing, items } = await inspectPass(pass.path).catch(() => ({ missing: true, items: [] }));
+        return { ...pass, missing, empty: !missing && !items.length };
+      }));
       return json(response, 200, { passes });
     }
     const details = /^\/api\/pass\/([a-f0-9]{12})$/.exec(pathname);

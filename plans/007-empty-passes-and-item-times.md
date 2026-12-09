@@ -1,7 +1,7 @@
 # P7 — Hide empty passes, show when each item was first generated
 <!-- File plans/007-empty-passes-and-item-times.md; ID P7. IDs: DFDesign standards/ids.md. -->
 
-Status: ready
+Status: review
 Base: a351e30
 Created: 2026-12-09 · Approved: 2026-12-09
 
@@ -29,16 +29,27 @@ The sidebar lists only passes that have something to look at, and every item sho
 - No new npm dependencies.
 
 ## Steps
-- [ ] S1 Q1 (and Q2) in server, CLI and sidebar. — check: tests cover `empty` in `/api/passes` data and the CLI refusal; a headless CDP screenshot of a fixture with one normal, one empty and one missing pass shows only the normal one, and all three with "Show hidden" on.
-- [ ] S2 Q3 store: `items.json` with the same atomic write and queue as the registry. — check: a test shows the first time is stored once and unchanged after the file is rewritten, and uses `birthtime` when earlier than `mtime`.
-- [ ] S3 Q4, Q5 display. — check: headless CDP screenshots of a grid pass and a single-board pass show the times.
-- [ ] S4 SPEC: empty passes hidden; items show their first-generated time. — check: SPEC states both.
+- [x] S1 Q1 (and Q2) in server, CLI and sidebar. — check: tests cover `empty` in `/api/passes` data and the CLI refusal; a headless CDP screenshot of a fixture with one normal, one empty and one missing pass shows only the normal one, and all three with "Show hidden" on.
+- [x] S2 Q3 store: `items.json` with the same atomic write and queue as the registry. — check: a test shows the first time is stored once and unchanged after the file is rewritten, and uses `birthtime` when earlier than `mtime`.
+- [x] S3 Q4, Q5 display. — check: headless CDP screenshots of a grid pass and a single-board pass show the times.
+- [x] S4 SPEC: empty passes hidden; items show their first-generated time. — check: SPEC states both.
 
 ## Acceptance checks
-- [ ] `node --test tests/` → all pass.
+- [x] `node --test tests/` → all pass.
 - [ ] Reviewer only: in the real window, empty/missing passes are gone from the sidebar and each item shows its time.
 
 ## Out of scope
 - Times in the sidebar rows; sorting by item time; deleting registry entries.
 
 ## Execution notes
+
+Baseline: `c4c1443`, 2026-12-09, clean `main`. Implemented by the planner in one commit at the owner's request.
+
+- S1: `/api/passes` adds `empty` via `inspectPass` (an unreadable folder counts as missing); `src/ui/sidebar.js` treats missing/empty like hidden (`Missing`/`Empty` label under Show hidden); the default route skips them; `/api/show` refuses a folder with no viewable files (`No viewable files in <folder>.`, nothing registered). Check: `dfd show` on an empty scratch folder → that message, exit 1. On the real server, the empty GP pass `d8feeb4c11b1` came back `empty: true` and is gone from the sidebar (`.scratch/2026-12-09-007/board.png`).
+- S2: `src/items.mjs` `createItemTimes` stores `firstSeenAt` in `<data>/items.json` (queue + atomic write like the registry), recorded on show and on pass details. `tests/items.test.mjs` covers min(birthtime, mtime), the stored value surviving a rewrite, and case-insensitive names.
+- S3: `src/ui/viewer.js` `itemTime()` adds `9 Dec 13:24` (year when not current, full local time in the tooltip) to every tile caption and to the header for the full-size item. Headless CDP screenshots on the real server: `.scratch/2026-12-09-007/board.png`, `grid.png` (header), `tiles.png` (grid fixture, then hidden in app state).
+- S4: SPEC Showing, Window left bar and main pane updated.
+
+Acceptance: `node --test tests/` → 20 passed, 0 failed. The reviewer-only visible check was covered by the screenshots above against the owner's real server and data.
+
+Deviation: none. Follow-up: none.

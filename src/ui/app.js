@@ -37,7 +37,7 @@ function updateState(field, key, enabled) {
 async function openRoute(updateWatch = true) {
   const version = ++routeVersion;
   if (!location.hash) {
-    const mostRecent = passes.find(pass => !state.hidden.includes(pass.id));
+    const mostRecent = passes.find(pass => !state.hidden.includes(pass.id) && !pass.missing && !pass.empty);
     if (mostRecent) history.replaceState(null, '', route(mostRecent.id));
   }
   const { id, item } = currentRoute();

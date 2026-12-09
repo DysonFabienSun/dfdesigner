@@ -37,7 +37,22 @@ function media(pass, item, miniature = false) {
   return image;
 }
 
-function header(pass, backLabel) {
+const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+// When the item was first generated, e.g. "9 Dec 13:24" (year added outside the current year).
+function itemTime(item, className) {
+  if (!item.firstSeenAt) return null;
+  const time = new Date(item.firstSeenAt);
+  const pad = value => String(value).padStart(2, '0');
+  const year = time.getFullYear() === new Date().getFullYear() ? '' : ' ' + time.getFullYear();
+  const label = element('time', className,
+    `${time.getDate()} ${monthNames[time.getMonth()]}${year} ${pad(time.getHours())}:${pad(time.getMinutes())}`);
+  label.dateTime = item.firstSeenAt;
+  label.title = 'First generated ' + time.toLocaleString();
+  return label;
+}
+
+function header(pass, backLabel, shown) {
   const heading = element('header', 'pass-header');
   const labels = element('div', 'pass-labels');
   labels.append(element('div', 'breadcrumb', [pass.project, pass.subject].filter(Boolean).join(' / ')));
@@ -51,6 +66,8 @@ function header(pass, backLabel) {
   };
   labels.append(copy);
   if (pass.notice) labels.append(element('p', 'pass-notice', pass.notice));
+  const time = shown && itemTime(shown, 'item-time');
+  if (time) labels.append(time);
   heading.append(labels);
   if (backLabel) {
     const back = element('a', 'back', backLabel);
@@ -77,7 +94,11 @@ function tile(pass, item, compact = false) {
   const link = element('a', 'tile-title', item.title);
   link.href = route(pass.id, item.file);
   if (compact || item.kind !== 'video') preview.onclick = () => link.click();
-  card.append(preview, link);
+  const caption = element('div', 'tile-caption');
+  caption.append(link);
+  const time = itemTime(item, 'tile-time');
+  if (time) caption.append(time);
+  card.append(preview, caption);
   return card;
 }
 
@@ -94,7 +115,7 @@ export function displayPass(pass, itemName) {
   const board = boards.length === 1 ? boards[0] : undefined;
   const requested = pass.items.find(item => item.file.toLowerCase() === itemName?.toLowerCase());
   const focused = requested === board ? undefined : requested;
-  pane.replaceChildren(header(pass, focused && (board ? 'Back to board' : 'Back to grid')));
+  pane.replaceChildren(header(pass, focused && (board ? 'Back to board' : 'Back to grid'), focused ?? board));
   if (pass.missing || !pass.items.length) {
     pane.append(element('p', 'empty', pass.missing ? 'Pass folder is missing.' : 'No viewable files in this folder.'));
   } else if (focused || board) {

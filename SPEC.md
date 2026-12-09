@@ -13,7 +13,7 @@ One place to see what agents make for review: HTML boards, images, GIFs and vide
 - Old passes are kept as folders. The app never stores history in git and never creates worktrees.
 
 ## Showing
-- Agents run `dfd show <folder or file>`. It registers the pass, starts the server and window if needed, and brings the window forward with that pass open.
+- Agents run `dfd show <folder or file>`. It registers the pass, starts the server and window if needed, and brings the window forward with that pass open. A folder with no viewable files is refused and not registered.
 - `dfd open` starts the server if needed and opens or focuses the viewer. A new viewer opens the newest pass in Recent or shows the empty state. The optional Start menu shortcut runs `dfd open`.
 - The app lists only registered passes. It does not scan folders on its own.
 - On show, the app saves a PNG snapshot of each HTML item, so the pass keeps a record of what the owner saw even if shared files (tokens, generators) change later. Copying shared files into a pass to freeze it is optional and done by the agent that writes the board, not by the app.
@@ -22,8 +22,8 @@ One place to see what agents make for review: HTML boards, images, GIFs and vide
 - A dedicated Ego Lite app window (`--app`) with its own profile, separate from the owner's browsing.
 - Every DFDesigner window uses the same dedicated profile regardless of the server's data folder.
 - A background helper keeps the window's large and small ICO icons loaded at the window's DPI and restores them if Ego resets them. The helper never takes focus. Windows groups the window under Ego Lite.
-- Left bar: Recent at the top, then a tree of Project → Subject → Pass, newest first. Old passes collapse by default. Passes can be starred or hidden; this is app state only and never touches files.
-- Main pane: a pass with exactly one HTML item shows the board full size and any other items in a thumbnail strip. Passes with multiple HTML items or with only media use a grid. Clicking a tile focuses it.
+- Left bar: Recent at the top, then a tree of Project → Subject → Pass, newest first. Old passes collapse by default. Passes can be starred or hidden; this is app state only and never touches files. Passes whose folder is missing or has no viewable files are left out like hidden ones (labelled Missing or Empty under "Show hidden") and come back once they have files.
+- Main pane: a pass with exactly one HTML item shows the board full size and any other items in a thumbnail strip. Passes with multiple HTML items or with only media use a grid. Clicking a tile focuses it. Every tile, and the header of the item shown full size, shows when the item was first generated: the earlier of the file's creation and modification time, stored in the data folder the first time the app sees the item and never changed afterwards.
 
 ## Selections (optional)
 - Boards may mark options with `data-q="Q1" data-opt="b"`, and the recommended option with `data-rec`. The recommendation shows as selected until the owner records a choice; it is never written to the file.
