@@ -1,7 +1,7 @@
 # P1 — Viewer core
 <!-- File plans/001-viewer-core.md; ID P1. IDs: DFDesign standards/ids.md. -->
 
-Status: in progress
+Status: review
 Base: 76cc9cd
 Created: 2026-12-09 · Approved: 2026-12-09
 > **Executor:** read this whole file and `AGENTS.md` first. The Decisions are settled; don't relitigate them. Work the Steps in order, one commit per step where practical, and tick each box as it lands. Record baseline, results, deviations and follow-ups under Execution notes only. Stop and ask if a step conflicts with the code. Set Status to `review` when every step is done.
@@ -139,6 +139,22 @@ Proposed AGENTS.md rules: Set headless Ego viewport metrics explicitly for exact
 Blocked: None. At `aa52753`, `AppActivate('DFDesigner')` returned true while the foreground HWND stayed on another app. Q27 resolved the blocker, and the second-show check passed at `380b7e3`.
 
 Summary: The CLI, sidebar, viewer, snapshots, selection support, and live reload are implemented. A 650 ms reconnect window prevents duplicate Ego windows on server restart. Sandboxed boards relay selection messages through the viewer, which posts to the local API. All acceptance checks passed.
+
+### Response to R1 — 2026-12-09
+
+Baseline: clean `6601801`. The existing viewer served files from the pass folder, put a board with side items in the grid, and embedded boards with opaque origins. The fixes follow Q28–Q30.
+
+- R1-A [must] fixed in `2cde2e5`. Serving roots are inferred at request time. The copied dealer-ii `01-concept` opened in the dedicated Ego window via `dfd show`. Both `../../refs/` PNGs returned 200 and decoded in the viewer at native widths of 122 px and 729 px. Encoded traversal and a link outside the serving root returned 403. A URL normalized above the pass route returned 404. Root inference and containment have synthetic regression tests.
+- R1-B [should] fixed in `86b17c2`. The one-board fixture filled the pane with two 64 px thumbnails beneath the header. Clicking a thumbnail opened it with “Back to board”, and Escape returned to the board. A second fixture with two boards kept the four-tile grid and displayed both board snapshots.
+- R1-C [note, accepted] fixed in `2d9db9f`. A board on 47801 imported `./helper.mjs`, rendered the module output, and wrote and restored Q1 b via the viewer. Both listeners bound to 127.0.0.1. The board listener returned 404 for API requests, and the viewer returned 403 for API calls bearing the board's Origin. An occupied board port produced a clear exit-1 error and no leftover viewer listener. Concurrent shows shared the listeners, and `dfd stop` closed both.
+- R1-D [note] deferred to F3 by the owner.
+- R1-E [note] completed by the reviewer in `6553dd5`. This round used headless Ego CDP captures.
+
+Checks at `2d9db9f`: `node --test tests/` → 14 passed, 0 failed. `node .scratch/2026-12-09-001-r1/acceptance.mjs` → passed board rendering, module execution, selections, both layouts, containment, API separation and 1440×900 snapshots. `node .scratch/2026-12-09-001-r1/ports.mjs` → passed startup collision, concurrent show and shutdown checks. `git diff --check 6601801..HEAD` → clean.
+
+Evidence: `.scratch/2026-12-09-001-r1/real-board.png`, `module-with-side-items.png`, `focused-side-item.png`, and `multi-board-grid.png`.
+
+Follow-ups: F3 cosmetics. R1-C resolves the earlier module-compatibility follow-up. Blocked: none.
 
 ## Review
 
