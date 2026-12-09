@@ -1,7 +1,7 @@
 # P1 — Viewer core
 <!-- File plans/001-viewer-core.md; ID P1. IDs: DFDesign standards/ids.md. -->
 
-Status: review
+Status: done
 Base: 76cc9cd
 Created: 2026-12-09 · Approved: 2026-12-09
 > **Executor:** read this whole file and `AGENTS.md` first. The Decisions are settled; don't relitigate them. Work the Steps in order, one commit per step where practical, and tick each box as it lands. Record baseline, results, deviations and follow-ups under Execution notes only. Stop and ask if a step conflicts with the code. Set Status to `review` when every step is done.
