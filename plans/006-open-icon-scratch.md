@@ -45,7 +45,7 @@ The owner can open DFDesigner from the Start menu without a pass. The window's t
 ## Acceptance checks
 - [x] `node --test tests/` → all pass.
 - [x] `rg -n "chat-scratch|scratchpad" src/infer.mjs` → both rules present.
-- [ ] Reviewer only: install the real shortcut; Start → DFDesigner opens or focuses the window with no console flash; after a fresh launch the taskbar icon is crisp (`WM_GETICON ICON_BIG` returns a handle whose `GetIconInfo` bitmap is the ICO's 32 px frame); a scratchpad pass shows under `Scratchpad`.
+- [x] Reviewer only: install the real shortcut; Start → DFDesigner opens or focuses the window with no console flash; after a fresh launch the taskbar icon is crisp (`WM_GETICON ICON_BIG` returns a handle whose `GetIconInfo` bitmap is the ICO's 32 px frame); a scratchpad pass shows under `Scratchpad`.
 
 ## Out of scope
 - Own taskbar identity (AppUserModelID), pinning, hiding existing scratch passes in the owner's registry, uninstalling the shortcut.
@@ -109,3 +109,12 @@ Checks run:
 Findings:
 - **R2-A** [bug] The keeper never runs when the server starts it: a detached (`DETACHED_PROCESS`, no console) pwsh exits 0 immediately. Find the cause and fix it so the keeper (a) starts from the server and (b) keeps running after the server exits or restarts while the window stays open. Prove both with a node spawn probe like the one above: keeper alive 5 s after spawn, and still alive 5 s after the spawning node process exited (against a fixture hidden window or the nonexistent-profile 30 s path). No visible Ego window.
 - **R2-B** [bug] A restarted server has no record of a keeper started by its previous run, so it starts a second; two keepers would keep swapping the window's icons every second. Make the keeper single-instance per profile (a named mutex derived from the profile path; a second instance exits 0 at once) and cover it in the probe.
+
+### R3 — 2026-12-09
+Verdict: pass
+Reviewed: 5918aa7..a6474ef
+Checks run:
+- Diff read by the reviewer: `-Launch` starts the keeper as its own hidden pwsh; named mutex per normalized profile path (R2-A, R2-B).
+- Visible check (run by the reviewer): before the fix the window's icons differed from the ICO frames in 1020/1024 (32 px) and 250/256 (16 px) pixels (Ego's upscaled favicon). `dfd stop`, window closed, Start shortcut → one keeper (plus its launcher); `WM_GETICON` big and small matched the ICO's 32 and 16 px frames in every pixel. After `dfd stop` the keeper survived and the icons stayed exact; after a restart through the shortcut there was still exactly one keeper and the icons stayed exact. No console window appeared.
+- `dfd show <session scratchpad>/p6-scratch-check --no-window` → `/api/passes` lists it as project `Scratchpad`, no subject (run by the reviewer).
+Findings: none.
