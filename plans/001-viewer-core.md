@@ -1,7 +1,7 @@
 # P1 — Viewer core
 <!-- File plans/001-viewer-core.md; ID P1. IDs: DFDesign standards/ids.md. -->
 
-Status: in progress
+Status: review
 Base: 76cc9cd
 Created: 2026-12-09 · Approved: 2026-12-09
 > **Executor:** read this whole file and `AGENTS.md` first. The Decisions are settled; don't relitigate them. Work the Steps in order, one commit per step where practical, and tick each box as it lands. Record baseline, results, deviations and follow-ups under Execution notes only. Stop and ask if a step conflicts with the code. Set Status to `review` when every step is done.
@@ -78,7 +78,7 @@ An agent runs `dfd show <folder or file>` and the owner sees that pass in one de
 ## Acceptance checks
 - [x] `node --test tests/` → all tests pass, zero failures.
 - [x] `node bin/dfd.mjs show <fixture pass>` with no server running → server starts, one Ego app window titled `DFDesigner — <title>` opens on that pass. No Edge window and no tab in the owner's normal Ego profile.
-- [ ] Repeating with a second pass → the same single window switches to it and comes to the front.
+- [x] Repeating with a second pass → the same single window switches to it and comes to the front.
 - [x] `Invoke-WebRequest http://127.0.0.1:47800/p/<id>/..%2F..%2Fsecret.txt` → 403; `netstat -ano | Select-String 47800` shows only `127.0.0.1:47800` listening.
 - [x] Left bar, dark theme, fixture data from S4: Recent lists ≤10, subject with 5 passes shows 3 + "Older (2)", starred pass visible outside Older, hidden pass absent until "Show hidden", missing pass greyed with "Missing". Matches Q20/Q25 and `DFDesign/design/identity.md` (night palette, cyan lead, 2 px corners). Screenshot in `.scratch/2026-12-09-001/`.
 - [x] Grid of the S5 fixture pass: 4 tiles in `pass.yaml` order, no `assets/` or `.dfd/` entries, HTML tile shows its snapshot.
@@ -116,14 +116,16 @@ Baseline: 62bd0ac, 2026-12-09. Clean main. Only the plan and index differ from B
 
 Step commits: S1 `16b048c`, S2 `686c967`, S3 `e48e264`, S4 `2f33fd9`, S5 `97b52de`, S6 `75fa620`, S7 `7b9cd61`, S8 `331a423`, S9 `4ded37b`, S10 `6cbabf2`.
 
-Acceptance at `aa52753`
+- Q27: `380b7e3` replaced the activation command with a helper scoped to the dedicated Ego profile. It restores minimized windows, attempts foreground activation, and requests a taskbar flash if Windows keeps focus elsewhere.
+
+Acceptance at `380b7e3`
 
 - `node --test tests/` → 12 passed, 0 failed, 0 skipped. `git diff --check 62bd0ac..HEAD` → clean.
-- `& .scratch/2026-12-09-001/final-window.ps1` started the server and one Ego window titled `DFDesigner — Previous board` with the isolated fixture profile. Second show switched the same HWND to `DFDesigner — Asset comparison`. Other visible browser windows were one Ego and zero Edge before and after. The foreground flag remained false on this run.
+- `& .scratch/2026-12-09-001/final-window.ps1` started the server and one Ego window titled `DFDesigner — Previous board` with the isolated fixture profile. Second show switched HWND 1446146 to `DFDesigner — Asset comparison` and changed its foreground flag from false to true. Other visible browser windows were one Ego and zero Edge before and after. The helper logged `Window activation: foreground`, so this run did not exercise the flash branch. A separate check minimized the fixture window. The next show restored and foregrounded the same HWND.
 - `Invoke-WebRequest -SkipHttpErrorCheck` with the encoded traversal → 403. `netstat -ano` → one listener, `127.0.0.1:47800`.
 - `node .scratch/2026-12-09-001/verify-ui.mjs` → 10 Recent, three visible Layout studies passes plus Older (2), the starred older Colour pass visible, hidden row only under Show hidden, grey Missing row, night `rgb(11, 14, 19)`, cyan `rgb(67, 182, 195)`, 2 px corners. Four tiles in order Layout studies, Motion, Palette, Loop. HTML loaded the 1440 px snapshot, video showed muted controls, tile focus and Escape worked.
 - `node .scratch/2026-12-09-001/selection-browser.mjs` → clicking Q1 b wrote the header and keys, restored a 2 px cyan outline with 2 px offset after reload, and cleared Q1 and the empty item on the second click. `git -C <synthetic pass> status --short` → only `?? .dfd/` and `?? selections.yaml`. PIL verified the PNG was 1440×900.
-- `node .scratch/2026-12-09-001/reload-browser.mjs` → the HTML change appeared in 360 ms, and a change outside the pass left the same iframe active.
+- `node .scratch/2026-12-09-001/reload-browser.mjs` → the HTML change appeared in 357 ms, and a change outside the pass left the same iframe active.
 
 Evidence: `.scratch/2026-12-09-001/sidebar.png`, `sidebar-hidden.png`, `single.png`, `grid.png`, `focused.png` and `selections.png`.
 
@@ -131,8 +133,8 @@ Follow-ups: The opaque board iframe supports inline and classic scripts. A compa
 
 Proposed AGENTS.md rules: Set headless Ego viewport metrics explicitly for exact-size PNGs. On this Windows desktop the screenshot CLI alone returned 1440×900 images with wrapped edges. Keep an index entry point for `node --test tests/` on Node 24.
 
-Blocked: Should foreground activation remain best-effort under Q14, or should the plan authorize a Windows-specific activation fallback? The prescribed `AppActivate('DFDesigner')` returned true while the native foreground HWND stayed on another app. Repeated clean-start acceptance checks reopened the correct pass in the same window and reproduced the focus failure.
+Blocked: None. At `aa52753`, `AppActivate('DFDesigner')` returned true while the foreground HWND stayed on another app. Q27 resolved the blocker, and the second-show check passed at `380b7e3`.
 
-Summary: The CLI, sidebar, viewer, snapshot and selection support, and live reload are implemented. A 650 ms reconnect window prevents duplicate Ego windows on server restart. Sandboxed boards relay selection messages through the viewer, which posts to the local API. All acceptance checks except the foreground portion of the second-show check passed.
+Summary: The CLI, sidebar, viewer, snapshots, selection support, and live reload are implemented. A 650 ms reconnect window prevents duplicate Ego windows on server restart. Sandboxed boards relay selection messages through the viewer, which posts to the local API. All acceptance checks passed.
 
 ## Review
