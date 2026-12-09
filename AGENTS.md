@@ -6,6 +6,7 @@ Local viewer for design passes (HTML, PNG, GIF, video) that agents send with `df
 - Use PowerShell 7 (`pwsh`) for shell commands. Node 24, npm.
 - Run: `node src/server.mjs` · Show a pass: `node bin/dfd.mjs show <path>` · Test one file: `node --test tests/<file>`
 - Ego Lite: `C:\Program Files\Citro Labs\ego lite\Application\ego.exe`, launched with `--app=<url> --user-data-dir=<DFDesigner profile>`. Never use the owner's default Ego profile, and never use Edge.
+- Visible Ego windows always use the one DFDesigner window profile, `D:/1. Workflow/2. Resources (for Projects)/DFS/DFDesigner/ego-profile`, whatever `DFD_DATA_DIR` is. Never open a visible window with any other `--user-data-dir`: every new profile shows Ego's first-run wizard on the owner's screen. Headless runs may use their own profiles.
 
 ## Project rules
 - Viewer only. The app never moves, renames, deletes or edits files in a pass folder. Its only writes there are `selections.yaml` and the snapshot PNG (SPEC).
@@ -24,7 +25,7 @@ Local viewer for design passes (HTML, PNG, GIF, video) that agents send with `df
 - Run the smallest checks that cover the changed behavior. Do not run the full suite by default; broaden only when a failure or a concrete dependency requires it.
 - Promote a check to `tests/` only when it guards behavior likely to regress. Use synthetic fixtures; keep personal data out of tests and git.
 - For headless QA screenshots, drive Ego over CDP (`Emulation.setDeviceMetricsOverride`, `Page.captureScreenshot`); `--screenshot` alone wraps edges and does not exit on the viewer page, whose event stream stays open.
-- UI QA: start the server against a fixture data folder under `.scratch/`, capture screenshots with headless Ego (`ego.exe --headless=new --screenshot=<png> <url>`) into `.scratch/YYYY-MM-DD-topic/`, and look at them.
+- UI QA: start the server against a fixture data folder under `.scratch/`, capture screenshots with headless Ego over CDP into `.scratch/YYYY-MM-DD-topic/`, and look at them. Prefer headless checks; a visible window check is the reviewer's, on the window profile above.
 
 ## Scratch
 - Put throwaway scripts, probes, logs, screenshots and fixtures under `.scratch/YYYY-MM-DD-topic/` (git-ignored). The owner prunes `.scratch/`.
