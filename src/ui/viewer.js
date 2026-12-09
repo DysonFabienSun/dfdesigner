@@ -37,7 +37,7 @@ function media(pass, item, miniature = false) {
   return image;
 }
 
-function header(pass, focused) {
+function header(pass, backLabel) {
   const heading = element('header', 'pass-header');
   const labels = element('div', 'pass-labels');
   labels.append(element('div', 'breadcrumb', [pass.project, pass.subject].filter(Boolean).join(' / ')));
@@ -52,15 +52,15 @@ function header(pass, focused) {
   labels.append(copy);
   if (pass.notice) labels.append(element('p', 'pass-notice', pass.notice));
   heading.append(labels);
-  if (focused) {
-    const back = element('a', 'back', 'Back to grid');
+  if (backLabel) {
+    const back = element('a', 'back', backLabel);
     back.href = route(pass.id);
     heading.append(back);
   }
   return heading;
 }
 
-function tile(pass, item) {
+function tile(pass, item, compact = false) {
   const card = element('article', 'tile');
   const preview = element('div', 'thumbnail');
   if (item.snapshot) {
@@ -70,11 +70,13 @@ function tile(pass, item) {
     snapshot.src = item.snapshot;
     preview.append(snapshot);
   } else {
-    preview.append(media(pass, item, true));
+    const itemPreview = media(pass, item, true);
+    if (compact && item.kind === 'video') itemPreview.controls = false;
+    preview.append(itemPreview);
   }
   const link = element('a', 'tile-title', item.title);
   link.href = route(pass.id, item.file);
-  if (item.kind !== 'video') preview.onclick = () => link.click();
+  if (compact || item.kind !== 'video') preview.onclick = () => link.click();
   card.append(preview, link);
   return card;
 }
@@ -88,14 +90,22 @@ export function displayMessage(message) {
 export function displayPass(pass, itemName) {
   activeFrame = undefined;
   document.title = 'DFDesigner — ' + pass.title;
-  const focused = pass.items.find(item => item.file.toLowerCase() === itemName?.toLowerCase());
-  const single = pass.items.length === 1 && pass.items[0].kind === 'html';
-  pane.replaceChildren(header(pass, focused));
+  const boards = pass.items.filter(item => item.kind === 'html');
+  const board = boards.length === 1 ? boards[0] : undefined;
+  const requested = pass.items.find(item => item.file.toLowerCase() === itemName?.toLowerCase());
+  const focused = requested === board ? undefined : requested;
+  pane.replaceChildren(header(pass, focused && (board ? 'Back to board' : 'Back to grid')));
   if (pass.missing || !pass.items.length) {
     pane.append(element('p', 'empty', pass.missing ? 'Pass folder is missing.' : 'No viewable files in this folder.'));
-  } else if (focused || single) {
+  } else if (focused || board) {
+    if (!focused && pass.items.length > 1) {
+      const strip = element('nav', 'side-items');
+      strip.setAttribute('aria-label', 'Pass media');
+      strip.append(...pass.items.filter(item => item !== board).map(item => tile(pass, item, true)));
+      pane.append(strip);
+    }
     const full = element('div', 'full-pane');
-    full.append(media(pass, focused ?? pass.items[0]));
+    full.append(media(pass, focused ?? board));
     pane.append(full);
   } else {
     const grid = element('div', 'item-grid');

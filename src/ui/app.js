@@ -52,7 +52,7 @@ async function openRoute(updateWatch = true) {
   }
 }
 
-function backToGrid() {
+function backToPass() {
   const { id, item } = currentRoute();
   if (id && item) location.hash = route(id);
 }
@@ -60,13 +60,13 @@ function backToGrid() {
 showHidden.onchange = drawSidebar;
 window.addEventListener('hashchange', () => openRoute());
 window.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && !event.defaultPrevented) backToGrid();
+  if (event.key === 'Escape' && !event.defaultPrevented) backToPass();
 });
 window.addEventListener('message', event => {
   const board = boardFrame();
   if (!board || event.origin !== 'null' || event.source !== board.frame.contentWindow) return;
   const { type, question, option } = event.data ?? {};
-  if (type === 'dfd-escape') return backToGrid();
+  if (type === 'dfd-escape') return backToPass();
   if (type !== 'dfd-restore' && type !== 'dfd-select') return;
   selectionQueue = selectionQueue.then(async () => {
     const url = '/api/pass/' + board.id + '/selections';

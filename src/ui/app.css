@@ -191,6 +191,19 @@ button, .pass-link { border-radius: var(--dfs-radius); }
 
 .thumbnail:not(:has(video)) { cursor: pointer; }
 .thumbnail img, .thumbnail video { width: 100%; height: 100%; object-fit: contain; position: absolute; }
+
+.side-items {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  padding: 8px 24px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--dfs-night-line);
+}
+.side-items .tile { flex: 0 0 112px; }
+.side-items .thumbnail { height: 64px; aspect-ratio: auto; cursor: pointer; }
+.side-items .tile-title { padding: 4px 8px; font-size: 12px; }
+
 .live-preview {
   position: absolute;
   inset: 0 auto auto 0;
