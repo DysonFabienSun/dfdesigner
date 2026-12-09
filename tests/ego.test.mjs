@@ -35,3 +35,43 @@ test('Ego window launch arguments use a profile independent of the data folder',
     appArg, '--user-data-dir=' + override,
   ]);
 });
+
+test('Ego icon keeper starts once and can be replaced after exit or spawn failure', () => {
+  const script = `
+    import assert from 'node:assert/strict';
+    import childProcess from 'node:child_process';
+    import { EventEmitter } from 'node:events';
+    import { syncBuiltinESMExports } from 'node:module';
+    const children = [];
+    childProcess.spawn = (command, args, options) => {
+      assert.equal(command, 'pwsh');
+      assert.match(args[3], /icon-keeper\\.ps1$/);
+      assert.deepEqual(options, { windowsHide: true, detached: true, stdio: 'ignore' });
+      const child = new EventEmitter();
+      child.unref = () => { child.unreferenced = true; };
+      children.push(child);
+      return child;
+    };
+    syncBuiltinESMExports();
+    const { ensureIconKeeper } = await import(${JSON.stringify(egoModule.href)});
+
+    ensureIconKeeper();
+    ensureIconKeeper();
+    assert.equal(children.length, 1);
+    assert.equal(children[0].unreferenced, true);
+
+    children[0].emit('exit', 0);
+    ensureIconKeeper();
+    assert.equal(children.length, 2);
+
+    const errors = [];
+    console.error = (...values) => errors.push(values.join(' '));
+    children[1].emit('error', new Error('simulated spawn failure'));
+    assert.match(errors[0], /simulated spawn failure/);
+    ensureIconKeeper();
+    children[1].emit('exit', 1);
+    ensureIconKeeper();
+    assert.equal(children.length, 3);
+  `;
+  execFileSync(process.execPath, ['--input-type=module', '--eval', script], { windowsHide: true });
+});

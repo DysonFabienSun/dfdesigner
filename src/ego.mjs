@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { EGO_PROFILE, URL_BASE } from './config.mjs';
 
 export const EGO = 'C:/Program Files/Citro Labs/ego lite/Application/ego.exe';
+let iconKeeper;
 
 export function passRoute(id, item) {
   return '#/pass/' + id + (item ? '/' + encodeURIComponent(item) : '');
@@ -21,21 +22,31 @@ export function launchEgo(show) {
   return child;
 }
 
-function runWindowHelper(...args) {
+export function activateEgo() {
   const child = spawn('pwsh', [
     '-NoProfile', '-NonInteractive', '-File',
     fileURLToPath(new URL('./activate-window.ps1', import.meta.url)),
     '-Profile', EGO_PROFILE,
-    '-Icon', fileURLToPath(new URL('../assets/icon/dfdesigner.ico', import.meta.url)),
-    ...args,
   ], { windowsHide: true, stdio: ['ignore', 'inherit', 'inherit'] });
-  child.on('error', error => console.error('Could not run the Ego window helper:', error.message));
+  child.on('error', error => console.error('Could not activate Ego:', error.message));
 }
 
-export function activateEgo() {
-  runWindowHelper();
-}
-
-export function setEgoIcon() {
-  runWindowHelper('-IconOnly');
+export function ensureIconKeeper() {
+  if (iconKeeper) return;
+  const child = spawn('pwsh', [
+    '-NoProfile', '-NonInteractive', '-File',
+    fileURLToPath(new URL('./icon-keeper.ps1', import.meta.url)),
+    '-Profile', EGO_PROFILE,
+    '-Icon', fileURLToPath(new URL('../assets/icon/dfdesigner.ico', import.meta.url)),
+  ], { windowsHide: true, detached: true, stdio: 'ignore' });
+  iconKeeper = child;
+  function clearKeeper() {
+    if (iconKeeper === child) iconKeeper = undefined;
+  }
+  child.once('exit', clearKeeper);
+  child.once('error', error => {
+    clearKeeper();
+    console.error('Could not start the Ego icon keeper:', error.message);
+  });
+  child.unref();
 }
