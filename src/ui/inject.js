@@ -7,29 +7,61 @@
     if (event.key === 'Escape' && !event.defaultPrevented) send('dfd-escape');
   });
 
-  function options() {
-    return document.querySelectorAll('[data-q][data-opt]');
+  const optionSelector = '[data-q][data-opt]';
+  let selections = {};
+
+  function applySelections() {
+    const options = document.querySelectorAll(optionSelector);
+    const selected = new Map();
+    for (const option of options) {
+      const { q, opt } = option.dataset;
+      if (Object.hasOwn(selections, q) ? selections[q] === opt : option.hasAttribute('data-rec')) {
+        selected.set(q, opt);
+      }
+    }
+    for (const option of options) {
+      const { q, opt } = option.dataset;
+      if (selected.has(q)) option.dataset.dfd = selected.get(q) === opt ? 'selected' : 'dim';
+      else option.removeAttribute('data-dfd');
+    }
   }
 
   function start() {
-    if (!options().length) return;
     const style = document.createElement('style');
-    style.textContent = '[data-dfd-selected] { outline: 2px solid #43B6C3 !important; outline-offset: 2px !important; }';
+    style.textContent = `
+      [data-dfd="selected"] {
+        outline: 3px solid #43B6C3 !important;
+        outline-offset: 3px !important;
+        box-shadow: 0 0 0 7px rgba(67, 182, 195, .22) !important;
+      }
+      [data-dfd="dim"] { opacity: .5 !important; }
+      [data-dfd="dim"]:hover { opacity: .85 !important; }
+    `;
     document.head.append(style);
+
+    let pending = false;
+    const observer = new MutationObserver(() => {
+      if (pending) return;
+      pending = true;
+      requestAnimationFrame(() => {
+        pending = false;
+        applySelections();
+      });
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+
     window.addEventListener('message', event => {
       if (event.source !== window.parent || event.origin !== viewerOrigin || event.data?.type !== 'dfd-selections') return;
-      const selections = event.data.selections;
-      for (const option of options()) {
-        const { q, opt } = option.dataset;
-        option.toggleAttribute('data-dfd-selected', Object.hasOwn(selections, q) && selections[q] === opt);
-      }
+      selections = event.data.selections;
+      applySelections();
     });
     document.addEventListener('click', event => {
-      const option = event.target instanceof Element && event.target.closest('[data-q][data-opt]');
+      const option = event.target instanceof Element && event.target.closest(optionSelector);
       if (!option) return;
       const { q, opt } = option.dataset;
       send('dfd-select', { question: q, option: opt });
     });
+    applySelections();
     send('dfd-restore');
   }
 
