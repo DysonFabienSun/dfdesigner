@@ -3,13 +3,17 @@ import { readFile, stat } from 'node:fs/promises';
 import { DATA_DIR, ensureDataDir, HOST, PORT, readRoots, URL_BASE } from './config.mjs';
 import { createRegistry } from './registry.mjs';
 import { inspectPass, servePassFile } from './pass.mjs';
+import { createState } from './state.mjs';
 
 const registry = createRegistry(DATA_DIR);
+const state = createState(DATA_DIR);
 
 const uiFiles = new Map([
   ['/', ['index.html', 'text/html']],
   ['/app.css', ['app.css', 'text/css']],
   ['/app.js', ['app.js', 'text/javascript']],
+  ['/dom.js', ['dom.js', 'text/javascript']],
+  ['/sidebar.js', ['sidebar.js', 'text/javascript']],
   ['/tokens.css', ['tokens.css', 'text/css']],
 ]);
 
@@ -62,6 +66,11 @@ async function handle(request, response) {
       return json(response, 403, { error: 'Forbidden' });
     }
     if (request.url === '/api/show') return show(request, response);
+    if (request.url === '/api/state') {
+      const body = await readBody(request);
+      const saved = body && await state.set(body.field, body.key, body.enabled);
+      return saved ? json(response, 200, saved) : json(response, 400, { error: 'Invalid sidebar state change.' });
+    }
   }
   const pathname = request.url.split('?')[0];
   if (request.method === 'GET' || request.method === 'HEAD') {
@@ -74,6 +83,7 @@ async function handle(request, response) {
   }
   if (request.method === 'GET') {
     if (pathname === '/api/health') return json(response, 200, { ok: true, app: 'dfdesigner' });
+    if (pathname === '/api/state') return json(response, 200, await state.read());
     if (pathname === '/api/passes') {
       const passes = await Promise.all((await registry.list()).map(async pass => ({
         ...pass,
