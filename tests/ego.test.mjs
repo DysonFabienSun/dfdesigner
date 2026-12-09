@@ -46,7 +46,8 @@ test('Ego icon keeper starts once and can be replaced after exit or spawn failur
     childProcess.spawn = (command, args, options) => {
       assert.equal(command, 'pwsh');
       assert.match(args[3], /icon-keeper\\.ps1$/);
-      assert.deepEqual(options, { windowsHide: true, detached: true, stdio: 'ignore' });
+      assert.equal(args.at(-1), '-Launch');
+      assert.deepEqual(options, { windowsHide: true, stdio: 'ignore' });
       const child = new EventEmitter();
       child.unref = () => { child.unreferenced = true; };
       children.push(child);

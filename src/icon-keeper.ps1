@@ -2,15 +2,29 @@ param(
     [Parameter(Mandatory)]
     [string] $Profile,
     [Parameter(Mandatory)]
-    [string] $Icon
+    [string] $Icon,
+    [switch] $Launch
 )
 
 $ErrorActionPreference = 'Stop'
-$clock = [System.Diagnostics.Stopwatch]::StartNew()
 $iconPath = (Resolve-Path -LiteralPath $Icon).ProviderPath
-. (Join-Path $PSScriptRoot 'window-lookup.ps1')
+$profilePath = [IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetFullPath($Profile))
 
-Add-Type -TypeDefinition @'
+if ($Launch) {
+    # A profile at a drive or share root may end in a backslash before the closing quote.
+    $profileArgument = '"' + ($profilePath -replace '\\+$', '$&$&') + '"'
+    $keeper = Start-Process -FilePath (Join-Path $PSHOME 'pwsh.exe') -WindowStyle Hidden -PassThru `
+        -ArgumentList '-NoProfile', '-NonInteractive', '-File', ('"' + $PSCommandPath + '"'), `
+            '-Profile', $profileArgument, '-Icon', ('"' + $iconPath + '"')
+    $keeper.WaitForExit()
+    exit $keeper.ExitCode
+}
+
+function Keep-WindowIcons {
+    $clock = [System.Diagnostics.Stopwatch]::StartNew()
+    . (Join-Path $PSScriptRoot 'window-lookup.ps1')
+
+    Add-Type -TypeDefinition @'
 using System;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
@@ -68,29 +82,46 @@ public sealed class DfdWindowIcons
 }
 '@
 
-$window = [IntPtr]::Zero
-$icons = $null
-$absentSince = $null
-while ($true) {
-    if (![DfdWindow]::IsWindow($window)) {
-        $browserIds = @(Get-DfdBrowserIds $Profile)
-        if ($browserIds.Count) {
-            $absentSince = $null
-            $window = [DfdWindow]::Find([uint[]] $browserIds)
-        } else {
-            $window = [IntPtr]::Zero
-            $absentSince ??= $clock.Elapsed.TotalSeconds
+    $window = [IntPtr]::Zero
+    $icons = $null
+    $absentSince = $null
+    while ($true) {
+        if (![DfdWindow]::IsWindow($window)) {
+            $browserIds = @(Get-DfdBrowserIds $profilePath)
+            if ($browserIds.Count) {
+                $absentSince = $null
+                $window = [DfdWindow]::Find([uint[]] $browserIds)
+            } else {
+                $window = [IntPtr]::Zero
+                $absentSince ??= $clock.Elapsed.TotalSeconds
+            }
         }
-    }
 
-    if ($window -ne [IntPtr]::Zero) {
-        # The window uses these process-owned handles until this keeper exits.
-        $icons ??= [DfdWindowIcons]::new($window, $iconPath)
-        $icons.Refresh($window)
-    } elseif ($null -eq $icons) {
-        if ($clock.Elapsed.TotalSeconds -ge 30) { exit 0 }
-    } elseif ($null -ne $absentSince -and $clock.Elapsed.TotalSeconds - $absentSince -ge 10) {
-        exit 0
+        if ($window -ne [IntPtr]::Zero) {
+            # The window uses these process-owned handles until this keeper exits.
+            $icons ??= [DfdWindowIcons]::new($window, $iconPath)
+            $icons.Refresh($window)
+        } elseif ($null -eq $icons) {
+            if ($clock.Elapsed.TotalSeconds -ge 30) { return }
+        } elseif ($null -ne $absentSince -and $clock.Elapsed.TotalSeconds - $absentSince -ge 10) {
+            return
+        }
+        Start-Sleep -Seconds 1
     }
-    Start-Sleep -Seconds 1
+}
+
+$identity = [Text.Encoding]::UTF8.GetBytes($profilePath.ToUpperInvariant())
+$hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($identity))
+$mutex = [Threading.Mutex]::new($false, "Local\DFDesigner.IconKeeper.$hash")
+$ownsMutex = $false
+try {
+    try {
+        $ownsMutex = $mutex.WaitOne(0)
+    } catch [Threading.AbandonedMutexException] {
+        $ownsMutex = $true
+    }
+    if ($ownsMutex) { Keep-WindowIcons }
+} finally {
+    if ($ownsMutex) { $mutex.ReleaseMutex() }
+    $mutex.Dispose()
 }

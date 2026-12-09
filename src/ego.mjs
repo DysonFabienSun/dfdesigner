@@ -33,12 +33,15 @@ export function activateEgo() {
 
 export function ensureIconKeeper() {
   if (iconKeeper) return;
+  // On Windows, pwsh exits before executing the script when spawned detached.
+  // The launcher starts the keeper in its own hidden console and waits for it.
   const child = spawn('pwsh', [
     '-NoProfile', '-NonInteractive', '-File',
     fileURLToPath(new URL('./icon-keeper.ps1', import.meta.url)),
     '-Profile', EGO_PROFILE,
     '-Icon', fileURLToPath(new URL('../assets/icon/dfdesigner.ico', import.meta.url)),
-  ], { windowsHide: true, detached: true, stdio: 'ignore' });
+    '-Launch',
+  ], { windowsHide: true, stdio: 'ignore' });
   iconKeeper = child;
   function clearKeeper() {
     if (iconKeeper === child) iconKeeper = undefined;
