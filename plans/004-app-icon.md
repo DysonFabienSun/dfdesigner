@@ -57,3 +57,16 @@ Blocked: None for implementation. Q4 acceptance is pending reviewer verification
 Summary: Built and wired the generated DFDesigner icon in the sidebar and as the SVG favicon with ICO fallback. The existing viewer server was restarted on its normal ports. DFDesign and its art library were left untouched. The isolated visible Ego profile opened its first-run wizard, so further visible verification was handed to the reviewer.
 
 ## Review
+
+### R1 — 2026-12-09
+Verdict: pass
+Reviewed: 99b1d3e..95c32a3
+Checks run:
+- `node --test --test-reporter=tap tests/` at 95c32a3 → 15 passed, 0 failed (run by the reviewer).
+- Diff read by the reviewer: `assets/icon/` holds the 13 built files and `SOURCE.md` (DFDesign `4f47a05`, exact command); `src/server.mjs` `uiFiles` now maps module-relative paths and serves `/favicon.ico`, `/favicon.svg` and `/dfdesigner-20.svg`; `index.html` links both icons and shows the 20 px icon in the header (Q1–Q3). Files copied as built; DFDesign untouched.
+- Screenshots inspected by the reviewer: `.scratch/2026-12-09-004/header.png` (coral pen-nib icon before "DFDesigner", centred), `title-bar.png` (DFDesigner icon in the Ego app window title bar), `taskbar-icon-1.png` (Ego's own icon in the taskbar).
+- Q4 on the owner's existing profile (run by the reviewer): `dfd stop`, then `dfd show` of `art/icon-themes/dfdesigner/passes/01b-pen-coral` → the existing DFDesigner Ego instance (profile `DFS/DFDesigner/ego-profile`) reconnected, no first-run wizard; registry intact (3 passes). Taskbar: Ego icon, as Q4 anticipated.
+- ICO centring check (6 frames) and favicon route responses → accepted from Execution notes at daba8b7/6dcdad4.
+Findings:
+- **R1-A** [note] The taskbar keeps Ego's icon for the DFDesigner window. A custom taskbar identity (shortcut with its own AppUserModelID) is a follow-up idea, not P4 scope.
+- **R1-B** [note] The executor's isolated visible run created a new Ego profile and showed the first-run wizard on the owner's screen (as did P1's window checks). Fix proposed as P5 (one shared window profile regardless of `DFD_DATA_DIR`), pending the owner's decision.
