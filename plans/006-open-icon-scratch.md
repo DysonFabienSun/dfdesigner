@@ -1,7 +1,7 @@
 # P6 — Open command, Start shortcut, crisp icon, scratch grouping
 <!-- File plans/006-open-icon-scratch.md; ID P6. IDs: DFDesign standards/ids.md. -->
 
-Status: review
+Status: in progress
 Base: 2b7417b
 Created: 2026-12-09 · Approved: 2026-12-09
 
@@ -65,3 +65,20 @@ Acceptance at `ae59fdf`: `node --test tests/` passed 17/17 with zero failures or
 Evidence: `.scratch/2026-12-09-006/viewer-root-recent.png` (headless Ego CDP, 1440×900), `.scratch/2026-12-09-006/DFDesigner.lnk` (fixture shortcut), and the `verify-open.mjs` and `verify-shortcut.ps1` probes in the same directory.
 
 Summary: S1–S5 are complete with one implementation commit per step. The QA server used isolated data and a scratch profile. The owner's server, data folder and Start menu shortcut were left untouched. The reviewer-only acceptance check remains open for the real Start shortcut, visible launch and focus behavior, the freshly launched window's 32 px `ICON_BIG` bitmap, and a scratchpad pass under `Scratchpad`.
+
+## Review
+
+### R1 — 2026-12-09
+Verdict: changes requested
+Reviewed: 670167a..7943aa1
+Checks run:
+- `node --test --test-reporter=tap tests/` at 7943aa1 → 17 passed, 0 failed (run by the reviewer).
+- Diff read by the reviewer: S1 scratch rules, S3 `dfd open` / `/api/open` (covered by the global `/api/` origin check), S4 shortcut script and S5 SPEC match the Decisions.
+- Visible check (run by the reviewer): `dfd stop`; `scripts/install-shortcut.ps1` wrote the real `DFDesigner.lnk` (target, arguments, icon as Q5); starting the shortcut launched the server and one window `DFDesigner — rounded-preview` (the most recent pass), no console window. `WM_GETICON` on that window then returned handles for which `GetIconInfo` fails with 1402 (`ERROR_INVALID_CURSOR_HANDLE`) for both `ICON_BIG` and `ICON_SMALL`.
+Findings:
+- **R1-A** [bug] The icon helper loads the icons with `LoadImage` in a short-lived pwsh process and exits. Icons are owned by the process that loads them and are destroyed when it exits, so the window is left holding invalid handles and the taskbar falls back to a generic icon. (The reviewer's P5-R1-A experiment ran in a long-lived shell, which hid this.) Fix (decided, replaces the icon parts of Q3):
+  - New `src/icon-keeper.ps1`, a long-lived helper. It takes `-Profile` and `-Icon`, loads the ICO frames once at the window's DPI sizes (as Q3), and holds them for its lifetime. Every 1 s it checks the DFDesigner window (same lookup as `activate-window.ps1`; reuse the handle while `IsWindow` is true, look again only when not), and sends `WM_SETICON` for both sizes whenever `WM_GETICON(ICON_BIG)` is not its own handle (new window, reload, or Ego resetting it). It exits after the DFDesigner Ego processes have been gone for 10 s, or after 30 s if it never finds a window.
+  - `src/ego.mjs` `ensureIconKeeper()` spawns it (`windowsHide`, `detached`, `stdio` ignored, `unref`) only when no keeper it started is still running; `setEgoIcon()` is replaced by it. `server.mjs` calls it on each events connection and after `launchEgo`.
+  - `activate-window.ps1` drops `-Icon`/`-IconOnly` and the icon code and goes back to activation only, keeping its existing behaviour.
+  - Checks: the keeper parses and compiles; with a nonexistent profile it exits 0 after about 30 s; a unit or script check covers "spawn once while running". The visible 32 px check stays with the reviewer.
+- **R1-B** [note] Grouping is computed when a pass is registered; already registered scratch passes keep their old project until shown again. Accepted as is.
