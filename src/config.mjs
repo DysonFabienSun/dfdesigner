@@ -8,6 +8,8 @@ export const URL_BASE = `http://${HOST}:${PORT}`;
 export const BOARD_URL = `http://${HOST}:${BOARD_PORT}`;
 export const DATA_DIR = path.resolve(process.env.DFD_DATA_DIR ||
   'D:/1. Workflow/2. Resources (for Projects)/DFS/DFDesigner');
+export const EGO_PROFILE = path.resolve(process.env.DFD_EGO_PROFILE ||
+  'D:/1. Workflow/2. Resources (for Projects)/DFS/DFDesigner/ego-profile');
 
 const defaultRoots = {
   projects: 'E:/1. Workflow/1. Projects-II',
