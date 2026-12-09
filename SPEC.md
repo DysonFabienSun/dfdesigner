@@ -22,8 +22,10 @@ One place to see what agents make for review: HTML boards, images, GIFs and vide
 - Main pane: a pass with exactly one HTML item shows the board full size and any other items in a thumbnail strip. Passes with multiple HTML items or with only media use a grid. Clicking a tile focuses it.
 
 ## Selections (optional)
-- Boards may mark options with `data-q="Q1" data-opt="b"`. Clicking one records it in `selections.yaml` next to the board.
-- Agents read `selections.yaml` only when the owner points to it. The chat reply is the authority when the two differ.
+- Boards may mark options with `data-q="Q1" data-opt="b"`, and the recommended option with `data-rec`. The recommendation shows as selected until the owner records a choice; it is never written to the file.
+- Left-click records an option in `selections.yaml` next to the board (clicking it again clears it). Right-click on any option denies the whole question (`Q1: deny`); right-click again clears it, and a left-click picks an option instead.
+- Selected, dimmed (the other options of an answered question) and denied options are styled clearly apart.
+- Agents read `selections.yaml` only when the owner points to it, normally by replying `picks` (DFDesign `standards/ids.md`). The chat reply is the authority when the two differ; a denied question with no instruction in chat is asked about, never guessed.
 
 ## Not in v1
 Annotations or pins, in-place editing, MCP, automatic folder scanning, running git.

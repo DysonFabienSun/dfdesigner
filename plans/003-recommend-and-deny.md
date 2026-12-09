@@ -72,3 +72,15 @@ Blocked: None.
 Summary: The injected stylesheet and mutation observer apply the current selection state to replaced option cards. Denial uses the existing relay and YAML toggle. The app's usual ports hosted the owner's viewer, so browser QA used the current source in a scratch copy with alternate loopback ports. The D1 click test used a scratch copy to keep its YAML write outside the art library.
 
 ## Review
+
+### R1 — 2026-12-09
+Verdict: pass
+Reviewed: e01e37c..26b6f45
+Checks run:
+- `node --test --test-reporter=tap tests/` at 26b6f45 → 15 passed, 0 failed (run by the reviewer; includes the new deny set/clear/replace test).
+- Diff read by the reviewer: `src/ui/inject.js` keeps the last selections, derives `data-dfd` = `selected` / `dim` / `denied` (Q2, Q5), default from `data-rec` only when the question has no entry; `contextmenu` on an option sends option `deny` through the existing relay and endpoint and prevents the menu only there (Q4, Q7); a `MutationObserver` on `childList`/`subtree`, coalesced per animation frame, re-applies state (Q6). Attribute writes are not observed, so no feedback loop. No `stopPropagation`.
+- Screenshot `.scratch/2026-12-09-003/states.png` inspected by the reviewer: Q1 explicit pick with the recommendation dimmed, Q2 denied (dashed red, faded), Q3 default recommendation; the three states are clearly apart.
+- Reload persistence, computed styles, D1 board redraw on a byte-identical scratch copy with art hashes unchanged → accepted from Execution notes at 1a08cc4/c9b4913.
+Findings:
+- **R1-A** [note] `inject.js` now installs its stylesheet, observer and `dfd-restore` request on every served HTML board, including boards without options (the early return was removed). Harmless at current scale; revisit if boards get heavy DOM churn.
+- **R1-B** [note] Executor follow-up (SPEC Selections section) done by the reviewer in this commit.
