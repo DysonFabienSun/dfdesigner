@@ -59,3 +59,14 @@ Blocked: None.
 Summary: Ego launch and activation both use `EGO_PROFILE` independently of `DFD_DATA_DIR`. The Window section in SPEC describes the shared profile. The reviewer owns the first-run wizard and process command-line checks.
 
 ## Review
+
+### R1 — 2026-12-09
+Verdict: pass
+Reviewed: 20f090d..6476272
+Checks run:
+- `node --test --test-reporter=tap tests/` at 6476272 → 16 passed, 0 failed (run by the reviewer; includes `tests/ego.test.mjs`).
+- `Select-String src\*.mjs,src\*.ps1,src\ui\*.js -Pattern ego-profile` → only `config.mjs:12`; no `path.join(DATA_DIR, 'ego-profile')` left (run by the reviewer).
+- Diff read by the reviewer: `EGO_PROFILE` in `src/config.mjs` from `DFD_EGO_PROFILE` or the fixed default; `src/ego.mjs` `egoLaunchArgs` and `activateEgo` both use it; headless profile unchanged (Q1, Q2, Q5).
+- Visible check (run by the reviewer): `dfd stop`; server with `DFD_DATA_DIR=.scratch/2026-12-09-005-review/data`; `dfd show` of a fixture → no `ego-profile` folder created under the test data folder, no new Ego process; the existing instance (PID 43112, `--user-data-dir=...DFS\DFDesigner\ego-profile`) showed `DFDesigner — fixture`, no first-run wizard. Then `dfd stop` and a real `dfd show` restored the owner's server (5 passes in the real registry).
+Findings:
+- **R1-A** [note] Found during this review: the window's taskbar icon is blurry. Ego builds the window's 32×32 big icon by upscaling the 16 px favicon (read via `WM_GETICON`); the taskbar then scales it to 24 px. Setting the ICO's own 32/16 frames with `WM_SETICON` made it crisp (owner confirmed). Proposed as P6.
