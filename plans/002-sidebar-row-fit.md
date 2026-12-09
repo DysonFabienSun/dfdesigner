@@ -1,7 +1,7 @@
 # P2 — Sidebar rows stay on one line
 <!-- File plans/002-sidebar-row-fit.md; ID P2. IDs: DFDesign standards/ids.md. -->
 
-Status: review
+Status: done
 Base: b53b0b6
 Created: 2026-12-09 · Approved: 2026-12-09
 
