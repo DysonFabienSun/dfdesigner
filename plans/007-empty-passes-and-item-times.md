@@ -1,7 +1,7 @@
 # P7 — Hide empty passes, show when each item was first generated
 <!-- File plans/007-empty-passes-and-item-times.md; ID P7. IDs: DFDesign standards/ids.md. -->
 
-Status: review
+Status: done
 Base: a351e30
 Created: 2026-12-09 · Approved: 2026-12-09
 
