@@ -21,7 +21,8 @@
     }
     for (const option of options) {
       const { q, opt } = option.dataset;
-      if (selected.has(q)) option.dataset.dfd = selected.get(q) === opt ? 'selected' : 'dim';
+      if (selections[q] === 'deny') option.dataset.dfd = 'denied';
+      else if (selected.has(q)) option.dataset.dfd = selected.get(q) === opt ? 'selected' : 'dim';
       else option.removeAttribute('data-dfd');
     }
   }
@@ -36,6 +37,11 @@
       }
       [data-dfd="dim"] { opacity: .5 !important; }
       [data-dfd="dim"]:hover { opacity: .85 !important; }
+      [data-dfd="denied"] {
+        opacity: .4 !important;
+        outline: 2px dashed #EF6A70 !important;
+        outline-offset: 3px !important;
+      }
     `;
     document.head.append(style);
 
@@ -55,12 +61,16 @@
       selections = event.data.selections;
       applySelections();
     });
-    document.addEventListener('click', event => {
+    function pick(event) {
       const option = event.target instanceof Element && event.target.closest(optionSelector);
       if (!option) return;
       const { q, opt } = option.dataset;
-      send('dfd-select', { question: q, option: opt });
-    });
+      const deny = event.type === 'contextmenu';
+      if (deny) event.preventDefault();
+      send('dfd-select', { question: q, option: deny ? 'deny' : opt });
+    }
+    document.addEventListener('click', pick);
+    document.addEventListener('contextmenu', pick);
     applySelections();
     send('dfd-restore');
   }

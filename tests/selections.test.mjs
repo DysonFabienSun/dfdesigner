@@ -36,3 +36,20 @@ test('preserves other items and questions across concurrent writes', async t => 
   assert.deepEqual(await toggleSelection(folder, 'board.html', 'Q1', 'b'), { Q2: 'a' });
   assert.deepEqual(await getSelections(folder, 'other.htm'), { Q1: 'c' });
 });
+
+test('records, clears and replaces a denied question', async t => {
+  const folder = await fixture(t);
+  const item = 'board.html';
+  const yaml = path.join(folder, 'selections.yaml');
+
+  assert.deepEqual(await toggleSelection(folder, item, 'Q2', 'deny'), { Q2: 'deny' });
+  assert.deepEqual(await getSelections(folder, item), { Q2: 'deny' });
+  assert.match(await readFile(yaml, 'utf8'), /^  Q2: deny$/m);
+
+  assert.deepEqual(await toggleSelection(folder, item, 'Q2', 'deny'), {});
+  assert.doesNotMatch(await readFile(yaml, 'utf8'), /Q2:/);
+
+  await toggleSelection(folder, item, 'Q2', 'deny');
+  assert.deepEqual(await toggleSelection(folder, item, 'Q2', 'a'), { Q2: 'a' });
+  assert.deepEqual(await getSelections(folder, item), { Q2: 'a' });
+});
