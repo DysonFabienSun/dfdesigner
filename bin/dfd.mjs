@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { DATA_DIR, ensureDataDir, PORT, URL_BASE } from '../src/config.mjs';
 
-const usage = 'Usage: dfd show <folder or file> [--project NAME] [--subject NAME] [--title NAME] [--no-window]';
+const usage = 'Usage: dfd show <folder or file> [--project NAME] [--subject NAME] [--title NAME] [--no-window] | dfd stop';
 const portError = () => new Error(`Port ${PORT} is in use by a service other than DFDesigner.`);
 
 async function checkHealth() {
@@ -89,9 +89,18 @@ async function show(args) {
   console.log(result.pass.id);
 }
 
+async function stop() {
+  const health = await checkHealth();
+  if (health === 'absent') return;
+  if (health === 'occupied') throw portError();
+  const response = await fetch(`${URL_BASE}/api/stop`, { method: 'POST' });
+  if (!response.ok) throw new Error('Could not stop DFDesigner.');
+}
+
 try {
   const [command, ...args] = process.argv.slice(2);
   if (command === 'show') await show(args);
+  else if (command === 'stop' && args.length === 0) await stop();
   else throw new Error(usage);
 } catch (error) {
   console.error(error.message);

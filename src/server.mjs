@@ -4,9 +4,16 @@ import { DATA_DIR, ensureDataDir, HOST, PORT, readRoots, URL_BASE } from './conf
 import { createRegistry } from './registry.mjs';
 import { inspectPass, servePassFile } from './pass.mjs';
 import { createState } from './state.mjs';
+import { activateEgo, launchEgo } from './ego.mjs';
+import { createEvents } from './events.mjs';
 
 const registry = createRegistry(DATA_DIR);
 const state = createState(DATA_DIR);
+const events = createEvents();
+let pendingShow;
+let launching;
+let launchTimer;
+const WINDOW_RECONNECT_MS = 650;
 
 const uiFiles = new Map([
   ['/', ['index.html', 'text/html']],
@@ -56,7 +63,31 @@ async function show(request, response) {
   const { title } = await inspectPass(body.folder);
   if (title !== undefined && overrides.title === undefined) overrides.title = title;
   const pass = await registry.register(body.folder, await readRoots(), overrides);
+  if (!body.noWindow) showWindow({ id: pass.id, item: typeof body.item === 'string' ? body.item : undefined });
   return json(response, 200, { pass });
+}
+
+function showWindow(show) {
+  if (events.connected) {
+    events.send('show', show);
+    activateEgo();
+    return;
+  }
+  pendingShow = show;
+  if (launching || launchTimer) return;
+  // An open viewer can reconnect shortly after the server restarts.
+  launchTimer = setTimeout(() => {
+    launchTimer = undefined;
+    const child = launchEgo(pendingShow);
+    launching = child;
+    child.on('error', error => {
+      if (launching === child) launching = undefined;
+      console.error('Could not launch Ego:', error.message);
+    });
+    child.on('exit', () => {
+      if (launching === child) launching = undefined;
+    });
+  }, WINDOW_RECONNECT_MS);
 }
 
 async function handle(request, response) {
@@ -68,6 +99,13 @@ async function handle(request, response) {
       return json(response, 403, { error: 'Forbidden' });
     }
     if (request.url === '/api/show') return show(request, response);
+    if (request.url === '/api/stop') {
+      json(response, 200, { ok: true });
+      clearTimeout(launchTimer);
+      events.close();
+      server.close();
+      return;
+    }
     if (request.url === '/api/state') {
       const body = await readBody(request);
       const saved = body && await state.set(body.field, body.key, body.enabled);
@@ -85,6 +123,18 @@ async function handle(request, response) {
   }
   if (request.method === 'GET') {
     if (pathname === '/api/health') return json(response, 200, { ok: true, app: 'dfdesigner' });
+    if (pathname === '/api/events') {
+      if (request.headers['sec-fetch-site'] === 'cross-site') return json(response, 403, { error: 'Forbidden' });
+      if (launchTimer) {
+        clearTimeout(launchTimer);
+        launchTimer = undefined;
+        activateEgo();
+      }
+      events.connect(response, pendingShow);
+      pendingShow = undefined;
+      launching = undefined;
+      return;
+    }
     if (pathname === '/api/state') return json(response, 200, await state.read());
     if (pathname === '/api/passes') {
       const passes = await Promise.all((await registry.list()).map(async pass => ({

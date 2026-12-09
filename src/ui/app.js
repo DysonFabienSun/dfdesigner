@@ -66,3 +66,17 @@ try {
 } catch (error) {
   sidebarStatus.textContent = error.message;
 }
+
+const events = new EventSource('/api/events');
+events.addEventListener('show', async event => {
+  const { id, item } = JSON.parse(event.data);
+  const target = route(id, item);
+  if (location.hash === target) openRoute();
+  else location.hash = target;
+  try {
+    ({ passes } = await api('/api/passes'));
+    drawSidebar();
+  } catch (error) {
+    sidebarStatus.textContent = error.message;
+  }
+});
