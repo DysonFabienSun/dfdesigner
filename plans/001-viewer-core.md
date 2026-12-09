@@ -1,0 +1,95 @@
+# P1 — Viewer core
+<!-- File plans/001-viewer-core.md; ID P1. IDs: DFDesign standards/ids.md. -->
+
+Status: ready
+Base: 76cc9cd
+Created: 2026-12-09 · Approved: 2026-12-09
+> **Executor:** read this whole file and `AGENTS.md` first. The Decisions are settled; don't relitigate them. Work the Steps in order, one commit per step where practical, and tick each box as it lands. Record baseline, results, deviations and follow-ups under Execution notes only. Stop and ask if a step conflicts with the code. Set Status to `review` when every step is done.
+
+## Goal
+An agent runs `dfd show <folder or file>` and the owner sees that pass in one dedicated DFDesigner window (an Ego Lite app window), with earlier passes browsable in a left bar grouped by Project → Subject → Pass. Boards can optionally record the owner's option clicks in `selections.yaml`. Nothing opens in the owner's normal browser or other apps.
+
+## Context
+- Fresh repo at Base: only `AGENTS.md`, `SPEC.md`, `README.md`, `.gitignore`, `plans/`. No code yet. `SPEC.md` is the behavior source; this plan adds the implementation detail.
+- Node v24.18.0 and npm 12 are installed. No other DF project uses Node, so there is no pattern to copy (`DFDesign/standards/patterns.md` has none for Node or web UIs).
+- Ego Lite (Chromium fork) at `C:\Program Files\Citro Labs\ego lite\Application\ego.exe`. Verified 2026-12-09:
+  - `ego.exe --app=<url> --user-data-dir=<dir>` opens a separate instance with a single app window whose title is the page `<title>`.
+  - A brand-new `--user-data-dir` shows Ego's own first-run wizard once; `--no-first-run` is ignored. A second launch on the same profile does not show it.
+  - `ego.exe --headless=new --disable-gpu --user-data-dir=<dir> --window-size=1440,900 --virtual-time-budget=3000 --screenshot=<png> <url>` writes a PNG in about 1 s.
+- Theme source: `D:/1. Workflow/2. Resources (for Projects)/DFS/DFDesign/design/generated/tokens.css` (generated from `design/tokens.json` v1.0.0; night palette `--dfs-night-c0`…`--dfs-night-text`, accent `--dfs-lead` #43B6C3, focus `--dfs-focus` #FFCD86, `--dfs-font-ui`, `--dfs-font-mono`, `--dfs-radius` 2px). Identity rules: `DFDesign/design/identity.md`. There is no `art/app-themes/` entry for DFDesigner.
+
+## Decisions
+- Q1 Option clicks: v1 records clicks on elements marked `data-q` / `data-opt` into `selections.yaml`; nothing else is recorded (owner: Q1a). Chat replies override the file.
+- Q2 Discovery: only passes registered by `dfd show`; no folder scanning (owner: Q2a).
+- Q3 Stack: Node localhost server, plain HTML/CSS/JS modules, no framework, no build step (owner: Q3a).
+- Q4 Freezing: `dfd show` always saves PNG snapshots of HTML items; copying shared files into a pass is the board author's job, not the app's (owner: Q4a).
+- Q9 Theme: DFS identity tokens, dark night palette, cyan lead accent. Copy `tokens.css` to `src/ui/tokens.css` unchanged, with a one-line comment above it naming the source path and `tokens.json` version (owner: Q9a).
+- Q10 Data folder: `D:/1. Workflow/2. Resources (for Projects)/DFS/DFDesigner/` (owner: Q10, "next to DFDesign"; the owner keeps app data off C:). The env var `DFD_DATA_DIR` overrides it (tests and QA use a fixture folder under `.scratch/`). It holds `registry.json`, `state.json`, `config.json` (optional), `ego-profile/` (window) and `ego-headless-profile/` (snapshots). Create missing pieces on demand.
+- Q11 Grouping: `dfd show` infers Project and Subject from the path; `--project`, `--subject` and `--title` override (owner: Q11a). Rules, first match wins (compare case-insensitively on normalized absolute paths with forward slashes):
+  - under `E:/1. Workflow/1. Projects-II/<folder>/`: project = the name from `<date>, Project, <name> mk<N>` (e.g. `dflow`), else the folder name; subject = path between project root and the pass folder's parent (e.g. `.scratch`), empty if none.
+  - under `D:/2. Library/GP/` (or `GP/ARCHIVE/`): project = `GP`; subject = the topic folder name.
+  - under `D:/1. Workflow/2. Resources (for Projects)/DFS/DFDesign/art/`: project = `DFDesign art`; subject = the path from `art/` to the pass folder's parent, minus a trailing `passes` segment (e.g. `icon-themes/dflow-dictation`).
+  - anything else: project = grandparent folder name; subject = empty.
+  - Pass title = the pass folder name unless `--title` or `pass.yaml` `title` says otherwise.
+  - The three roots are defaults in code; `config.json` `roots` can override them.
+- Q12 Snapshots: `<pass>/.dfd/snapshots/<item file name>.png`, 1440×900 viewport, one per HTML item, overwritten on each `dfd show` (owner: Q12a). `.dfd/` is never listed. Snapshots run after the window is shown, so they never delay it; a failure is logged to the server log and the item still shows (tile falls back to a scaled live preview).
+- Q13 Live reload: the server watches the pass currently open; when a listed file or anything under `assets/` changes, the UI reloads that pass, debounced 300 ms (owner: Q13a).
+- Q14 Server: fixed `127.0.0.1:47800` (owner: Q14a). `dfd show` starts the server detached if `GET /api/health` fails, waits up to 5 s for it, then registers the pass. If at least one UI client is connected (server-sent events), the server sends it a `show` event and brings the window forward with `pwsh -NoProfile -Command "(New-Object -ComObject WScript.Shell).AppActivate('DFDesigner')"`; otherwise it launches Ego `--app=http://127.0.0.1:47800/#/pass/<id>` with `ego-profile/`. The server keeps running until `dfd stop` (`POST /api/stop`). If port 47800 is taken by something that is not DFDesigner, `dfd` exits with a clear message and code 1. Server log: `<data>/server.log`, truncated at 1 MB on start.
+- Q15 Files: YAML via the `yaml` npm package, the only runtime dependency (owner: Q15a).
+- Q16 Listing: top-level files in the pass folder with extensions html, htm, png, jpg, jpeg, webp, gif, svg, mp4, webm, case-insensitive. Subfolders (including `assets/` and `.dfd/`) and other files (including `pass.yaml`, `selections.yaml`) are not listed. `dfd show <file>` registers the file's folder as the pass and focuses that item.
+- Q17 `pass.yaml` (optional): `title: <string>` and `items: [{file, title}]`. Listed items follow that order with those titles; listed files missing from `items` follow alphabetically; `items` entries whose file is missing are ignored. An invalid `pass.yaml` is ignored with a one-line notice in the pass header.
+- Q18 Registry: `registry.json` holds `{passes: [{id, path, project, subject, title, registeredAt, lastShownAt}]}`. `id` = first 12 hex characters of SHA-1 of the normalized lowercase path. Re-showing a registered path updates `project`/`subject`/`title` (only those given by flags or inference) and `lastShownAt`. A pass whose folder no longer exists stays in the registry and shows greyed out with "Missing"; nothing is removed automatically. Writes are atomic (write temp file, rename).
+- Q19 App state: `state.json` holds `{starred: [ids], hidden: [ids], expanded: [group keys]}`. Never written into pass folders.
+- Q20 Left bar: a "Recent" section with the 10 most recently shown non-hidden passes, then the tree Project → Subject → Pass, projects and subjects ordered by their newest pass, passes newest first by `lastShownAt`. Passes with an empty subject sit directly under the project. Each subject (or project, if no subject) shows its newest 3 passes plus starred ones; the rest go under a collapsed "Older (n)" row. Each pass row has star and hide buttons on hover. A "Show hidden" toggle at the bottom of the bar shows hidden passes dimmed, with an unhide button. Clicking a pass opens it.
+- Q21 Main pane: a header with the pass title, `project / subject`, and the folder path (click copies the path). One listed item that is HTML → it fills the pane in an iframe. Otherwise → a grid of tiles (min 280 px wide, wrapping), each showing a thumbnail and the item title: HTML tiles use the snapshot PNG (fallback: live iframe scaled down, pointer events off); images and GIFs show themselves; videos show muted with controls. Clicking a tile focuses it full-pane with a "Back to grid" button; Esc also returns. Empty pass → "No viewable files in this folder."
+- Q22 Serving pass files: `GET /p/<id>/<relative path>` serves files from that registered pass folder only. Paths that resolve outside the folder return 403; unknown ids 404. HTML responses get one injected `<script src="/inject.js">` before `</body>` (or at the end if there is none); no other changes to the file.
+- Q23 Selections: `inject.js` finds `[data-q][data-opt]` elements. Clicking one selects it for that `data-q` (replacing the previous option); clicking the selected one clears it. The selected element gets a 2 px `#43B6C3` outline (offset 2 px). It posts to `POST /api/pass/<id>/selections`, which writes `<pass>/selections.yaml`:
+  ```yaml
+  # Written by DFDesigner. The owner's chat reply overrides this file.
+  updated: 2026-12-09T14:03:00+08:00
+  board.html:
+    Q1: b
+    Q2: a
+  ```
+  Keys are the item file name; questions with no selection are removed, and the file is deleted only by the owner (when every selection is cleared the item key is removed and the file stays). On load, `inject.js` restores outlines from the file. Boards without `data-q` are untouched.
+- Q24 Window title: `DFDesigner` while no pass is open, `DFDesigner — <pass title>` otherwise (keeps the `AppActivate('DFDesigner')` prefix match working).
+- Q25 Look: night palette background `--dfs-night-c0`, panels `c1`/`c2`, lines `--dfs-night-line`, text `--dfs-night-text`/`text2`/`muted`; `--dfs-lead` for selection and focus rings, `--dfs-focus` only for keyboard focus; `--dfs-font-ui` for UI text and `--dfs-font-mono` for paths; 2 px corners; no web font downloads (system fonts per the token stacks). Left bar 280 px, resizable is not required.
+- Q26 First run: the first window launch on a new `ego-profile/` shows Ego's setup wizard once. Document it in `README.md`; don't try to suppress it.
+
+## Constraints
+- Viewer only (AGENTS.md): no moves, renames, deletes or edits in pass folders except `selections.yaml` and `.dfd/snapshots/`.
+- Never launch Edge or the owner's default Ego profile.
+- Server binds 127.0.0.1 only; no outbound network requests.
+- Runtime dependency: `yaml` only. Tests use `node:test` and `node:assert`; no test frameworks.
+
+## Steps
+- [ ] S1 Skeleton: `package.json` (type module, `bin: {dfd: bin/dfd.mjs}`, dependency `yaml`), `src/config.mjs` (data dir per Q10, roots per Q11, port), `src/server.mjs` on 127.0.0.1:47800 serving `src/ui/` (`index.html`, `app.css`, `app.js`, `tokens.css` copied per Q9) and `GET /api/health` → `{ok: true, app: "dfdesigner"}`. — check: start the server with `DFD_DATA_DIR` set to a `.scratch/` folder; `Invoke-RestMethod http://127.0.0.1:47800/api/health` returns `ok: True`.
+- [ ] S2 Grouping and registry: `src/infer.mjs` (Q11) and `src/registry.mjs` (Q18, atomic writes); `bin/dfd.mjs show <path> [--project] [--subject] [--title] [--no-window]` registers via `POST /api/show`, starting the server first per Q14. — check: `node --test tests/infer.test.mjs tests/registry.test.mjs` passes, covering one path per Q11 rule, flag overrides, re-show updating `lastShownAt`, and same id for different path casing.
+- [ ] S3 Pass contents and file serving: `src/pass.mjs` (Q16 listing, Q17 `pass.yaml`), `GET /api/passes`, `GET /api/pass/<id>`, `GET /p/<id>/...` with containment and script injection (Q22). — check: `node --test tests/pass.test.mjs` passes (listing filters, `pass.yaml` order, invalid `pass.yaml`, `..` traversal → 403).
+- [ ] S4 Left bar: Recent, tree, Older collapse, star/hide/show hidden, missing passes (Q19, Q20), `state.json` via `POST /api/state`. — check: headless Ego screenshot of the UI against a fixture data folder with at least 2 projects, a subject with 5 passes, 1 starred, 1 hidden, 1 missing; saved to `.scratch/2026-12-09-001/sidebar.png` and inspected.
+- [ ] S5 Main pane: header, single-HTML full view, grid, focus and back, empty state (Q21, Q24, Q25). — check: screenshots `.scratch/2026-12-09-001/single.png`, `grid.png` (fixture pass with 1 HTML, 1 PNG, 1 GIF, 1 MP4, plus an `assets/` folder that must not appear), `focused.png`.
+- [ ] S6 Window launch and focus: server-sent events `/api/events`, `show` handling in the UI, Ego launch with `ego-profile/`, `AppActivate`, `dfd stop` (Q14). — check: `node bin/dfd.mjs show <fixture pass A>` opens one window; `node bin/dfd.mjs show <fixture pass B>` switches the same window to B with no second window (count visible Ego windows titled `DFDesigner*` = 1); `node bin/dfd.mjs stop` ends the server.
+- [ ] S7 Snapshots (Q12): after a `show`, a background headless Ego run per HTML item writes `.dfd/snapshots/`, using `ego-headless-profile/`; the grid uses them. — check: after `dfd show` of the fixture pass, `<pass>/.dfd/snapshots/<item>.png` exists, is 1440×900, and the grid tile shows it.
+- [ ] S8 Selections (Q23): `src/ui/inject.js`, `POST /api/pass/<id>/selections`, YAML write and restore. — check: `node --test tests/selections.test.mjs` passes (select, replace, clear, multiple items in one file); a fixture board with `data-q="Q1" data-opt="a|b"` and `Q2` shows the outline after clicking and again after reload.
+- [ ] S9 Live reload (Q13). — check: with the fixture pass open, editing its HTML updates the window within 1 s; editing a file in an unrelated folder does nothing.
+- [ ] S10 Docs: `README.md` run instructions (`dfd show`, `dfd stop`, data folder, first-run wizard per Q26, `data-q`/`data-opt` markup for board authors). — check: README covers each item listed here.
+
+## Acceptance checks
+- [ ] `node --test tests/` → all tests pass, zero failures.
+- [ ] `node bin/dfd.mjs show <fixture pass>` with no server running → server starts, one Ego app window titled `DFDesigner — <title>` opens on that pass. No Edge window and no tab in the owner's normal Ego profile.
+- [ ] Repeating with a second pass → the same single window switches to it and comes to the front.
+- [ ] `Invoke-WebRequest http://127.0.0.1:47800/p/<id>/..%2F..%2Fsecret.txt` → 403; `netstat -ano | Select-String 47800` shows only `127.0.0.1:47800` listening.
+- [ ] Left bar, dark theme, fixture data from S4: Recent lists ≤10, subject with 5 passes shows 3 + "Older (2)", starred pass visible outside Older, hidden pass absent until "Show hidden", missing pass greyed with "Missing". Matches Q20/Q25 and `DFDesign/design/identity.md` (night palette, cyan lead, 2 px corners). Screenshot in `.scratch/2026-12-09-001/`.
+- [ ] Grid of the S5 fixture pass: 4 tiles in `pass.yaml` order, no `assets/` or `.dfd/` entries, HTML tile shows its snapshot.
+- [ ] Clicking `Q1 b` on the fixture board → `selections.yaml` contains `board.html:` / `Q1: b` and the header comment; clicking it again removes `Q1`.
+- [ ] `git status` in a pass folder that is inside a git repo shows only `selections.yaml` and `.dfd/` as new; no other file changed.
+
+## Out of scope
+- Annotations, pins and in-place editing (F1).
+- Changing `dfs-design` or the owner's HTML-output rule to use `dfd show` (F2).
+- Folder scanning, MCP, git integration, installer, tray icon, releases.
+- Resizable left bar, light theme, search.
+
+## Execution notes
+
+## Review
