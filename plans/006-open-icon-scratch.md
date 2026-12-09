@@ -1,7 +1,7 @@
 # P6 — Open command, Start shortcut, crisp icon, scratch grouping
 <!-- File plans/006-open-icon-scratch.md; ID P6. IDs: DFDesign standards/ids.md. -->
 
-Status: ready
+Status: in progress
 Base: 2b7417b
 Created: 2026-12-09 · Approved: 2026-12-09
 
@@ -36,7 +36,7 @@ The owner can open DFDesigner from the Start menu without a pass. The window's t
 - Do not stop or restart the owner's running server on port 47800; use fixture data folders and, for server tests, ports the tests already use.
 
 ## Steps
-- [ ] S1 Q1, Q2 in `src/infer.mjs`; cases in `tests/infer.test.mjs` (synthetic paths, both slash styles): a Claude scratchpad pass, the scratchpad folder itself, an Orca chat pass, and an unrelated `Temp` folder still using the default rule. — check: `node --test tests/infer.test.mjs` passes.
+- [x] S1 Q1, Q2 in `src/infer.mjs`; cases in `tests/infer.test.mjs` (synthetic paths, both slash styles): a Claude scratchpad pass, the scratchpad folder itself, an Orca chat pass, and an unrelated `Temp` folder still using the default rule. — check: `node --test tests/infer.test.mjs` passes.
 - [ ] S2 Q3: `-IconOnly`/`-Icon` in `src/activate-window.ps1`, `setEgoIcon()` and the `-Icon` argument in `src/ego.mjs`, calls in `src/server.mjs` on each events connection. — check: `pwsh -NoProfile -File src/activate-window.ps1 -Profile <nonexistent folder> -Icon assets/icon/dfdesigner.ico -IconOnly` exits 0 with one "not found" line after ≤ 3 s; the script parses (`[scriptblock]::Create`) and the C# compiles in a headless run.
 - [ ] S3 Q4: `dfd open`, `/api/open`, `egoLaunchArgs(undefined)`, viewer default to the most recent pass. — check: `tests/ego.test.mjs` covers `egoLaunchArgs(undefined)` (root URL, no `#`); a headless CDP screenshot of the viewer root on a fixture data folder with two passes shows the most recent one; `node bin/dfd.mjs` usage lists `open`.
 - [ ] S4 Q5: `scripts/install-shortcut.ps1` with a `-Path` parameter (default the Start menu path above). — check: run with `-Path .scratch/2026-12-09-006/DFDesigner.lnk`; reading it back via `WScript.Shell` shows the target, arguments, working directory and icon from Q5.
@@ -51,3 +51,5 @@ The owner can open DFDesigner from the Start menu without a pass. The window's t
 - Own taskbar identity (AppUserModelID), pinning, hiding existing scratch passes in the owner's registry, uninstalling the shortcut.
 
 ## Execution notes
+
+Baseline: `670167a`, 2026-12-09, clean `main`. `node --test tests/infer.test.mjs tests/ego.test.mjs` passed 6/6. The recorded plan base `2b7417b` differs from the execution baseline because the intervening commit only updates plans, including adding P6. The implementation matches the plan context.

@@ -19,6 +19,11 @@ function under(absolute, root) {
 function classify(folder, roots) {
   const absolute = normalizePath(folder);
   const parts = absolute.split('/');
+  const title = parts.at(-1) || parts.at(-2) || 'Pass';
+  const scratchpad = absolute.match(/^.*?\/Temp\/claude\/[^/]+\/[^/]+\/scratchpad(?=\/|$)/i);
+  if (scratchpad) return { root: scratchpad[0], project: 'Scratchpad', subject: '', title };
+  const orcaChat = absolute.match(/^.*?\/orca\/chat-scratch\/[^/]+/i);
+  if (orcaChat) return { root: orcaChat[0], project: 'Orca chat', subject: '', title };
   let project = parts.at(-3) ?? '';
   let subject = '';
   const pathStyle = /^[a-z]:\//i.test(absolute) ? path.win32 : path;
@@ -46,7 +51,7 @@ function classify(folder, roots) {
     root = pathStyle.dirname(normalizePath(roots.art));
   }
 
-  return { root: normalizePath(root), project, subject, title: parts.at(-1) || parts.at(-2) || 'Pass' };
+  return { root: normalizePath(root), project, subject, title };
 }
 
 export function inferGrouping(folder, roots) {

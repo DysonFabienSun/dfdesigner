@@ -29,6 +29,27 @@ test('falls back to the grandparent and honors configured roots', () => {
     { project: 'GP', subject: 'Topic', title: 'out' });
 });
 
+test('groups scratch passes and bounds serving by the scratchpad or chat folder', () => {
+  const cases = [
+    ['C:/Users/Test/Temp/Claude/worker/session/SCRATCHPAD/Board',
+      'C:/Users/Test/Temp/Claude/worker/session/SCRATCHPAD', 'Scratchpad', 'Board'],
+    ['C:\\Users\\Test\\Temp\\claude\\worker\\session\\scratchpad',
+      'C:/Users/Test/Temp/claude/worker/session/scratchpad', 'Scratchpad', 'scratchpad'],
+    ['C:\\Users\\Test\\Orca\\CHAT-SCRATCH\\chat-id\\Board',
+      'C:/Users/Test/Orca/CHAT-SCRATCH/chat-id', 'Orca chat', 'Board'],
+    ['C:/Users/Test/orca/chat-scratch/chat-id',
+      'C:/Users/Test/orca/chat-scratch/chat-id', 'Orca chat', 'chat-id'],
+  ];
+  const overlapping = { ...roots, projects: 'C:/Users/Test' };
+  for (const [folder, root, project, title] of cases) {
+    assert.deepEqual(inferGrouping(folder, overlapping), { project, subject: '', title });
+    assert.equal(servingRoot(folder, overlapping), root);
+  }
+  const unrelated = 'C:/Users/Test/Temp/claude/worker/session/scratchpad-other/Board';
+  assert.deepEqual(inferGrouping(unrelated, roots), { project: 'session', subject: '', title: 'Board' });
+  assert.equal(servingRoot(unrelated, roots), 'C:/Users/Test/Temp/claude/worker/session');
+});
+
 test('bounds serving by project, GP topic, DFDesign root, or grandparent', () => {
   const cases = [
     ['e:/PROJECTS/Toolkit/.scratch/Board', 'E:/Projects/Toolkit'],
