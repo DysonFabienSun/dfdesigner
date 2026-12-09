@@ -5,9 +5,10 @@ Status board for this repository. One plan is `in progress` at a time. Statuses:
 | ID | Plan | Status | Updated | Note |
 |---|---|---|---|---|
 | P1 | [Viewer core](001-viewer-core.md) | done | 2026-12-09 | Accepted after R2 |
+| P2 | [Sidebar rows stay on one line](002-sidebar-row-fit.md) | ready | 2026-12-09 | F3 remainder |
 
 ## Ideas
 <!-- One line each, numbered F1, F2, … and never renumbered. When promoted, mark it "→ P<N>". -->
 - F1 Annotations: click-to-pick notes on HTML elements and x,y pins on images/GIFs, saved next to the pass.
 - F2 Point `dfs-design` and the owner's HTML-output rule at `dfd show` instead of `Start-Process`.
-- F3 Cosmetics from P1-R1-D: uneven spacing in the mono path line; "Missing" badge wraps in Recent.
+- F3 Cosmetics from P1-R1-D: uneven spacing in the mono path line; "Missing" badge wraps in Recent. → P2 (fonts fixed by system install 2026-12-09)
