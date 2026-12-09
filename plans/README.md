@@ -10,3 +10,4 @@ Status board for this repository. One plan is `in progress` at a time. Statuses:
 <!-- One line each, numbered F1, F2, … and never renumbered. When promoted, mark it "→ P<N>". -->
 - F1 Annotations: click-to-pick notes on HTML elements and x,y pins on images/GIFs, saved next to the pass.
 - F2 Point `dfs-design` and the owner's HTML-output rule at `dfd show` instead of `Start-Process`.
+- F3 Cosmetics from P1-R1-D: uneven spacing in the mono path line; "Missing" badge wraps in Recent.
