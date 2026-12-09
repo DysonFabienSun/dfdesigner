@@ -71,7 +71,7 @@ An agent runs `dfd show <folder or file>` and the owner sees that pass in one de
 - [x] S6 Window launch and focus: server-sent events `/api/events`, `show` handling in the UI, Ego launch with `ego-profile/`, `AppActivate`, `dfd stop` (Q14). — check: `node bin/dfd.mjs show <fixture pass A>` opens one window; `node bin/dfd.mjs show <fixture pass B>` switches the same window to B with no second window (count visible Ego windows titled `DFDesigner*` = 1); `node bin/dfd.mjs stop` ends the server.
 - [x] S7 Snapshots (Q12): after a `show`, a background headless Ego run per HTML item writes `.dfd/snapshots/`, using `ego-headless-profile/`; the grid uses them. — check: after `dfd show` of the fixture pass, `<pass>/.dfd/snapshots/<item>.png` exists, is 1440×900, and the grid tile shows it.
 - [x] S8 Selections (Q23): `src/ui/inject.js`, `POST /api/pass/<id>/selections`, YAML write and restore. — check: `node --test tests/selections.test.mjs` passes (select, replace, clear, multiple items in one file); a fixture board with `data-q="Q1" data-opt="a|b"` and `Q2` shows the outline after clicking and again after reload.
-- [ ] S9 Live reload (Q13). — check: with the fixture pass open, editing its HTML updates the window within 1 s; editing a file in an unrelated folder does nothing.
+- [x] S9 Live reload (Q13). — check: with the fixture pass open, editing its HTML updates the window within 1 s; editing a file in an unrelated folder does nothing.
 - [ ] S10 Docs: `README.md` run instructions (`dfd show`, `dfd stop`, data folder, first-run wizard per Q26, `data-q`/`data-opt` markup for board authors). — check: README covers each item listed here.
 
 ## Acceptance checks
@@ -109,5 +109,7 @@ ode --test tests/ → Could not find 'tests/'. No listener on port 47800. Ego ex
 - S7: dfd show produced board.html.png; PIL measured 1440×900, API reported the snapshot, and Ego grid.png showed the HTML tile (implementation in this commit).
 
 - S8: node --test tests/selections.test.mjs → 2 passed, 0 failed. Headless Ego confirmed Q1 b YAML, 2 px cyan outline, reload restoration and second-click clearing (implementation in this commit).
+
+- S9: Headless Ego reloaded edited HTML in 343 ms. An edit outside the open pass left the same iframe active (implementation in this commit).
 
 ## Review

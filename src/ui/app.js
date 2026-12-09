@@ -29,17 +29,21 @@ function updateState(field, key, enabled) {
   }).catch(() => { sidebarStatus.textContent = 'Could not save sidebar state.'; });
 }
 
-async function openRoute() {
+async function openRoute(updateWatch = true) {
   const version = ++routeVersion;
   const { id, item } = currentRoute();
   drawSidebar();
   if (!id) {
     displayMessage('Select a pass.');
+    if (updateWatch) api('/api/watch', { id: null }).catch(console.error);
     return;
   }
   try {
     const pass = await api('/api/pass/' + id);
-    if (version === routeVersion) displayPass(pass, item);
+    if (version === routeVersion) {
+      displayPass(pass, item);
+      if (updateWatch) api('/api/watch', { id }).catch(console.error);
+    }
   } catch (error) {
     if (version === routeVersion) displayMessage(error.message);
   }
@@ -51,7 +55,7 @@ function backToGrid() {
 }
 
 showHidden.onchange = drawSidebar;
-window.addEventListener('hashchange', openRoute);
+window.addEventListener('hashchange', () => openRoute());
 window.addEventListener('keydown', event => {
   if (event.key === 'Escape' && !event.defaultPrevented) backToGrid();
 });
@@ -80,8 +84,11 @@ try {
 }
 
 const events = new EventSource('/api/events');
+events.addEventListener('reload', event => {
+  if (currentRoute().id === JSON.parse(event.data).id) openRoute(false);
+});
 events.addEventListener('snapshot', event => {
-  if (currentRoute().id === JSON.parse(event.data).id && document.querySelector('.item-grid')) openRoute();
+  if (currentRoute().id === JSON.parse(event.data).id && document.querySelector('.item-grid')) openRoute(false);
 });
 events.addEventListener('show', async event => {
   const { id, item } = JSON.parse(event.data);

@@ -8,15 +8,18 @@ import { activateEgo, launchEgo } from './ego.mjs';
 import { createEvents } from './events.mjs';
 import { capturePass } from './snapshots.mjs';
 import { getSelections, toggleSelection } from './selections.mjs';
+import { createPassWatcher } from './watch.mjs';
 
 const registry = createRegistry(DATA_DIR);
 const state = createState(DATA_DIR);
 const events = createEvents();
+const watcher = createPassWatcher(id => events.send('reload', { id }));
 const shutdown = new AbortController();
 const waitingForWindow = new Set();
 let pendingShow;
 let launching;
 let launchTimer;
+let watchVersion = 0;
 const WINDOW_RECONNECT_MS = 650;
 
 const uiFiles = new Map([
@@ -147,10 +150,18 @@ async function handle(request, response) {
     }
     if (request.url === '/api/show') return show(request, response);
     if (selectionPath) return selections(request, response, selectionPath[1]);
+    if (request.url === '/api/watch') {
+      const version = ++watchVersion;
+      const body = await readBody(request);
+      const pass = typeof body?.id === 'string' ? await registry.get(body.id) : undefined;
+      if (version === watchVersion) watcher.set(pass);
+      return json(response, 200, { ok: true });
+    }
     if (request.url === '/api/stop') {
       json(response, 200, { ok: true });
       clearTimeout(launchTimer);
       shutdown.abort();
+      watcher.close();
       events.close();
       server.close();
       return;
