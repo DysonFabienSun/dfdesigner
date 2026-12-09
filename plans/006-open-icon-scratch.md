@@ -1,7 +1,7 @@
 # P6 — Open command, Start shortcut, crisp icon, scratch grouping
 <!-- File plans/006-open-icon-scratch.md; ID P6. IDs: DFDesign standards/ids.md. -->
 
-Status: in progress
+Status: review
 Base: 2b7417b
 Created: 2026-12-09 · Approved: 2026-12-09
 
@@ -65,6 +65,14 @@ Acceptance at `ae59fdf`: `node --test tests/` passed 17/17 with zero failures or
 Evidence: `.scratch/2026-12-09-006/viewer-root-recent.png` (headless Ego CDP, 1440×900), `.scratch/2026-12-09-006/DFDesigner.lnk` (fixture shortcut), and the `verify-open.mjs` and `verify-shortcut.ps1` probes in the same directory.
 
 Summary: S1–S5 are complete with one implementation commit per step. The QA server used isolated data and a scratch profile. The owner's server, data folder and Start menu shortcut were left untouched. The reviewer-only acceptance check remains open for the real Start shortcut, visible launch and focus behavior, the freshly launched window's 32 px `ICON_BIG` bitmap, and a scratchpad pass under `Scratchpad`.
+
+### Response to R1 — 2026-12-09
+
+- R1-A fixed in `cbf4c95`. The detached icon keeper owns and refreshes the DPI-sized icon handles. The server ensures a keeper after launch and on each event connection. Activation uses the shared window lookup and only handles focus.
+- All three PowerShell scripts parsed and their C# compiled. `pwsh -NoProfile -NonInteractive -File src/icon-keeper.ps1 -Profile <nonexistent scratch profile> -Icon assets/icon/dfdesigner.ico` exited 0 in 30,991 ms.
+- `node --test tests/ego.test.mjs` passed 2/2, including single spawn while running and replacement after exit or spawn failure. `node --test --test-reporter=tap tests/` passed 18/18 with no failures or skips.
+- `pwsh -NoProfile -File .scratch/2026-12-09-006/verify-r1-icon-handles.ps1` verified that a hidden Win32 fixture could read valid 32 px and 16 px bitmaps from handles owned by another process and recover those same handles after a reset. The visible Ego taskbar check remains with the reviewer.
+- R1-B [note] accepted in R1. Previously registered scratch passes are regrouped when shown again.
 
 ## Review
 

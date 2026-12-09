@@ -9,7 +9,7 @@ Status board for this repository. One plan is `in progress` at a time. Statuses:
 | P3 | [Recommended default, right-click deny, clearer selection](003-recommend-and-deny.md) | done | 2026-12-09 | Accepted after R1 |
 | P4 | [App icon](004-app-icon.md) | done | 2026-12-09 | Accepted after R1 |
 | P5 | [One window profile](005-shared-window-profile.md) | done | 2026-12-09 | Accepted after R1 |
-| P6 | [Open command, Start shortcut, crisp icon, scratch grouping](006-open-icon-scratch.md) | in progress | 2026-12-09 | R1 changes requested (icon handles) |
+| P6 | [Open command, Start shortcut, crisp icon, scratch grouping](006-open-icon-scratch.md) | review | 2026-12-09 | R1-A fixed |
 
 ## Ideas
 <!-- One line each, numbered F1, F2, … and never renumbered. When promoted, mark it "→ P<N>". -->
