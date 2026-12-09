@@ -174,3 +174,20 @@ Findings:
 - **R1-D** [note] Header path in `grid.png`/`real-board.png` renders with uneven wide spacing in the mono stack; Recent's "Missing" badge wraps to a second line. Cosmetic; later pass.
 - Owner decisions after R1 (2026-12-09): R1-A → Q28a, R1-B → fix per Q29, R1-C → fix per Q30, R1-E → reviewer's reworded rule adopted (committed to AGENTS.md by the reviewer), R1-D → idea F3. Additional acceptance for the fix round: a copy of `art/bots/dealer-ii/` shown with `dfd show` renders both `../../refs/*.png` images; a request for a file outside the serving root → 403; a fixture board importing a sibling `./helper.mjs` via `<script type="module">` runs it; a fixture pass with `board.html` + 2 PNGs opens the board full-pane with a 2-item strip; Q1 selection still writes `selections.yaml`; `node --test tests/` passes with new tests for Q28 root computation and containment.
 - **R1-E** [note] Proposed AGENTS.md rules: adopt a reworded rule — "For headless QA screenshots, drive Ego over CDP (`Emulation.setDeviceMetricsOverride`, `Page.captureScreenshot`); `--screenshot` alone wraps edges and does not exit on the viewer page, whose event stream stays open" (the reviewer reproduced the hang). Reject the `tests/index.js` rule; the entry point already exists in code.
+
+### R2 — 2026-12-09
+Verdict: pass
+Reviewed: 6601801..764a4af
+Checks run:
+- `node --test --test-reporter=tap tests/` at 764a4af → 14 passed, 0 failed (run by the reviewer; includes new serving-root and containment tests).
+- Copy of `art/bots/dealer-ii/` under `.scratch/2026-12-09-001-review/copy/`, `dfd show --no-window` (run by the reviewer): board URL `http://127.0.0.1:47801/p/<id>/.scratch/.../passes/01c-headset/board.html` → 200; its `../../refs/dealer-i-avatar.png` → 200; encoded traversal above the serving root to `AGENTS.md` → 403; `http://127.0.0.1:47801/api/passes` → 404 (board listener has no API).
+- API isolation (run by the reviewer): `POST /api/stop` and `GET /api/passes` on 47800 with `Origin: http://127.0.0.1:47801` → 403 each. `netstat` → listeners only on `127.0.0.1:47800` and `127.0.0.1:47801`; both gone after `dfd stop`.
+- Viewer screenshot `.scratch/2026-12-09-001-review/real-board-r2.png` (run by the reviewer): both reference images render (were broken in R1).
+- Module import fixture, board-plus-strip layout, multi-board grid, selection persistence, snapshots and port-collision handling → accepted from Execution notes at 2d9db9f/764a4af.
+Earlier findings:
+- R1-A [must] fixed (2cde2e5), verified by the dealer-ii copy checks above.
+- R1-B [should] fixed (86b17c2) per Q29, accepted from Execution notes.
+- R1-C [note] fixed (2d9db9f) per Q30, verified by the API isolation checks; module fixture accepted from Execution notes.
+- R1-D [note] deferred to F3. R1-E [note] done (6553dd5).
+Findings:
+- **R2-A** [note] The board listener serves any file type inside a serving root (for a project pass, the whole project folder, including ignored files such as `.env`). Exposure is loopback-only with a Host check and no CORS headers, so other sites cannot read responses; acceptable for v1. Revisit if DFDesigner is ever shown passes from folders holding secrets.
