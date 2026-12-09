@@ -1,7 +1,7 @@
 # P6 — Open command, Start shortcut, crisp icon, scratch grouping
 <!-- File plans/006-open-icon-scratch.md; ID P6. IDs: DFDesign standards/ids.md. -->
 
-Status: in progress
+Status: review
 Base: 2b7417b
 Created: 2026-12-09 · Approved: 2026-12-09
 
@@ -73,6 +73,13 @@ Summary: S1–S5 are complete with one implementation commit per step. The QA se
 - `node --test tests/ego.test.mjs` passed 2/2, including single spawn while running and replacement after exit or spawn failure. `node --test --test-reporter=tap tests/` passed 18/18 with no failures or skips.
 - `pwsh -NoProfile -File .scratch/2026-12-09-006/verify-r1-icon-handles.ps1` verified that a hidden Win32 fixture could read valid 32 px and 16 px bitmaps from handles owned by another process and recover those same handles after a reset. The visible Ego taskbar check remains with the reviewer.
 - R1-B [note] accepted in R1. Previously registered scratch passes are regrouped when shown again.
+
+### Response to R2 — 2026-12-09
+
+- R2-A fixed in `8147547`. An isolated startup probe reproduced exit 0 before the first script statement when Node spawned `pwsh` detached. Direct non-detached `pwsh` ran the script but did not survive the Node parent in the same probe. Node now starts a hidden launcher that uses `Start-Process -WindowStyle Hidden` to give the keeper its own console. The launcher waits so the live server can still track the process.
+- R2-B fixed in `8147547`. The keeper takes a session-local named mutex keyed by a hash of the normalized, case-insensitive profile path. Another keeper for that profile exits 0 before entering the polling loop.
+- `node .scratch/2026-12-09-006-r2/verify-keeper.mjs` passed on isolated ports 47830/47831 with a nonexistent fixture profile. The detached fixture server's keeper was alive five seconds after spawn and five seconds after the server exited. The same PID remained the only owner after restart, and a duplicate with equivalent case and separators exited 0 in 772 ms.
+- `node --test --test-reporter=tap tests/` passed 18/18. The hidden Win32 fixture still read both 32 px and 16 px frames and confirmed their handles were restored after a reset. The visible Ego taskbar check remains with the reviewer.
 
 ## Review
 
