@@ -35,13 +35,15 @@ items:
 
 Each `dfd show` refreshes the PNG for every HTML item under `.dfd/snapshots/`. Copy board resources into the pass to preserve the live board as well.
 
-To let the owner record an option, give each marked element a question and option:
+Give each choice a question and option, and add `data-rec` to the recommended choice:
 
 ```html
 <button data-q="Q1" data-opt="a">Stack</button>
-<button data-q="Q1" data-opt="b">Columns</button>
+<button data-q="Q1" data-opt="b" data-rec>Columns</button>
 ```
 
-A click saves the choice in `selections.yaml`. Clicking the same choice again clears it. The owner's chat reply overrides the file.
+The recommendation appears selected until the owner saves a choice. Left-click to save a choice in `selections.yaml`. Left-click the same saved choice again to clear it and show the recommendation again. Right-click any option to deny the whole question, or right-click again to clear the denial.
+
+When the owner replies `picks` in chat, read `selections.yaml` for the saved choices and use the recommendation for questions with no entry. The owner's chat reply overrides the file.
 
 See [the behavior spec](SPEC.md) and [plan status](plans/README.md).
