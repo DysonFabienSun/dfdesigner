@@ -1,7 +1,7 @@
 # P6 — Open command, Start shortcut, crisp icon, scratch grouping
 <!-- File plans/006-open-icon-scratch.md; ID P6. IDs: DFDesign standards/ids.md. -->
 
-Status: review
+Status: done
 Base: 2b7417b
 Created: 2026-12-09 · Approved: 2026-12-09
 

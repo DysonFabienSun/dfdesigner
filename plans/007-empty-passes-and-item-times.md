@@ -1,9 +1,9 @@
 # P7 — Hide empty passes, show when each item was first generated
 <!-- File plans/007-empty-passes-and-item-times.md; ID P7. IDs: DFDesign standards/ids.md. -->
 
-Status: draft
+Status: ready
 Base: a351e30
-Created: 2026-12-09
+Created: 2026-12-09 · Approved: 2026-12-09
 
 > **Executor:** read this whole file and `AGENTS.md` first. The Decisions are settled; don't relitigate them. Work the Steps in order, one commit per step where practical, and tick each box as it lands. Record baseline, results, deviations and follow-ups under Execution notes only. Stop and ask if a step conflicts with the code. Set Status to `review` when every step is done.
 
@@ -18,10 +18,10 @@ The sidebar lists only passes that have something to look at, and every item sho
 - Item rendering: `tile(pass, item, compact)` (`viewer.js:63`, grid tiles and the thumbnail strip) and the single-board layout.
 
 ## Decisions
-- Q1 Empty passes (owner: pending, rec a): a pass whose folder is missing or has no viewable files is left out of Recent and the tree. "Show hidden" also shows them, labelled `Missing` or `Empty`, so they can be found. A pass reappears by itself once it has viewable files again. `/api/passes` adds `empty: true` for such passes (one `inspectPass` per pass).
-- Q2 `dfd show` on a folder with no viewable files (owner: pending, rec a): (a) refuse with `No viewable files in <folder>.` and exit 1, registering nothing; (b) register it anyway, hidden until files appear.
-- Q3 Stored time (owner: pending, rec a): when the app first sees an item (pass listing or details), it stores `firstSeenAt` = the earlier of the file's creation time (`birthtime`) and modification time, in a new `items.json` in the data folder, keyed by pass id and lowercased file name. It is never changed afterwards, even when the file is rewritten. Items already registered get their time on first view after this change, from the same file times.
-- Q4 What is shown (owner: pending, rec a): (a) the first-generated time only; (b) also `edited HH:MM` when the file's modification time is more than a minute later.
+- Q1 Empty passes (owner: a): a pass whose folder is missing or has no viewable files is left out of Recent and the tree. "Show hidden" also shows them, labelled `Missing` or `Empty`, so they can be found. A pass reappears by itself once it has viewable files again. `/api/passes` adds `empty: true` for such passes (one `inspectPass` per pass).
+- Q2 `dfd show` on a folder with no viewable files (owner: a): refuse with `No viewable files in <folder>.` and exit 1, registering nothing. (Option b, register it hidden, was not chosen.)
+- Q3 Stored time (owner: a): when the app first sees an item (pass listing or details), it stores `firstSeenAt` = the earlier of the file's creation time (`birthtime`) and modification time, in a new `items.json` in the data folder, keyed by pass id and lowercased file name. It is never changed afterwards, even when the file is rewritten. Items already registered get their time on first view after this change, from the same file times.
+- Q4 What is shown (owner: a): the first-generated time only.
 - Q5 Where and format: on every grid tile, every thumbnail in the strip and the header of the single full-size board, as small muted text: `9 Dec 13:24` (year added when not the current year), local time; full date and time in the `title` tooltip.
 
 ## Constraints
