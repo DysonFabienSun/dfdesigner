@@ -1,34 +1,46 @@
 #!/usr/bin/env node
 import { spawn } from 'node:child_process';
 import { open, realpath, stat } from 'node:fs/promises';
+import { createConnection } from 'node:net';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { DATA_DIR, ensureDataDir, PORT, URL_BASE } from '../src/config.mjs';
+import { BOARD_PORT, DATA_DIR, ensureDataDir, HOST, PORT, URL_BASE } from '../src/config.mjs';
 
 const usage = 'Usage: dfd show <folder or file> [--project NAME] [--subject NAME] [--title NAME] [--no-window] | dfd stop';
-const portError = () => new Error(`Port ${PORT} is in use by a service other than DFDesigner.`);
+const portError = port => new Error(`Port ${port} is in use by a service other than DFDesigner.`);
 
 async function checkHealth() {
   try {
     const response = await fetch(`${URL_BASE}/api/health`, { signal: AbortSignal.timeout(400) });
-    if (!response.ok || !(response.headers.get('content-type') ?? '').includes('application/json')) {
+    if (!(response.headers.get('content-type') ?? '').includes('application/json')) {
       return 'occupied';
     }
     const health = await response.json();
-    return health.ok === true && health.app === 'dfdesigner' ? 'ready' : 'occupied';
+    if (health.app !== 'dfdesigner') return 'occupied';
+    if (response.ok && health.ok === true) return 'ready';
+    return response.status === 503 && health.ok === false ? 'starting' : 'occupied';
   } catch (error) {
     if (error.cause?.code === 'ECONNREFUSED') return 'absent';
     return 'occupied';
   }
 }
 
-async function startServer() {
-  const initial = await checkHealth();
-  if (initial === 'ready') return;
-  if (initial === 'occupied') throw portError();
+async function boardPortOccupied() {
+  const socket = createConnection({ host: HOST, port: BOARD_PORT, timeout: 400 });
+  try {
+    return await new Promise(resolve => {
+      socket.once('connect', () => resolve(true));
+      socket.once('timeout', () => resolve(true));
+      socket.once('error', error => resolve(error.code !== 'ECONNREFUSED'));
+    });
+  } finally {
+    socket.destroy();
+  }
+}
 
+async function launchServer() {
   await ensureDataDir();
   const log = await open(path.join(DATA_DIR, 'server.log'), 'a');
   try {
@@ -46,15 +58,32 @@ async function startServer() {
   } finally {
     await log.close();
   }
+}
 
+async function waitForServer() {
   const deadline = Date.now() + 5000;
+  let health;
   do {
-    const health = await checkHealth();
+    health = await checkHealth();
     if (health === 'ready') return;
-    if (health === 'occupied') throw portError();
+    if (health === 'occupied') throw portError(PORT);
     await delay(100);
   } while (Date.now() < deadline);
+  if (health === 'absent' && await boardPortOccupied()) throw portError(BOARD_PORT);
   throw new Error(`DFDesigner did not start within 5 seconds. See ${path.join(DATA_DIR, 'server.log')}.`);
+}
+
+async function startServer() {
+  let health = await checkHealth();
+  if (health === 'absent' && await boardPortOccupied()) {
+    // Another invocation may have started both listeners after our first check.
+    health = await checkHealth();
+    if (health === 'absent') throw portError(BOARD_PORT);
+  }
+  if (health === 'ready') return;
+  if (health === 'occupied') throw portError(PORT);
+  if (health === 'absent') await launchServer();
+  await waitForServer();
 }
 
 async function show(args) {
@@ -92,7 +121,8 @@ async function show(args) {
 async function stop() {
   const health = await checkHealth();
   if (health === 'absent') return;
-  if (health === 'occupied') throw portError();
+  if (health === 'occupied') throw portError(PORT);
+  if (health === 'starting') await waitForServer();
   const response = await fetch(`${URL_BASE}/api/stop`, { method: 'POST' });
   if (!response.ok) throw new Error('Could not stop DFDesigner.');
 }

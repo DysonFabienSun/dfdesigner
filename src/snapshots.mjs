@@ -1,7 +1,7 @@
 import { lstat, mkdir, realpath } from 'node:fs/promises';
 import path from 'node:path';
 import { capture } from './capture.mjs';
-import { readRoots, URL_BASE } from './config.mjs';
+import { BOARD_URL, readRoots } from './config.mjs';
 import { inspectPass, passFileUrl } from './pass.mjs';
 import { createQueue, writeAtomic } from './storage.mjs';
 
@@ -34,7 +34,7 @@ export function capturePass(pass, shutdown) {
     for (const item of boards) {
       if (shutdown.aborted) break;
       try {
-        const url = URL_BASE + passFileUrl(pass, roots, item.file);
+        const url = BOARD_URL + passFileUrl(pass, roots, item.file);
         const png = await capture(url, shutdown);
         await writeAtomic(path.join(folder, item.file + '.png'), png);
         changed = true;

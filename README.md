@@ -18,11 +18,11 @@ For the shorter `dfd show` and `dfd stop` commands, run `npm link` once from thi
 
 The first window on a new DFDesigner profile opens Ego Lite's one-time setup wizard. Complete it to use that profile. DFDesigner uses its own profile and keeps data at
 `D:/1. Workflow/2. Resources (for Projects)/DFS/DFDesigner/`.
-Set `DFD_DATA_DIR` to use a different folder. The local server binds to `127.0.0.1:47800`. Its detached CLI launch writes `server.log` in the data folder.
+Set `DFD_DATA_DIR` to use a different folder. The viewer binds to `127.0.0.1:47800`, and HTML boards load from `127.0.0.1:47801`. The detached CLI launch writes `server.log` in the data folder.
 
 ## Prepare a pass
 
-Keep viewable items at the top level and shared resources under `assets/`. An optional `pass.yaml` can provide a title and order items:
+Keep viewable items at the top level. A lone HTML board opens with other items in a thumbnail strip. Boards can load local scripts and other resources within their serving root, which is the project folder, GP topic, DFDesign root, or pass folder's grandparent. An optional `pass.yaml` can provide a title and order items:
 
 ```yaml
 title: Layout studies

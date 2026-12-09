@@ -7,7 +7,7 @@ One place to see what agents make for review: HTML boards, images, GIFs and vide
 
 ## Unit: the pass
 - A pass is one folder of things shown together (for example `passes/03-slug/`, a GP `output/` folder, or a project `.scratch/YYYY-MM-DD-topic/`).
-- Only top-level viewable files in the pass folder are listed. Files a board uses itself live in an `assets/` subfolder and are not listed.
+- Only top-level viewable files in the pass folder are listed. Boards can load resources within their serving root, which is the project folder, GP topic, DFDesign root, or pass folder’s grandparent.
 - An optional `pass.yaml` in the folder sets the order and titles of items.
 - Old passes are kept as folders. The app never stores history in git and never creates worktrees.
 
@@ -19,7 +19,7 @@ One place to see what agents make for review: HTML boards, images, GIFs and vide
 ## Window
 - A dedicated Ego Lite app window (`--app`) with its own profile, separate from the owner's browsing.
 - Left bar: Recent at the top, then a tree of Project → Subject → Pass, newest first. Old passes collapse by default. Passes can be starred or hidden; this is app state only and never touches files.
-- Main pane: a pass with one HTML item shows it full size. A pass with several items shows a grid of tiles (HTML, PNG, GIF, video); clicking a tile focuses it.
+- Main pane: a pass with exactly one HTML item shows the board full size and any other items in a thumbnail strip. Passes with multiple HTML items or with only media use a grid. Clicking a tile focuses it.
 
 ## Selections (optional)
 - Boards may mark options with `data-q="Q1" data-opt="b"`. Clicking one records it in `selections.yaml` next to the board.

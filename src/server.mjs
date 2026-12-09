@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
-import { DATA_DIR, ensureDataDir, HOST, PORT, readRoots, URL_BASE } from './config.mjs';
+import { BOARD_PORT, BOARD_URL, DATA_DIR, ensureDataDir, HOST, PORT, readRoots, URL_BASE } from './config.mjs';
 import { createRegistry } from './registry.mjs';
 import { inspectPass, itemKind, passFileUrl, safePassFile, servePassFile } from './pass.mjs';
 import { servingRoot } from './infer.mjs';
@@ -43,6 +43,7 @@ async function passDetails(pass) {
   for (const item of details.items) {
     item.url = passFileUrl(pass, roots, item.file);
     if (item.kind !== 'html') continue;
+    item.url = BOARD_URL + item.url;
     const file = item.file + '.png';
     const snapshot = await safePassFile(pass.path, '.dfd/snapshots/' + encodeURIComponent(file));
     if (snapshot.status === 200) item.snapshot = passFileUrl(pass, roots, '.dfd', 'snapshots', file);
@@ -51,7 +52,11 @@ async function passDetails(pass) {
 }
 
 function json(response, status, value) {
-  response.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+  response.writeHead(status, {
+    'Content-Type': 'application/json',
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+  });
   response.end(JSON.stringify(value));
 }
 
@@ -144,16 +149,34 @@ async function selections(request, response, id) {
   return json(response, 200, { selections: await toggleSelection(pass.path, item, body.question, body.option) });
 }
 
-async function handle(request, response) {
-  if (request.headers.host !== new URL(URL_BASE).host) {
+async function passFile(request, response, pathname, mediaOnly) {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return false;
+  const match = /^\/p\/([a-f0-9]{12})\/(.*)$/.exec(pathname);
+  if (!match) return false;
+  const pass = await registry.get(match[1]);
+  if (!pass) json(response, 404, { error: 'Unknown pass' });
+  else await servePassFile(request, response, servingRoot(pass.path, await readRoots()), match[2], mediaOnly);
+  return true;
+}
+
+async function handleBoard(request, response, pathname) {
+  if (!await passFile(request, response, pathname, false)) {
+    json(response, 404, { error: 'Not found' });
+  }
+}
+
+async function handle(request, response, pathname) {
+  if (pathname.startsWith('/api/') &&
+      request.headers.origin !== undefined && request.headers.origin !== URL_BASE) {
     return json(response, 403, { error: 'Forbidden' });
   }
-  const pathname = request.url.split('?')[0];
+  if (pathname === '/api/health' && request.method === 'GET') {
+    const ok = boardServer.listening;
+    return json(response, ok ? 200 : 503, { ok, app: 'dfdesigner' });
+  }
+  if (!boardServer.listening) return json(response, 503, { error: 'DFDesigner is starting or stopping.' });
   const selectionPath = /^\/api\/pass\/([a-f0-9]{12})\/selections$/.exec(pathname);
   if (request.method === 'POST') {
-    if (request.headers.origin && request.headers.origin !== URL_BASE) {
-      return json(response, 403, { error: 'Forbidden' });
-    }
     if (request.url === '/api/show') return show(request, response);
     if (selectionPath) return selections(request, response, selectionPath[1]);
     if (request.url === '/api/watch') {
@@ -170,6 +193,7 @@ async function handle(request, response) {
       watcher.close();
       events.close();
       server.close();
+      boardServer.close();
       return;
     }
     if (request.url === '/api/state') {
@@ -178,19 +202,12 @@ async function handle(request, response) {
       return saved ? json(response, 200, saved) : json(response, 400, { error: 'Invalid sidebar state change.' });
     }
   }
-  if (request.method === 'GET' || request.method === 'HEAD') {
-    const passFile = /^\/p\/([a-f0-9]{12})\/(.*)$/.exec(pathname);
-    if (passFile) {
-      const pass = await registry.get(passFile[1]);
-      if (!pass) return json(response, 404, { error: 'Unknown pass' });
-      return servePassFile(request, response, servingRoot(pass.path, await readRoots()), passFile[2]);
-    }
-  }
+  if (await passFile(request, response, pathname, true)) return;
   if (request.method === 'GET') {
     if (selectionPath) return selections(request, response, selectionPath[1]);
-    if (pathname === '/api/health') return json(response, 200, { ok: true, app: 'dfdesigner' });
     if (pathname === '/api/events') {
-      if (request.headers['sec-fetch-site'] === 'cross-site') return json(response, 403, { error: 'Forbidden' });
+      const site = request.headers['sec-fetch-site'];
+      if (site && site !== 'same-origin') return json(response, 403, { error: 'Forbidden' });
       if (launchTimer) {
         clearTimeout(launchTimer);
         launchTimer = undefined;
@@ -220,7 +237,9 @@ async function handle(request, response) {
       const [name, type] = file;
       const body = await readFile(new URL(`./ui/${name}`, import.meta.url));
       const headers = { 'Content-Type': `${type}; charset=utf-8`, 'Cache-Control': 'no-store' };
-      if (name === 'index.html') headers['Content-Security-Policy'] = 'frame-src ' + URL_BASE + '/p/; object-src \'none\'';
+      if (name === 'index.html') {
+        headers['Content-Security-Policy'] = `frame-src ${BOARD_URL}/p/; frame-ancestors 'none'; object-src 'none'`;
+      }
       response.writeHead(200, headers);
       return response.end(body);
     }
@@ -228,13 +247,36 @@ async function handle(request, response) {
   json(response, 404, { error: 'Not found' });
 }
 
-await ensureDataDir();
-const server = createServer((request, response) => {
-  handle(request, response).catch(error => {
-    console.error(error);
-    if (response.headersSent) response.destroy();
-    else json(response, 500, { error: 'Internal server error' });
+function loopbackServer(port, handler) {
+  return createServer((request, response) => {
+    if (request.headers.host !== `${HOST}:${port}`) return json(response, 403, { error: 'Forbidden' });
+    handler(request, response, request.url.split('?')[0]).catch(error => {
+      console.error(error);
+      if (response.headersSent) response.destroy();
+      else json(response, 500, { error: 'Internal server error' });
+    });
   });
-});
+}
 
-server.listen(PORT, HOST);
+function listen(server, port) {
+  return new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(port, HOST, () => {
+      server.off('error', reject);
+      resolve();
+    });
+  });
+}
+
+await ensureDataDir();
+const server = loopbackServer(PORT, handle);
+const boardServer = loopbackServer(BOARD_PORT, handleBoard);
+try {
+  await listen(server, PORT);
+  await listen(boardServer, BOARD_PORT);
+} catch (error) {
+  server.close();
+  boardServer.close();
+  console.error(error.message);
+  process.exitCode = 1;
+}

@@ -12,7 +12,7 @@ function media(pass, item, miniature = false) {
   if (item.kind === 'html') {
     const frame = element('iframe', miniature ? 'live-preview' : 'board-frame');
     frame.title = item.title;
-    frame.setAttribute('sandbox', 'allow-scripts');
+    frame.setAttribute('sandbox', 'allow-scripts allow-same-origin');
     if (miniature) {
       frame.tabIndex = -1;
       frame.setAttribute('aria-hidden', 'true');

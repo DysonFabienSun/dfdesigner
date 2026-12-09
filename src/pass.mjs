@@ -3,6 +3,7 @@ import { readFile, readdir, realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { parse } from 'yaml';
 import { servingRoot } from './infer.mjs';
+import { URL_BASE } from './config.mjs';
 
 const mediaTypes = new Map([
   ['.html', ['html', 'text/html; charset=utf-8']],
@@ -113,7 +114,7 @@ export async function safePassFile(folder, encodedPath) {
 }
 
 export function injectScript(html) {
-  const script = '<script src="/inject.js"></script>';
+  const script = `<script src="${URL_BASE}/inject.js"></script>`;
   if (/<\/body\s*>/i.test(html)) return html.replace(/<\/body\s*>/i, closing => script + closing);
   return html + script;
 }
@@ -126,7 +127,7 @@ function byteRange(header, size) {
   return start <= end ? { start, end } : null;
 }
 
-export async function servePassFile(request, response, folder, relative) {
+export async function servePassFile(request, response, folder, relative, mediaOnly) {
   const file = await safePassFile(folder, relative);
   if (file.status !== 200) {
     response.writeHead(file.status);
@@ -134,12 +135,16 @@ export async function servePassFile(request, response, folder, relative) {
   }
   const extension = path.extname(file.path).toLowerCase();
   const [kind, mediaType] = mediaTypes.get(extension) ?? [];
+  if (mediaOnly && kind !== 'image' && kind !== 'video') {
+    response.writeHead(404);
+    return response.end();
+  }
   const headers = {
     'Content-Type': mediaType ?? assetTypes.get(extension) ?? 'application/octet-stream',
     'Cache-Control': 'no-store',
     'X-Content-Type-Options': 'nosniff',
   };
-  if (kind === 'html' || extension === '.svg') headers['Content-Security-Policy'] = 'sandbox allow-scripts';
+  if (mediaOnly && extension === '.svg') headers['Content-Security-Policy'] = 'sandbox';
   if (kind === 'html') {
     const body = injectScript(await readFile(file.path, 'utf8'));
     response.writeHead(200, headers);

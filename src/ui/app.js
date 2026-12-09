@@ -9,6 +9,7 @@ let state = { starred: [], hidden: [], expanded: [] };
 let routeVersion = 0;
 let stateQueue = Promise.resolve();
 let selectionQueue = Promise.resolve();
+const boardOrigin = 'http://127.0.0.1:47801';
 
 function currentRoute() {
   const match = /^#\/pass\/([a-f0-9]{12})(?:\/(.*))?$/.exec(location.hash);
@@ -64,7 +65,7 @@ window.addEventListener('keydown', event => {
 });
 window.addEventListener('message', event => {
   const board = boardFrame();
-  if (!board || event.origin !== 'null' || event.source !== board.frame.contentWindow) return;
+  if (!board || event.origin !== boardOrigin || event.source !== board.frame.contentWindow) return;
   const { type, question, option } = event.data ?? {};
   if (type === 'dfd-escape') return backToPass();
   if (type !== 'dfd-restore' && type !== 'dfd-select') return;
@@ -73,7 +74,7 @@ window.addEventListener('message', event => {
     const result = type === 'dfd-restore'
       ? await api(url + '?item=' + encodeURIComponent(board.item))
       : await api(url, { item: board.item, question, option });
-    if (board === boardFrame()) event.source.postMessage({ type: 'dfd-selections', ...result }, '*');
+    if (board === boardFrame()) event.source.postMessage({ type: 'dfd-selections', ...result }, boardOrigin);
   }).catch(error => console.error('Could not load or save selections:', error));
 });
 

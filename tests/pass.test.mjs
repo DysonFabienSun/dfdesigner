@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import test from 'node:test';
 import { injectScript, inspectPass, passFileUrl, safePassFile } from '../src/pass.mjs';
+import { URL_BASE } from '../src/config.mjs';
 
 async function fixture(t) {
   const base = path.resolve('.scratch/2026-12-09-001');
@@ -68,7 +69,7 @@ test('serves board-relative references within a wider root and rejects paths out
 });
 
 test('injects exactly one script before the closing body or at the end', () => {
-  const script = '<script src="/inject.js"></script>';
+  const script = `<script src="${URL_BASE}/inject.js"></script>`;
   assert.equal(injectScript('<body>Test</BODY>'), '<body>Test' + script + '</BODY>');
   assert.equal(injectScript('<p>Test</p>'), '<p>Test</p>' + script);
 });

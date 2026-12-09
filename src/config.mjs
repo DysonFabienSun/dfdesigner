@@ -3,7 +3,9 @@ import path from 'node:path';
 
 export const HOST = '127.0.0.1';
 export const PORT = 47800;
+export const BOARD_PORT = 47801;
 export const URL_BASE = `http://${HOST}:${PORT}`;
+export const BOARD_URL = `http://${HOST}:${BOARD_PORT}`;
 export const DATA_DIR = path.resolve(process.env.DFD_DATA_DIR ||
   'D:/1. Workflow/2. Resources (for Projects)/DFS/DFDesigner');
 
