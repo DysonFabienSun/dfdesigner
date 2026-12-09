@@ -1,7 +1,7 @@
 # P5 — One window profile
 <!-- File plans/005-shared-window-profile.md; ID P5. IDs: DFDesign standards/ids.md. -->
 
-Status: ready
+Status: review
 Base: f359f1a
 Created: 2026-12-09 · Approved: 2026-12-09
 
@@ -29,17 +29,33 @@ Ego's first-run wizard never appears again because of DFDesigner: every visible 
 - Behaviour of launch, focus and reuse is otherwise unchanged.
 
 ## Steps
-- [ ] S1 Q1, Q2, Q5 in `src/config.mjs` and `src/ego.mjs`; new `tests/ego.test.mjs`. — check: `node --test tests/ego.test.mjs` passes, covering: with `DFD_DATA_DIR` set to a temp folder and no `DFD_EGO_PROFILE` (config imported in a child process), `egoLaunchArgs` contains `--user-data-dir=D:\1. Workflow\2. Resources (for Projects)\DFS\DFDesigner\ego-profile` (resolved form) and the `--app` URL; with `DFD_EGO_PROFILE` set, that path instead.
-- [ ] S2 SPEC note under Window: one dedicated profile for every window, independent of the data folder. — check: SPEC states it.
+- [x] S1 Q1, Q2, Q5 in `src/config.mjs` and `src/ego.mjs`; new `tests/ego.test.mjs`. — check: `node --test tests/ego.test.mjs` passes, covering: with `DFD_DATA_DIR` set to a temp folder and no `DFD_EGO_PROFILE` (config imported in a child process), `egoLaunchArgs` contains `--user-data-dir=D:\1. Workflow\2. Resources (for Projects)\DFS\DFDesigner\ego-profile` (resolved form) and the `--app` URL; with `DFD_EGO_PROFILE` set, that path instead.
+- [x] S2 SPEC note under Window: one dedicated profile for every window, independent of the data folder. — check: SPEC states it.
 
 ## Acceptance checks
-- [ ] `node --test tests/` → all pass.
-- [ ] `rg -n "ego-profile" src` → only `src/config.mjs` (the default path); `rg -n "path.join\(DATA_DIR, 'ego-profile'\)" src` → no matches.
+- [x] `node --test tests/` → all pass.
+- [x] `rg -n "ego-profile" src` → only `src/config.mjs` (the default path); `rg -n "path.join\(DATA_DIR, 'ego-profile'\)" src` → no matches.
 - [ ] Reviewer only: after `dfd stop`, a server started with `DFD_DATA_DIR` set to a new `.scratch` folder and `dfd show <fixture>` opens or reuses a window in the owner's existing profile (process command line shows `DFS\DFDesigner\ego-profile`), with no first-run wizard; the real server is restarted afterwards.
 
 ## Out of scope
 - Seeding Ego's first-run markers; separate QA profiles; custom taskbar identity.
 
 ## Execution notes
+Baseline: `20f090d690bc9501557fc20af8571755397b4508`, 2026-12-09. Clean `main`. The only commit since `f359f1a` added P5 and its index entry. `node --test tests/` passed all 15 tests. Both profile searches matched `src/ego.mjs:7`, confirming the window profile depended on `DATA_DIR`. The snapshot launch uses `ego-headless-profile` in `src/capture.mjs:76`.
+
+- S1 `e7b7000` — `node --test tests/ego.test.mjs` passed 1 test. The test checks the app URL with an encoded item name, the resolved default profile with a temporary data directory, and the profile override. The override is scoped to a child Node process that only reads arguments and never starts Ego. `tests/index.js` registers the new test for the directory runner.
+- S2 `ac647e3` — `rg -n -A 3 '^## Window$' SPEC.md` showed the shared-profile requirement on line 21.
+
+Acceptance at `ac647e340a775ab6157b23c591d0fec3c5456b42`:
+
+- `node --test tests/` passed 16 tests with 0 failures and 0 skips.
+- `rg -n "ego-profile" src` matched only the default at `src/config.mjs:12` and exited 0. `rg -n "path.join\(DATA_DIR, 'ego-profile'\)" src` found no matches and exited 1. `rg -n "ego-headless-profile" src/capture.mjs` confirmed the data-scoped snapshot profile at line 76.
+- The visible launch and reuse check is pending reviewer verification. The executor opened no Ego window and did not stop or restart the server.
+
+Follow-ups: None.
+
+Blocked: None.
+
+Summary: Ego launch and activation both use `EGO_PROFILE` independently of `DFD_DATA_DIR`. The Window section in SPEC describes the shared profile. The reviewer owns the first-run wizard and process command-line checks.
 
 ## Review
