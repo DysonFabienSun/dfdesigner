@@ -68,6 +68,9 @@ try {
 }
 
 const events = new EventSource('/api/events');
+events.addEventListener('snapshot', event => {
+  if (currentRoute().id === JSON.parse(event.data).id && document.querySelector('.item-grid')) openRoute();
+});
 events.addEventListener('show', async event => {
   const { id, item } = JSON.parse(event.data);
   const target = route(id, item);

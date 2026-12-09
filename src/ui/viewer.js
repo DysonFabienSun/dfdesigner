@@ -63,7 +63,15 @@ function header(pass, focused) {
 function tile(pass, item) {
   const card = element('article', 'tile');
   const preview = element('div', 'thumbnail');
-  preview.append(media(pass, item, true));
+  if (item.snapshot) {
+    const snapshot = element('img');
+    snapshot.alt = item.title;
+    snapshot.onerror = () => snapshot.replaceWith(media(pass, item, true));
+    snapshot.src = '/p/' + pass.id + '/' + item.snapshot;
+    preview.append(snapshot);
+  } else {
+    preview.append(media(pass, item, true));
+  }
   const link = element('a', 'tile-title', item.title);
   link.href = route(pass.id, item.file);
   if (item.kind !== 'video') preview.onclick = () => link.click();

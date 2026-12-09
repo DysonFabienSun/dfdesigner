@@ -2,14 +2,17 @@ import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { DATA_DIR, ensureDataDir, HOST, PORT, readRoots, URL_BASE } from './config.mjs';
 import { createRegistry } from './registry.mjs';
-import { inspectPass, servePassFile } from './pass.mjs';
+import { inspectPass, safePassFile, servePassFile } from './pass.mjs';
 import { createState } from './state.mjs';
 import { activateEgo, launchEgo } from './ego.mjs';
 import { createEvents } from './events.mjs';
+import { capturePass } from './snapshots.mjs';
 
 const registry = createRegistry(DATA_DIR);
 const state = createState(DATA_DIR);
 const events = createEvents();
+const shutdown = new AbortController();
+const waitingForWindow = new Set();
 let pendingShow;
 let launching;
 let launchTimer;
@@ -28,6 +31,12 @@ const uiFiles = new Map([
 
 async function passDetails(pass) {
   const { title, ...details } = await inspectPass(pass.path);
+  for (const item of details.items) {
+    if (item.kind !== 'html') continue;
+    const url = '.dfd/snapshots/' + encodeURIComponent(item.file + '.png');
+    const snapshot = await safePassFile(pass.path, url);
+    if (snapshot.status === 200) item.snapshot = url;
+  }
   return { ...pass, ...details };
 }
 
@@ -64,7 +73,24 @@ async function show(request, response) {
   if (title !== undefined && overrides.title === undefined) overrides.title = title;
   const pass = await registry.register(body.folder, await readRoots(), overrides);
   if (!body.noWindow) showWindow({ id: pass.id, item: typeof body.item === 'string' ? body.item : undefined });
-  return json(response, 200, { pass });
+  json(response, 200, { pass });
+  scheduleSnapshots(pass, body.noWindow || events.connected);
+}
+
+function scheduleSnapshots(pass, ready) {
+  function capture() {
+    waitingForWindow.delete(capture);
+    clearTimeout(fallback);
+    capturePass(pass, shutdown.signal).then(changed => {
+      if (changed) events.send('snapshot', { id: pass.id });
+    }).catch(error => console.error('Snapshots failed for ' + pass.path + ':', error.message));
+  }
+  let fallback;
+  if (ready) setImmediate(capture);
+  else {
+    waitingForWindow.add(capture);
+    fallback = setTimeout(capture, 5000).unref();
+  }
 }
 
 function showWindow(show) {
@@ -102,6 +128,7 @@ async function handle(request, response) {
     if (request.url === '/api/stop') {
       json(response, 200, { ok: true });
       clearTimeout(launchTimer);
+      shutdown.abort();
       events.close();
       server.close();
       return;
@@ -131,6 +158,7 @@ async function handle(request, response) {
         activateEgo();
       }
       events.connect(response, pendingShow);
+      for (const capture of waitingForWindow) capture();
       pendingShow = undefined;
       launching = undefined;
       return;
