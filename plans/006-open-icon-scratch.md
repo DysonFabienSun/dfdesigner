@@ -1,7 +1,7 @@
 # P6 — Open command, Start shortcut, crisp icon, scratch grouping
 <!-- File plans/006-open-icon-scratch.md; ID P6. IDs: DFDesign standards/ids.md. -->
 
-Status: review
+Status: in progress
 Base: 2b7417b
 Created: 2026-12-09 · Approved: 2026-12-09
 
@@ -90,3 +90,15 @@ Findings:
   - `activate-window.ps1` drops `-Icon`/`-IconOnly` and the icon code and goes back to activation only, keeping its existing behaviour.
   - Checks: the keeper parses and compiles; with a nonexistent profile it exits 0 after about 30 s; a unit or script check covers "spawn once while running". The visible 32 px check stays with the reviewer.
 - **R1-B** [note] Grouping is computed when a pass is registered; already registered scratch passes keep their old project until shown again. Accepted as is.
+
+### R2 — 2026-12-09
+Verdict: changes requested
+Reviewed: 1c4170e..a309e13
+Checks run:
+- Diff read by the reviewer: keeper design matches R1-A.
+- Visible check (run by the reviewer): real server restarted through the Start shortcut; the window reported `ICON_BIG` 32×32, but no `icon-keeper` pwsh process existed, so that was Ego's own upscaled favicon (also 32×32), not the ICO frame.
+- `pwsh -File src/icon-keeper.ps1 …` started by hand (Start-Process, hidden) → keeps running (run by the reviewer).
+- `node .scratch/2026-12-09-006-r2/keeper-spawn.mjs <log>` (spawns the keeper exactly as `ensureIconKeeper` does: `detached: true, windowsHide: true`, stderr to a file) → the child exits with code 0 at once, nothing on stderr. With `detached: false` it stays alive while the parent runs, but was gone 2 s after the parent exited.
+Findings:
+- **R2-A** [bug] The keeper never runs when the server starts it: a detached (`DETACHED_PROCESS`, no console) pwsh exits 0 immediately. Find the cause and fix it so the keeper (a) starts from the server and (b) keeps running after the server exits or restarts while the window stays open. Prove both with a node spawn probe like the one above: keeper alive 5 s after spawn, and still alive 5 s after the spawning node process exited (against a fixture hidden window or the nonexistent-profile 30 s path). No visible Ego window.
+- **R2-B** [bug] A restarted server has no record of a keeper started by its previous run, so it starts a second; two keepers would keep swapping the window's icons every second. Make the keeper single-instance per profile (a named mutex derived from the profile path; a second instance exits 0 at once) and cover it in the probe.
