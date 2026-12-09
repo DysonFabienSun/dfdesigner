@@ -1,7 +1,7 @@
 # P6 — Open command, Start shortcut, crisp icon, scratch grouping
 <!-- File plans/006-open-icon-scratch.md; ID P6. IDs: DFDesign standards/ids.md. -->
 
-Status: in progress
+Status: review
 Base: 2b7417b
 Created: 2026-12-09 · Approved: 2026-12-09
 
@@ -43,8 +43,8 @@ The owner can open DFDesigner from the Start menu without a pass. The window's t
 - [x] S5 SPEC: Showing gains `dfd open`; Window notes the ICO-based icon; Unit notes the scratch grouping. — check: SPEC states all three.
 
 ## Acceptance checks
-- [ ] `node --test tests/` → all pass.
-- [ ] `rg -n "chat-scratch|scratchpad" src/infer.mjs` → both rules present.
+- [x] `node --test tests/` → all pass.
+- [x] `rg -n "chat-scratch|scratchpad" src/infer.mjs` → both rules present.
 - [ ] Reviewer only: install the real shortcut; Start → DFDesigner opens or focuses the window with no console flash; after a fresh launch the taskbar icon is crisp (`WM_GETICON ICON_BIG` returns a handle whose `GetIconInfo` bitmap is the ICO's 32 px frame); a scratchpad pass shows under `Scratchpad`.
 
 ## Out of scope
@@ -58,3 +58,10 @@ Baseline: `670167a`, 2026-12-09, clean `main`. `node --test tests/infer.test.mjs
 - S2 `45aa1b3`. `[scriptblock]::Create` parsed the helper. `pwsh -NoProfile -File src/activate-window.ps1 -Profile <nonexistent fixture profile> -Icon assets/icon/dfdesigner.ico -IconOnly` compiled the C# and exited 0 in 2,802 ms, emitting only `DFDesigner app window was not found.`
 - S3 `9a96fbb`. `node --test tests/ego.test.mjs` passed 1/1 and the CLI usage listed `dfd open`. `node .scratch/2026-12-09-006/verify-open.mjs` verified the root launch arguments, GET 404, cross-origin POST 403, connected POST 200 with no second launch, and coalesced show/open requests retaining the explicit pass. The headless Ego screenshot shows the newer of two Recent passes active and rendered. The QA server used a scratch copy on ports 47830/47831 and recorded app-window launches to a log. Its connected activation reached the helper, which found no visible window as expected in headless QA.
 - S4 `d15d375`. `pwsh -NoProfile -File .scratch/2026-12-09-006/verify-shortcut.ps1` passed. `WScript.Shell` verified both runs wrote the same target `C:\Windows\System32\conhost.exe`, quoted Node and CLI paths with `--headless` and `open`, repository working directory, absolute ICO location with index `0`, and `DFDesigner` description.
+- S5 `ae59fdf`. `rg -n 'Scratchpad|Orca chat|dfd open|from its ICO' SPEC.md` found all three requirements in Unit, Showing and Window at lines 11, 17 and 24.
+
+Acceptance at `ae59fdf`: `node --test tests/` passed 17/17 with zero failures or skips. `rg -n "chat-scratch|scratchpad" src/infer.mjs` found the Claude rule on lines 23–24 and the Orca rule on line 25. `git diff --check 670167a..HEAD` passed.
+
+Evidence: `.scratch/2026-12-09-006/viewer-root-recent.png` (headless Ego CDP, 1440×900), `.scratch/2026-12-09-006/DFDesigner.lnk` (fixture shortcut), and the `verify-open.mjs` and `verify-shortcut.ps1` probes in the same directory.
+
+Summary: S1–S5 are complete with one implementation commit per step. The QA server used isolated data and a scratch profile. The owner's server, data folder and Start menu shortcut were left untouched. The reviewer-only acceptance check remains open for the real Start shortcut, visible launch and focus behavior, the freshly launched window's 32 px `ICON_BIG` bitmap, and a scratchpad pass under `Scratchpad`.
