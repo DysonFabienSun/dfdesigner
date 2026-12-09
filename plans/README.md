@@ -4,7 +4,7 @@ Status board for this repository. One plan is `in progress` at a time. Statuses:
 
 | ID | Plan | Status | Updated | Note |
 |---|---|---|---|---|
-| P1 | [Viewer core](001-viewer-core.md) | review | 2026-12-09 | |
+| P1 | [Viewer core](001-viewer-core.md) | in progress | 2026-12-09 | R1 fix needed (R1-A, awaiting Q28) |
 
 ## Ideas
 <!-- One line each, numbered F1, F2, … and never renumbered. When promoted, mark it "→ P<N>". -->

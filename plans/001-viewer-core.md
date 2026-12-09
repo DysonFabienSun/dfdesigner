@@ -1,7 +1,7 @@
 # P1 — Viewer core
 <!-- File plans/001-viewer-core.md; ID P1. IDs: DFDesign standards/ids.md. -->
 
-Status: review
+Status: in progress
 Base: 76cc9cd
 Created: 2026-12-09 · Approved: 2026-12-09
 > **Executor:** read this whole file and `AGENTS.md` first. The Decisions are settled; don't relitigate them. Work the Steps in order, one commit per step where practical, and tick each box as it lands. Record baseline, results, deviations and follow-ups under Execution notes only. Stop and ask if a step conflicts with the code. Set Status to `review` when every step is done.
@@ -138,3 +138,19 @@ Blocked: None. At `aa52753`, `AppActivate('DFDesigner')` returned true while the
 Summary: The CLI, sidebar, viewer, snapshots, selection support, and live reload are implemented. A 650 ms reconnect window prevents duplicate Ego windows on server restart. Sandboxed boards relay selection messages through the viewer, which posts to the local API. All acceptance checks passed.
 
 ## Review
+
+### R1 — 2026-12-09
+Verdict: fix needed (R1-A needs an owner decision on Q22 first)
+Reviewed: 76cc9cd..f0a0869
+Checks run:
+- `node --test tests/` → 12 passed, 0 failed, accepted from Execution notes at 380b7e3 (f0a0869 changes only plan files).
+- Window reuse, foreground via Q27, traversal 403, loopback-only listener, sidebar/grid/selection/reload checks → accepted from Execution notes at 380b7e3; screenshots `.scratch/2026-12-09-001/grid.png` and `sidebar.png` inspected by the reviewer and match Q20/Q21/Q25 (night `#0B0E13`, cyan lead, 2 px corners, 3 + "Older (2)", starred older pass visible, Missing greyed).
+- `git ls-files` → no `.scratch/` or `.dfd/` files tracked (run by the reviewer).
+- `src/activate-window.ps1` searched for `keybd|SendInput|TOPMOST|SendKeys` → no matches; Q27 constraints hold (run by the reviewer).
+- Real-board compatibility (run by the reviewer): of 29 HTML boards under `DFDesign/art/`, 10 load files through `../` paths and 0 use module scripts. A copy of `art/bots/dealer-ii/` registered with `--no-window` under a review data folder: `/p/<id>/board.html` → 200; the board's `../../refs/dealer-i-avatar.png` resolves to `/refs/dealer-i-avatar.png` → 404, and the encoded form → 403. Screenshot `.scratch/2026-12-09-001-review/real-board.png` shows both reference images broken.
+Findings:
+- **R1-A** [must] `src/pass.mjs:85-106` with `/p/<id>/` routing — boards that reference shared files outside their pass folder (10 of 29 existing DFDesign boards: `../../refs/*.png`) render with broken images. The code follows Q22 as written; Q22 itself is too narrow for how boards are authored. Expected: those boards render as they do from disk, without serving files outside a bounded root. Needs owner decision Q28 before the fix.
+- **R1-B** [should] `src/pass.mjs:35-58` with Q21 — existing boards keep their own images at the pass top level (e.g. `art/promo/dflow-forum/passes/02-shorter/`: `board.html`, `a-no-proxy.png`, `b-proxy.png`), so such a pass opens as a 3-tile grid instead of the board. Owner call: keep the `assets/` convention (and change board authoring under F2), or show a lone HTML board full-pane with the other items as secondary tiles.
+- **R1-C** [note] Executor follow-up: sandboxed (opaque-origin) boards cannot load local ES modules. No current board does, but `dfs-design` tells board authors to import `design/generate/mascot.mjs`; resolve together with R1-A.
+- **R1-D** [note] Header path in `grid.png`/`real-board.png` renders with uneven wide spacing in the mono stack; Recent's "Missing" badge wraps to a second line. Cosmetic; later pass.
+- **R1-E** [note] Proposed AGENTS.md rules: adopt a reworded rule — "For headless QA screenshots, drive Ego over CDP (`Emulation.setDeviceMetricsOverride`, `Page.captureScreenshot`); `--screenshot` alone wraps edges and does not exit on the viewer page, whose event stream stays open" (the reviewer reproduced the hang). Reject the `tests/index.js` rule; the entry point already exists in code.
