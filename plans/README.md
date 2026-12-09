@@ -6,6 +6,7 @@ Status board for this repository. One plan is `in progress` at a time. Statuses:
 |---|---|---|---|---|
 | P1 | [Viewer core](001-viewer-core.md) | done | 2026-12-09 | Accepted after R2 |
 | P2 | [Sidebar rows stay on one line](002-sidebar-row-fit.md) | done | 2026-12-09 | Accepted after R1 |
+| P3 | [Recommended default, right-click deny, clearer selection](003-recommend-and-deny.md) | ready | 2026-12-09 | |
 
 ## Ideas
 <!-- One line each, numbered F1, F2, … and never renumbered. When promoted, mark it "→ P<N>". -->
