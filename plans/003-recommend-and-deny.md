@@ -1,7 +1,7 @@
 # P3 — Recommended default, right-click deny, clearer selection
 <!-- File plans/003-recommend-and-deny.md; ID P3. IDs: DFDesign standards/ids.md. -->
 
-Status: ready
+Status: review
 Base: 8849b83
 Created: 2026-12-09 · Approved: 2026-12-09
 
@@ -35,19 +35,40 @@ On a board with `data-q` / `data-opt` options, the owner sees the agent's recomm
 - `inject.js` stays dependency-free and must not stop board click handlers from running (no `stopPropagation`).
 
 ## Steps
-- [ ] S1 Q1–Q3, Q5, Q6 in `src/ui/inject.js`: default recommendation, `data-dfd` states and styles, re-apply on mutation. — check: CDP on a fixture board (2 questions, `data-rec` on Q1b and Q2a, plus a board that re-renders its cards on click): before any click Q1b and Q2a are `selected`, siblings `dim`; after clicking Q1a and a re-render, Q1a is `selected`.
-- [ ] S2 Q4, Q7: right-click deny through the existing relay and endpoint; tests in `tests/selections.test.mjs` for deny set, deny cleared by a second deny, deny replaced by an option. — check: `node --test tests/selections.test.mjs` passes; CDP `contextmenu` on Q2 → all Q2 options `denied`, `selections.yaml` has `Q2: deny`, the browser menu does not open; right-click again → entry removed.
-- [ ] S3 README: board authors mark the recommendation `data-rec`; right-click denies; mention `picks`. — check: README covers these three.
+- [x] S1 Q1–Q3, Q5, Q6 in `src/ui/inject.js`: default recommendation, `data-dfd` states and styles, re-apply on mutation. — check: CDP on a fixture board (2 questions, `data-rec` on Q1b and Q2a, plus a board that re-renders its cards on click): before any click Q1b and Q2a are `selected`, siblings `dim`; after clicking Q1a and a re-render, Q1a is `selected`.
+- [x] S2 Q4, Q7: right-click deny through the existing relay and endpoint; tests in `tests/selections.test.mjs` for deny set, deny cleared by a second deny, deny replaced by an option. — check: `node --test tests/selections.test.mjs` passes; CDP `contextmenu` on Q2 → all Q2 options `denied`, `selections.yaml` has `Q2: deny`, the browser menu does not open; right-click again → entry removed.
+- [x] S3 README: board authors mark the recommendation `data-rec`; right-click denies; mention `picks`. — check: README covers these three.
 
 ## Acceptance checks
-- [ ] `node --test tests/` → all pass, zero failures.
-- [ ] Fixture board in DFDesigner, dark theme, screenshot `.scratch/2026-12-09-003/states.png`: one question showing the default recommendation, one with an explicit pick, one denied; selected vs dimmed vs denied are clearly distinguishable (Q5 values readable via `getComputedStyle`).
-- [ ] After clicking Q1a, right-clicking Q2 and reloading the board, the same states come back from `selections.yaml` (`Q1: a`, `Q2: deny`).
-- [ ] The D1 icon board (path in Context) still switches its own previews on click, and its option cards keep the DFDesigner state after re-rendering (it has no `data-rec`, so no default).
+- [x] `node --test tests/` → all pass, zero failures.
+- [x] Fixture board in DFDesigner, dark theme, screenshot `.scratch/2026-12-09-003/states.png`: one question showing the default recommendation, one with an explicit pick, one denied; selected vs dimmed vs denied are clearly distinguishable (Q5 values readable via `getComputedStyle`).
+- [x] After clicking Q1a, right-clicking Q2 and reloading the board, the same states come back from `selections.yaml` (`Q1: a`, `Q2: deny`).
+- [x] The D1 icon board (path in Context) still switches its own previews on click, and its option cards keep the DFDesigner state after re-rendering (it has no `data-rec`, so no default).
 
 ## Out of scope
 - Keyboard equivalents for deny; a visible legend or toolbar; agents' handling of `picks` (DFDesign standard).
 
 ## Execution notes
+
+Baseline: `e01e37c`, 2026-12-09, clean `main`. The diff from `8849b83` only adds P3 and its index entry. `node --test tests/` → 14 passed, 0 failed. Headless Ego CDP on the fixture → no default selection markers. Q1a persisted and gained an outline after a click, then its marker disappeared when the board rendered again without a new selection message.
+
+- S1: `c707d4d`. `node .scratch/2026-12-09-003/qa.mjs s1` → Q1b and Q2a selected by default with dim siblings and no YAML. Q1a stayed selected after the click replaced the cards and after another render without a selection message. Clearing restored the recommendation and clicking the default saved it explicitly.
+- S2: `1a08cc4`. `node --test tests/selections.test.mjs` → 3 passed, 0 failed. `node .scratch/2026-12-09-003/qa.mjs s2` → a trusted right-click on a Q2 option child canceled the browser menu, marked both Q2 options denied, and wrote `Q2: deny`. A second right-click removed the entry. A left click replaced denial with `Q2: a`. Right-click outside the options left the browser menu enabled.
+- S3: `c9b4913`. `rg -n 'data-rec|Right-click|replies `picks`' README.md` → lines 38, 42, 45 and 47 cover recommendation markup, denial and the chat reply.
+
+Acceptance at `c9b4913`:
+
+- `node --test tests/` → 15 passed, 0 failed, 0 skipped.
+- `node .scratch/2026-12-09-003/qa.mjs final` → dark fixture screenshot inspected. CDP `getComputedStyle` reported a solid cyan 3 px outline with 3 px offset and a 7 px cyan shadow at .22 alpha, dim opacity .5 and .85 on hover, and a dashed red 2 px outline with 3 px offset and .4 opacity for denied options.
+- The same CDP run reloaded the board and restored the explicit Q1a pick and denial of both Q2 options from `Q1: a` and `Q2: deny`. Q3 showed its default with no YAML entry.
+- The same CDP run registered the original D1 board with `DFD_DATA_DIR` under scratch and loaded all seven options with no DFDesigner defaults. Clicking Q1a on the byte-identical scratch copy replaced its cards, switched both preview regions, and kept Q1a selected with Q1b–d dimmed. Original pass file hashes matched before and after.
+
+Evidence: `.scratch/2026-12-09-003/states.png`, `.scratch/2026-12-09-003/d1-rerender.png`, `.scratch/2026-12-09-003/final.log`, and `.scratch/2026-12-09-003/tests.log`.
+
+Follow-ups: Bring the Selections section of `SPEC.md` up to date with default recommendations and denial. P3 specifies the README update.
+
+Blocked: None.
+
+Summary: The injected stylesheet and mutation observer apply the current selection state to replaced option cards. Denial uses the existing relay and YAML toggle. The app's usual ports hosted the owner's viewer, so browser QA used the current source in a scratch copy with alternate loopback ports. The D1 click test used a scratch copy to keep its YAML write outside the art library.
 
 ## Review
