@@ -16,10 +16,18 @@ function under(absolute, root) {
   return [];
 }
 
+function stripDatePrefix(name) {
+  return name.replace(/^\d{4}-\d{1,2}-\d{1,2}[-_ ](?=.)/s, '');
+}
+
+function projectSubject(segments) {
+  return segments.slice(segments[0]?.toLowerCase() === '.scratch' ? 1 : 0, -1).join('/');
+}
+
 function classify(folder, roots) {
   const absolute = normalizePath(folder);
   const parts = absolute.split('/');
-  const title = parts.at(-1) || parts.at(-2) || 'Pass';
+  const title = stripDatePrefix(parts.at(-1) || parts.at(-2) || 'Pass');
   const scratchpad = absolute.match(/^.*?\/Temp\/claude\/[^/]+\/[^/]+\/scratchpad(?=\/|$)/i);
   if (scratchpad) return { root: scratchpad[0], project: 'Scratchpad', subject: '', title };
   const orcaChat = absolute.match(/^.*?\/orca\/chat-scratch\/[^/]+/i);
@@ -36,7 +44,7 @@ function classify(folder, roots) {
   if (projectPath.length) {
     const [projectFolder] = projectPath;
     project = projectFolder.match(/^[\d-]+, Project, (.+) mk\d+$/i)?.[1] ?? projectFolder;
-    subject = projectPath.slice(1, -1).join('/');
+    subject = projectSubject(projectPath.slice(1));
     root = pathStyle.join(roots.projects, projectFolder);
   } else if (gpFirst) {
     project = 'GP';
@@ -49,9 +57,18 @@ function classify(folder, roots) {
     if (parent.at(-1)?.toLowerCase() === 'passes') parent.pop();
     subject = parent.join('/');
     root = pathStyle.dirname(normalizePath(roots.art));
+  } else {
+    const worktree = parts.findIndex((part, index) => index < parts.length - 1 && /-wt$/i.test(part));
+    if (worktree !== -1) {
+      const branch = parts.slice(0, worktree + 2).join('/');
+      project = parts[worktree].slice(0, -3);
+      subject = projectSubject(parts.slice(worktree + 2));
+      // A nested pass can already have a serving root inside the branch.
+      if (normalizePath(root).length < branch.length) root = branch;
+    }
   }
 
-  return { root: normalizePath(root), project, subject, title };
+  return { root: normalizePath(root), project, subject: subject.split('/').map(stripDatePrefix).join('/'), title };
 }
 
 export function inferGrouping(folder, roots) {
