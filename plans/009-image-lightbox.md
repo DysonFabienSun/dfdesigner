@@ -1,7 +1,7 @@
 # P9 — Image lightbox
 <!-- File plans/009-image-lightbox.md; ID P9. IDs: DFDesign standards/ids.md. -->
 
-Status: review
+Status: done
 Base: 6d6361c
 Created: 2026-12-11 · Approved: 2026-12-11
 
