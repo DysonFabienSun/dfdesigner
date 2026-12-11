@@ -1,7 +1,7 @@
 # P10 — Consistent sidebar names
 <!-- File plans/010-sidebar-names.md; ID P10. IDs: DFDesign standards/ids.md. -->
 
-Status: review
+Status: done
 Base: 16c7d93
 Created: 2026-12-11 · Approved: 2026-12-11
 
