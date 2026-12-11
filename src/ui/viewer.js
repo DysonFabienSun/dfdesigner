@@ -120,60 +120,49 @@ function openLightbox(pass, item) {
   root.setAttribute('aria-label', 'Image viewer');
   root.tabIndex = -1;
 
-  const bar = element('div', 'lightbox-bar');
-  const name = element('span', 'lightbox-name');
-  let time = element('span');
-  const close = element('button', 'lightbox-close', '×');
-  close.title = 'Close';
-  close.setAttribute('aria-label', 'Close');
-  bar.append(name, time, close);
-
   const stage = element('div', 'lightbox-stage');
   const image = element('img');
   stage.append(image);
 
-  const previous = element('button', 'lightbox-nav previous', '‹');
-  const next = element('button', 'lightbox-nav next', '›');
-  previous.title = 'Previous image';
-  next.title = 'Next image';
+  const footer = element('div', 'lightbox-footer');
+  const controls = element('div', 'lightbox-controls');
+  const previous = element('button', 'lightbox-nav', '‹');
+  const next = element('button', 'lightbox-nav', '›');
+  previous.title = 'Previous image (←)';
+  next.title = 'Next image (→)';
   previous.hidden = next.hidden = images.length < 2;
-
-  const counter = element('div', 'lightbox-counter');
-  const input = element('input');
-  input.type = 'text';
-  input.inputMode = 'numeric';
-  input.setAttribute('aria-label', 'Image number');
-  input.style.width = String(images.length).length + 1 + 'ch';
-  counter.append(input, element('span', '', '/ ' + images.length));
-  root.append(bar, stage, previous, next, counter);
+  const counter = element('span', 'lightbox-counter');
+  controls.append(previous, counter, next);
+  const details = element('div', 'lightbox-details');
+  const name = element('span', 'lightbox-name');
+  const size = element('span', 'lightbox-size');
+  let time = element('span');
+  details.append(name, size, time);
+  const source = element('div', 'lightbox-source', [pass.project, pass.subject, pass.title].filter(Boolean).join(' / '));
+  footer.append(controls, details, source);
+  root.append(stage, footer);
 
   let index = images.indexOf(item);
   function show(position) {
     index = (position + images.length) % images.length;
     const current = images[index];
+    size.textContent = '';
     image.src = current.url;
     image.alt = current.title;
     name.textContent = current.file;
-    name.title = current.file;
     const label = itemTime(current, 'lightbox-time') ?? element('span');
     time.replaceWith(label);
     time = label;
-    input.value = index + 1;
+    counter.textContent = `${index + 1} / ${images.length}`;
     const target = route(pass.id, current.file);
     if (location.hash !== target) history.replaceState(null, '', target);
   }
+  image.onload = () => { size.textContent = `${image.naturalWidth} × ${image.naturalHeight}`; };
 
-  const exit = () => { location.hash = route(pass.id); };
-  close.onclick = exit;
-  root.onclick = event => { if (event.target === root || event.target === stage) exit(); };
+  // Any click closes, except on the previous/next buttons.
+  root.onclick = event => { if (!event.target.closest('button')) location.hash = route(pass.id); };
   previous.onclick = () => show(index - 1);
   next.onclick = () => show(index + 1);
-  input.onchange = () => {
-    const number = Number.parseInt(input.value, 10);
-    if (Number.isNaN(number)) input.value = index + 1;
-    else show(Math.min(Math.max(number, 1), images.length) - 1);
-  };
-  input.onfocus = () => input.select();
 
   for (const node of document.body.children) node.inert = true;
   document.body.append(root);
@@ -183,7 +172,7 @@ function openLightbox(pass, item) {
 }
 
 window.addEventListener('keydown', event => {
-  if (!lightbox || event.defaultPrevented || event.target instanceof HTMLInputElement) return;
+  if (!lightbox || event.defaultPrevented) return;
   if (event.key === 'ArrowLeft') lightbox.step(-1);
   else if (event.key === 'ArrowRight') lightbox.step(1);
   else return;

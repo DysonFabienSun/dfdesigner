@@ -19,14 +19,16 @@ Clicking an image file of a pass opens it in a lightbox: the rest of the window 
 ## Decisions
 - D1 The lightbox replaces the focused view for `image` items only. The route stays `#/pass/<id>/<file>`, so `dfd show <image>`, reload and Escape keep working. HTML and video items keep the current focused view.
 - D2 Under the lightbox the pass renders as it would without an item (grid, or board plus strip), so closing returns to exactly that.
-- D3 Backdrop covers the whole window, sidebar included, at about 70% black; the image is fitted (`object-fit: contain`) with margin for the controls.
-- D4 Prev/next step through the pass's `image` items in tile order and wrap around. Buttons at the left and right edges; ←/→ keys too (ignored while the counter input has focus). Moving uses `history.replaceState` and updates only the lightbox (no refetch, no extra history entries).
-- D5 Counter `[n] / total` at the bottom: a number input; Enter or blur jumps to it, clamped to 1…total; a non-number reverts. Always shown, even for one image; the prev/next buttons are hidden when there is only one.
-- D6 Filename (`item.file`) and first-generated time sit in a top bar that never fades; a close button (×) at the top right.
-- D7 Closing: ×, Escape, or a click on the backdrop (not the image or controls) → back to the pass route.
+- D3 Backdrop covers the whole window, sidebar included, at about 70% black; the image is fitted (`object-fit: contain`) above a footer. Nothing sits at the top, so the pass header is never covered by lightbox text (owner, S2).
+- D4 Prev/next step through the pass's `image` items in tile order and wrap around. Frameless ‹ › buttons either side of the counter in the footer (owner, S2); ←/→ keys too. Moving uses `history.replaceState` and updates only the lightbox (no refetch, no extra history entries).
+- D5 Counter `n / total`, plain text (the typed-number input was dropped by the owner in S2). Always shown; the prev/next buttons are hidden when there is only one image.
+- D6 Footer, always visible: counter row; then filename (`item.file`), pixel size (from the loaded image) and first-generated time; then `project / subject / pass title`. No close button.
+- D7 Closing: Escape, or a click anywhere, the image included, except the ‹ › buttons → back to the pass route (owner, S2).
 
 ## Steps
 - [x] S1 `src/ui/viewer.js` lightbox (D1–D7), styles in `src/ui/app.css`, SPEC main-pane line. — check: headless CDP screenshots against a synthetic image pass in `.scratch/2026-12-11-009/` show the darkened lightbox with filename, counter and buttons; typing a number, ←/→ and Escape behave as D4–D7; `node --test tests/` passes.
+
+- [x] S2 Owner feedback after S1: frameless ‹ › beside the counter, no counter input, more informative title moved to the footer (no overlap with the pass header), clicking the image closes. — check: `node .scratch/2026-12-11-009/qa.mjs` → ok; screenshots show the footer layout.
 
 ## Out of scope
 - Zoom/pan, slideshow, video or HTML items in the lightbox, images inside boards.
@@ -36,4 +38,5 @@ Baseline: 6d6361c, 2026-12-11. `node --test tests/` → 20/20.
 - S1: lightbox in `src/ui/viewer.js` (`openLightbox`, `closeLightbox`), styles in `src/ui/app.css`, SPEC main-pane line. `node --test tests/` → 20/20. `node .scratch/2026-12-11-009/qa.mjs` (headless Ego over CDP, synthetic 4-image pass registered with `dfd show --no-window`) → ok: tile click opens at 2/4 over the grid; →, wrap both ways, prev button; typing 2 jumps, 99 clamps to 4, "x" reverts; ← ignored while typing; Escape and backdrop click close back to the pass route; deep link opens the lightbox.
 Evidence: .scratch/2026-12-11-009/2-lightbox.png, 3-icon.png
 Deviations: the first QA pass showed tall images overflowing the controls, fixed by making the stage a flex box.
+- S2: `node .scratch/2026-12-11-009/qa.mjs` (updated: no input checks, image click closes) → ok; `node --test tests/` → 20/20. Screenshots refreshed.
 Follow-ups: the QA pass "Lightbox fixture" (DFDesigner / QA) now shows in the sidebar; hide it or prune `.scratch/`.
