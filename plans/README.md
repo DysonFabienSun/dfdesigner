@@ -14,7 +14,7 @@ Status board for this repository. One plan is `in progress` at a time. Statuses:
 | P8 | [Sidebar time sections](008-sidebar-time-sections.md) | done | 2026-12-09 | Accepted |
 | P9 | [Image lightbox](009-image-lightbox.md) | done | 2026-12-12 | Planner-implemented; accepted after owner review |
 | P10 | [Consistent sidebar names](010-sidebar-names.md) | done | 2026-12-11 | Accepted after R1 |
-| P11 | [Media grid keeps its tiles; small images stay crisp](011-media-grid-fit.md) | ready | 2026-12-12 | From F6; approved (Q1b Q2a Q3a) |
+| P11 | [Media grid keeps its tiles; small images stay crisp](011-media-grid-fit.md) | in progress | 2026-12-12 | From F6; approved (Q1b Q2a Q3a) |
 
 ## Ideas
 <!-- One line each, numbered F1, F2, … and never renumbered. When promoted, mark it "→ P<N>". -->

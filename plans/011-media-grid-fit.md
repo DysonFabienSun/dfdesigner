@@ -1,7 +1,7 @@
 # P11 — Media grid keeps its tiles; small images stay crisp
 <!-- File plans/011-media-grid-fit.md; ID P11 (P7 = plans/007). IDs: DFDesign standards/ids.md. -->
 
-Status: ready
+Status: in progress
 Base: f5f2619
 Created: 2026-12-12 · Approved: 2026-12-12
 
@@ -33,7 +33,7 @@ A pass with many media files shows a scrolling grid of whole tiles, each with it
 - Board passes (one HTML item + strip), the lightbox's controls and keyboard, and HTML snapshot thumbnails behave as before.
 
 ## Steps
-- [ ] S1 Grid rows keep their size: add `grid-auto-rows: max-content` to `.item-grid` in `src/ui/app.css` — check: the fixture `.scratch/2026-12-12-011-tile-grid/before.html` (37 tiles, 1240×900) renders 16:10 tiles with captions and a scrolling grid once it uses the edited `app.css`.
+- [x] S1 Grid rows keep their size: add `grid-auto-rows: max-content` to `.item-grid` in `src/ui/app.css` — check: the fixture `.scratch/2026-12-12-011-tile-grid/before.html` (37 tiles, 1240×900) renders 16:10 tiles with captions and a scrolling grid once it uses the edited `app.css`.
 - [ ] S2 Pure scale helper: new `src/ui/pixel-scale.js` exporting `pixelScale(naturalW, naturalH, boxW, boxH, cap = 4)` → integer ≥ 1, or 0 when the image is not smaller than the box in both axes (meaning: use `contain` as today); `tests/pixel-scale.test.mjs` covers 16/32/48/256 px in a 280×175 box and in the 64 px strip box, the cap, and non-square images; add it to `tests/index.js` — check: `node --test tests/pixel-scale.test.mjs` passes.
 - [ ] S3 Tiles use it: in `viewer.js`, for small raster images (Q4) set explicit pixel width/height from `pixelScale`, class `pixel` (`image-rendering: pixelated; position: static; width/height as set`), and the `N×` badge (Q2) when N > 1; one `ResizeObserver` per grid/strip re-applies it (Q5). Grid and `.side-items` strip both — check: the S1 fixture with PNG frames 16/32/48/256 shows 16 → 64 px, 32 → 128, 48 → 144 (box permitting), 256 contained; SVG tiles unchanged.
 - [ ] S4 Lightbox hard pixels: in `lightbox.js`, toggle a `pixel` class on the image when `fitRatio() * scale > 1` and the item is a raster (Q3); CSS `image-rendering: pixelated` for it — check: opening a 16 px PNG shows hard pixels at fit and when zoomed; a 2000 px PNG looks as before.
@@ -52,5 +52,6 @@ A pass with many media files shows a scrolling grid of whole tiles, each with it
 - Any change to how `dfd show <file>` chooses the pass folder.
 
 ## Execution notes
+Baseline: `534f4f7`, 2026-12-12. `node --test tests/index.js` → 24 passed. Source and tests match the plan's listed base `f5f2619`. Headless Ego at 1440×900 reproduced clipped captions, no vertical scrolling (781 px client and scroll heights), and a 16 px tile drawn with smooth filtering. The same PNG opened at its natural 16×16 px (100%) in the lightbox.
 
 ## Review
