@@ -1,4 +1,4 @@
-import { element, itemTime, route } from './dom.js';
+import { element, isRasterImage, itemTime, route } from './dom.js';
 
 const maxZoom = 16; // Largest zoom, relative to the image's natural size.
 const zoomStep = 1.25;
@@ -108,7 +108,9 @@ export function openLightbox(pass, item) {
     x = clampAxis(x, image.offsetLeft, image.offsetWidth * scale, box.left, box.width);
     y = clampAxis(y, image.offsetTop, image.offsetHeight * scale, box.top, box.height);
     image.style.transform = scale === 1 ? '' : `translate(${x}px, ${y}px) scale(${scale})`;
-    level.textContent = Math.round(fitRatio() * scale * 100) + '%';
+    const renderedScale = fitRatio() * scale;
+    image.classList.toggle('pixel', renderedScale > 1 && isRasterImage(images[index]));
+    level.textContent = Math.round(renderedScale * 100) + '%';
     const toFit = nearActual();
     sizeToggle.textContent = toFit ? 'Fit' : '1:1';
     sizeToggle.title = toFit ? 'Fit to window (0)' : 'Actual size (1)';

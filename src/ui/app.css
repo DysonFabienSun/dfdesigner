@@ -269,6 +269,7 @@ button, .pass-link { border-radius: var(--dfs-radius); }
 }
 .lightbox-stage { position: relative; display: flex; align-items: center; justify-content: center; min-height: 0; overflow: hidden; padding: 24px 24px 8px; }
 .lightbox-stage img { max-width: 100%; max-height: 100%; object-fit: contain; transform-origin: 0 0; user-select: none; }
+.lightbox-stage img.pixel { image-rendering: pixelated; }
 .lightbox.zoomed .lightbox-stage { cursor: grab; }
 .lightbox.zoomed .lightbox-stage.dragging { cursor: grabbing; }
 /* Footer: one 13 px UI size (mono filename at 12 px, same x-height and cap height); icons and digits centred on one line. */
