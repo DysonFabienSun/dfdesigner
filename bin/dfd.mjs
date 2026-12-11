@@ -97,7 +97,7 @@ async function waitForStop() {
   throw timeoutError();
 }
 
-async function startServer() {
+async function startServer({ restart }) {
   let result = await checkHealth();
   if (result.status === 'absent' && await boardPortOccupied()) {
     // Another invocation may have started both listeners after our first check.
@@ -111,11 +111,15 @@ async function startServer() {
   if (action === 'foreign') {
     console.warn(`Warning: DFDesigner is running from "${health.root}". Using it from "${root}".`);
   } else if (action === 'restart') {
+    if (!restart) {
+      console.warn('DFDesigner is running older code; dfd open restarts it.');
+      return;
+    }
     await requestStop();
     await waitForStop();
     await launchServer();
     await waitForServer();
-    console.log('Restarted DFDesigner: code changed.');
+    console.warn('Restarted DFDesigner: code changed.');
   }
 }
 
@@ -135,7 +139,7 @@ async function show(args) {
   const entry = await stat(absolute);
   if (!entry.isDirectory() && !entry.isFile()) throw new Error('Expected a folder or file.');
   const { 'no-window': noWindow, ...overrides } = values;
-  await startServer();
+  await startServer({ restart: false });
   const response = await fetch(`${URL_BASE}/api/show`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -160,7 +164,7 @@ async function stop() {
 }
 
 async function openViewer() {
-  await startServer();
+  await startServer({ restart: true });
   const response = await fetch(`${URL_BASE}/api/open`, { method: 'POST' });
   if (!response.ok) throw new Error('Could not open DFDesigner.');
 }
