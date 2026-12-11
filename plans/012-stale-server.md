@@ -39,7 +39,7 @@ After DFDesigner's code changes (a plan lands, a pull), the next `dfd show` or `
 - [x] S3 UI files by name (Q4) in `server.mjs` `handle()`: a `GET` for `/<name>.js|.css` serves `src/ui/<name>.<ext>` if the file exists, with the same headers as now; unknown names 404; traversal (`..`, `%2f`, backslash) 404s. Remove the now-redundant `.js`/`.css` entries from `uiFiles` — check: on the fixture server, every UI module loads; `GET /pixel-scale.js` 200; `GET /..%2fserver.mjs` and `/nope.js` 404.
 - [x] S4 CLI restarts (Q1, Q2, Q7) in `bin/dfd.mjs` `startServer()`, used by `show` and `open` — check: on a fixture copy, start the server, change a byte in a copied `src/ui/app.css`, run the copy's `dfd open` → prints `Restarted DFDesigner: code changed.`, health shows the new version; run it again → no restart; run the main checkout's `dfd` against the copy's port (or a stub health with another `root`) → warning, no restart.
 - [x] S5 Window reloads (Q3, Q8) in `src/ui/app.js` — check: headless Ego over CDP connected to the fixture viewer on a pass route; trigger S4's restart; the page reloads (new `performance.timeOrigin`), keeps the same `location.hash`, and renders the pass.
-- [ ] S6 Docs: `SPEC.md` → Showing gets one sentence (the CLI restarts an out-of-date server; the window reloads itself); `AGENTS.md` Environment line notes that `dfd open` restarts the server after code changes — check: diff reads as those two additions.
+- [x] S6 Docs: `SPEC.md` → Showing gets one sentence (the CLI restarts an out-of-date server; the window reloads itself); `AGENTS.md` Environment line notes that `dfd open` restarts the server after code changes — check: diff reads as those two additions.
 
 ## Acceptance checks
 - [ ] `node --test tests/version.test.mjs` → all pass; `node --test tests/index.js` → all pass.
@@ -64,5 +64,7 @@ Baseline: `fa8b287`, 2026-12-12, clean main. `node --test tests/index.js` passed
 - S3: cf6ab5d, fixture `qa.mjs s3` returned 200 with the expected headers for all nine UI modules and styles, including `/pixel-scale.js`. Five missing or traversal request targets returned 404.
 
 - S4: d35aeb0, fixture `qa.mjs s4` printed one restart line (version `f4ac49371e03` → `b077c2f83094`, PID 55004 → 44024). Repeat open was silent, and the foreign CLI printed one warning with both paths and left PID 44024 serving both ports. A traced attempt exposed pooled HTTP connections returning 503 from the stopped process, so health and stop use `Connection: close`.
+
+- S5: 2b66889, fixture `qa.mjs s5` in headless Ego over CDP reloaded from time origin 1797010986811.5 to 1797010987508.4, retained `#/pass/28c9878b7829/board.html`, and rendered the sidebar and board under the new version.
 
 ## Review

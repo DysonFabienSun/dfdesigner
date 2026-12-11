@@ -15,6 +15,7 @@ One place to see what agents make for review: HTML boards, images, GIFs and vide
 ## Showing
 - Agents run `dfd show <folder or file>`. It registers the pass, starts the server and window if needed, and brings the window forward with that pass open. A folder with no viewable files is refused and not registered.
 - `dfd open` starts the server if needed and opens or focuses the viewer. A new viewer opens the newest pass in Recent or shows the empty state. The optional Start menu shortcut runs `dfd open`.
+- After code changes, `dfd show` and `dfd open` restart an out-of-date server from the same checkout, and the open viewer reloads itself at its current route.
 - The app lists only registered passes. It does not scan folders on its own.
 - On show, the app saves a PNG snapshot of each HTML item, so the pass keeps a record of what the owner saw even if shared files (tokens, generators) change later. Copying shared files into a pass to freeze it is optional and done by the agent that writes the board, not by the app.
 
