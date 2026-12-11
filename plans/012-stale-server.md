@@ -91,3 +91,16 @@ Blocked: None.
 Summary: The CLI restarts stale same-checkout servers and warns on foreign roots. UI modules load by filename, and open viewers reload at the current route on version change. A concurrent `dfd show` delivers its requested route after the new page reconnects.
 
 ## Review
+
+### R1 — 2026-12-12
+Verdict: pass
+Reviewed: fa8b287..2978548 (b50f4d1 "Rebuild app icons (DFDesign v1.9.2)" in the range is another session's icon rollout, outside this plan)
+Checks run:
+- `node --test tests/index.js` at 2978548 → 32 passed, 0 failed (run by the reviewer; the diff adds tests).
+- `git diff fa8b287..HEAD -- src bin tests SPEC.md AGENTS.md` read in full (run by the reviewer): Q5 `sourceVersion()` hashes sorted relative paths + NUL + bytes under `src/`; Q6 `serverAction()` returns use/restart/foreign with versionless and rootless health → restart; Q7 restart via `/api/stop`, wait for absent, launch, wait, one stdout line, no process killing; Q2 foreign root warns on stderr and leaves the server; Q4 `/<name>.js|css` served from `src/ui/` with `^[a-z0-9-]+$` names only (no `.`, `%` or `/`, so no traversal), explicit `.js`/`.css` routes removed; Q8 `hello` first on every connection, `app.js` reloads on a changed version; SPEC and AGENTS.md one addition each.
+- Headless QA results (restart line, silent repeat, foreign warning, reload keeps route, new module with and without restart, `dfd show` after restart opens the new pass), accepted from Execution notes at 9d3716c (later commits are an unrelated icon rollout and the plan file). Inspected `.scratch/2026-12-12-012-stale-server/show-after.png`: the reloaded fixture viewer shows the newly shown pass, DFS night theme.
+- Owner server: PID 44216 before and after the final acceptance runs (Execution notes, `owner-pid.txt`); health at review time reports the main checkout's root.
+Findings:
+- **R1-A** [note] Deviation accepted: pending `show` survives the reload by tagging the SSE stream with the version as event ID; a reconnect from an older page is "attached" but does not take the show, the reloaded page does. Covered by `tests/events.test.mjs`.
+- **R1-B** [note] The owner's live viewer runs from this development checkout, so with P12 any `dfd show`/`dfd open` from any session restarts it onto uncommitted edits (observed twice during execution: PIDs 50612 at 01:45:03 and 44216 at 01:47:05; the second ran the worker's unfinished S5 handoff, version 89ceca58dccd). Owner decision pending: separate live install with an explicit update (recommended, as P13), restart only on `dfd open`, or accept.
+- **R1-C** [note] The restart line goes to stdout, where `dfd show` also prints the pass ID; anything that parses that output as the ID alone now sees two lines on a restart. Consider stderr in a later change.
