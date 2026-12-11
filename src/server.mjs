@@ -43,9 +43,8 @@ const uiFiles = new Map([
   ['/dfdesigner-20.svg', ['../assets/icon/dfdesigner-20.svg', 'image/svg+xml']],
 ]);
 
-async function passDetails(pass) {
+async function passDetails(pass, roots) {
   const { title, ...details } = await inspectPass(pass.path);
-  const roots = await readRoots();
   const times = await itemTimes.record(pass.id, pass.path, details.items.map(item => item.file));
   for (const item of details.items) {
     item.firstSeenAt = times[item.file];
@@ -146,7 +145,7 @@ function showWindow(show) {
 }
 
 async function selections(request, response, id) {
-  const pass = await registry.get(id);
+  const pass = await registry.get(id, await readRoots());
   if (!pass) return json(response, 404, { error: 'Unknown pass' });
   const body = request.method === 'POST' ? await readBody(request) : null;
   const item = body?.item ?? new URL(request.url, URL_BASE).searchParams.get('item');
@@ -167,9 +166,10 @@ async function passFile(request, response, pathname, mediaOnly) {
   if (request.method !== 'GET' && request.method !== 'HEAD') return false;
   const match = /^\/p\/([a-f0-9]{12})\/(.*)$/.exec(pathname);
   if (!match) return false;
-  const pass = await registry.get(match[1]);
+  const roots = await readRoots();
+  const pass = await registry.get(match[1], roots);
   if (!pass) json(response, 404, { error: 'Unknown pass' });
-  else await servePassFile(request, response, servingRoot(pass.path, await readRoots()), match[2], mediaOnly);
+  else await servePassFile(request, response, servingRoot(pass.path, roots), match[2], mediaOnly);
   return true;
 }
 
@@ -200,7 +200,7 @@ async function handle(request, response, pathname) {
     if (request.url === '/api/watch') {
       const version = ++watchVersion;
       const body = await readBody(request);
-      const pass = typeof body?.id === 'string' ? await registry.get(body.id) : undefined;
+      const pass = typeof body?.id === 'string' ? await registry.get(body.id, await readRoots()) : undefined;
       if (version === watchVersion) watcher.set(pass);
       return json(response, 200, { ok: true });
     }
@@ -240,7 +240,7 @@ async function handle(request, response, pathname) {
     }
     if (pathname === '/api/state') return json(response, 200, await state.read());
     if (pathname === '/api/passes') {
-      const passes = await Promise.all((await registry.list()).map(async pass => {
+      const passes = await Promise.all((await registry.list(await readRoots())).map(async pass => {
         const { missing, items } = await inspectPass(pass.path).catch(() => ({ missing: true, items: [] }));
         return { ...pass, missing, empty: !missing && !items.length };
       }));
@@ -248,8 +248,9 @@ async function handle(request, response, pathname) {
     }
     const details = /^\/api\/pass\/([a-f0-9]{12})$/.exec(pathname);
     if (details) {
-      const pass = await registry.get(details[1]);
-      return pass ? json(response, 200, await passDetails(pass)) : json(response, 404, { error: 'Unknown pass' });
+      const roots = await readRoots();
+      const pass = await registry.get(details[1], roots);
+      return pass ? json(response, 200, await passDetails(pass, roots)) : json(response, 404, { error: 'Unknown pass' });
     }
     const file = uiFiles.get(pathname);
     if (file) {
