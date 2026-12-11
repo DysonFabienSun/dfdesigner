@@ -1,7 +1,7 @@
 # P11 — Media grid keeps its tiles; small images stay crisp
 <!-- File plans/011-media-grid-fit.md; ID P11 (P7 = plans/007). IDs: DFDesign standards/ids.md. -->
 
-Status: in progress
+Status: review
 Base: f5f2619
 Created: 2026-12-12 · Approved: 2026-12-12
 
@@ -40,11 +40,11 @@ A pass with many media files shows a scrolling grid of whole tiles, each with it
 - [x] S5 SPEC: in `SPEC.md` → Window → Main pane, add one sentence: grid tiles keep their shape and the grid scrolls; small raster images show at a whole-number scale up to 4× with hard pixels and a scale badge; the lightbox shows enlarged raster images with hard pixels — check: diff reads as one added sentence.
 
 ## Acceptance checks
-- [ ] `node --test tests/pixel-scale.test.mjs` → all pass; `node --test tests/index.js` → all pass.
-- [ ] Media grid, many items: server on a fixture data folder under `.scratch/2026-12-12-011-media-grid/` with a registered pass of 37 images (PNG frames 16, 20, 24, 32, 48, 256 and SVGs, as in `art/icon-themes/admin/final`), headless Ego over CDP at 1440×900, dark theme: tiles 16:10 with filename and time visible, grid scrolls to the last tile, 16 px PNGs crisp at 64 px with a `4×` badge, SVGs unchanged. Capture before (Base) and after into `.scratch/2026-12-12-011-media-grid/`.
-- [ ] Board pass with strip (one HTML + several PNG frames): strip thumbnails 64 px high show small frames at 1–4× with hard pixels; the board is unchanged.
-- [ ] Lightbox on a 16 px PNG: hard pixels at fit and at 2× zoom; on a large screenshot PNG: smooth as before. Capture both.
-- [ ] Compared with the owner's screenshot (`.scratch/2026-12-12-tile-grid-squash/owner-screenshot-admin-final.png`), no squashed rows or missing captions remain. Rubric: DFS night theme as in `src/ui/tokens.css` (DFDesign `art/app-themes/dfdesigner/`).
+- [x] `node --test tests/pixel-scale.test.mjs` → all pass; `node --test tests/index.js` → all pass.
+- [x] Media grid, many items: server on a fixture data folder under `.scratch/2026-12-12-011-media-grid/` with a registered pass of 37 images (PNG frames 16, 20, 24, 32, 48, 256 and SVGs, as in `art/icon-themes/admin/final`), headless Ego over CDP at 1440×900, dark theme: tiles 16:10 with filename and time visible, grid scrolls to the last tile, 16 px PNGs crisp at 64 px with a `4×` badge, SVGs unchanged. Capture before (Base) and after into `.scratch/2026-12-12-011-media-grid/`.
+- [x] Board pass with strip (one HTML + several PNG frames): strip thumbnails 64 px high show small frames at 1–4× with hard pixels; the board is unchanged.
+- [x] Lightbox on a 16 px PNG: hard pixels at fit and at 2× zoom; on a large screenshot PNG: smooth as before. Capture both.
+- [x] Compared with the owner's screenshot (`.scratch/2026-12-12-tile-grid-squash/owner-screenshot-admin-final.png`), no squashed rows or missing captions remain. Rubric: DFS night theme as in `src/ui/tokens.css` (DFDesign `art/app-themes/dfdesigner/`).
 
 ## Out of scope
 - Grouping or collapsing related files (e.g. frames of one icon) in the grid; agents use sheets for that (DFDesign `design/passes.md` → Sheets).
@@ -57,13 +57,24 @@ Baseline: `534f4f7`, 2026-12-12. `node --test tests/index.js` → 24 passed. Sou
 - S2: `875152b`. `node --test tests/pixel-scale.test.mjs` → 4 passed, covering grid and strip sizing, the cap, strict bounds, and both axes.
 - S3: `1ba8209`. `node .scratch/2026-12-12-011-media-grid/grid-qa.mjs s3` → 37 complete captions, last tile reachable, and 16 and 32 px PNGs rendered at 64 and 128 px. SVG and 256 px thumbnails retained contain scaling. The 64 px board strip showed the tested scales and the board remained visible.
 - S4: `9afe241`. `node .scratch/2026-12-12-011-media-grid/grid-qa.mjs s4` → 16 px PNG at 100% (16×16, native) and 200% (32×32, pixelated). SVG stayed smooth at 200%. The 2000 px PNG fit at 65% using smooth filtering.
+- S5: `d09eefe`. `git diff -- SPEC.md` before commit → one added sentence in Window → Main pane.
 
-Evidence: `.scratch/2026-12-12-011-media-grid/` contains the 1440×900 baseline grid, baseline small lightbox at fit, S1 fixture, S3 grid at the top and bottom, and board strip before and after. Fixture servers used a source copy with only the listener ports and board origin changed for isolation.
+Acceptance on `d09eefe`:
+- `node --test tests/pixel-scale.test.mjs` → 4 passed, 0 failed. `node --test tests/index.js` → 28 passed, 0 failed. `git diff --check 534f4f7..HEAD` → no errors.
+- `node .scratch/2026-12-12-011-media-grid/grid-qa.mjs after` → headless Ego over CDP at 1440×900 in the DFS night theme. All 37 thumbnails measured 16:10 with complete filename and time captions. At scrollTop 2860, the final `07-vector.svg` tile was visible. The 16 px raster measured 64×64 px with a `4×` badge and hard pixels. SVG and 256 px raster thumbnails used contain and smooth filtering. The 48 px raster refit 192 → 144 → 192 px as the viewport changed 1440 → 1240 → 1440 px.
+- The 64 px strip rendered the 16, 20, 24, 32 and 48 px fixtures at 64, 60, 48, 64 and 48 px with hard pixels. Badges appeared at 4×, 3× and 2× and were absent at 1×. The board iframe screenshot region matched the baseline pixel-for-pixel.
+- The 16 px lightbox fit stayed native at 100% (16×16). It rendered with hard pixels at 200% (32×32). The 2000 px image fit smoothly at 65%, and the SVG stayed smooth when zoomed. The owner screenshot and captured grid baseline both showed cropped rows and hidden captions. The final grid captures showed full tiles with captions at the top and bottom of the scrollport.
+
+Evidence: `.scratch/2026-12-12-011-media-grid/` contains `s1-37-tiles.png`, `before-grid.png`, `after-grid.png`, `after-grid-scrolled.png`, `before-board-strip.png`, `after-board-strip.png`, `before-lightbox-small-fit.png`, `after-lightbox-small-fit.png`, `after-lightbox-small-200.png`, `after-lightbox-large-fit.png`, and `acceptance-ui.txt`. The fixture server used a source copy with only the listener ports and board origin changed for isolation. All screenshots were captured headlessly.
 
 Follow-ups: The first QA probe collided with the running viewer and registered synthetic pass `9e2115be7559` there. The viewer stayed running and subsequent QA used isolated ports and data. The accidental fixture entry remains in the running viewer's library.
+
+Proposed AGENTS.md rules: Use an isolated pair of listener ports for fixture UI QA and verify that the fixture server owns them before posting registrations (the default ports can already serve the owner's data).
 
 Deviation: The coordinator confirmed the S4 acceptance checks should capture the 16 px PNG at native 100% fit, at 200% with hard pixels, and the 2000 px PNG at smooth fit. Baseline Ego fits a 16 px PNG at 16×16 px, so hard-pixel rendering applies when the user enlarges it, as specified by Q3.
 
 Blocked: None.
+
+Summary: Grid rows keep their full height and scroll with filenames and times visible. Grid and strip thumbnails scale small rasters in whole numbers up to 4×, with badges for enlargement. The lightbox retains native fit and uses hard pixels for enlarged raster images. The baseline and final captures show the grid fix and the approved lightbox behavior.
 
 ## Review
