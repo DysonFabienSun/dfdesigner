@@ -4,3 +4,4 @@ import './pass.test.mjs';
 import './selections.test.mjs';
 import './ego.test.mjs';
 import './items.test.mjs';
+import './pixel-scale.test.mjs';
