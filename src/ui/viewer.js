@@ -1,8 +1,25 @@
-import { element, itemTime, route } from './dom.js';
+import { element, isRasterImage, itemTime, route } from './dom.js';
 import { closeLightbox, openLightbox } from './lightbox.js';
+import { pixelScale } from './pixel-scale.js';
 
 const pane = document.querySelector('#pass');
 let activeFrame;
+
+function fitThumbnail(image) {
+  const preview = image.parentElement;
+  const { width, height } = preview.getBoundingClientRect();
+  const scale = pixelScale(image.naturalWidth, image.naturalHeight, width, height);
+  image.classList.toggle('pixel', scale > 0);
+  image.style.width = scale ? image.naturalWidth * scale + 'px' : '';
+  image.style.height = scale ? image.naturalHeight * scale + 'px' : '';
+  const badge = preview.querySelector('.thumbnail-scale');
+  badge.hidden = scale <= 1;
+  badge.textContent = scale > 1 ? scale + '×' : '';
+}
+
+const thumbnailObserver = new ResizeObserver(([{ target }]) => {
+  target.querySelectorAll('.thumbnail-raster').forEach(fitThumbnail);
+});
 
 export function boardFrame() {
   return activeFrame;
@@ -76,6 +93,13 @@ function tile(pass, item, compact = false) {
     const itemPreview = media(pass, item, true);
     if (compact && item.kind === 'video') itemPreview.controls = false;
     preview.append(itemPreview);
+    if (isRasterImage(item)) {
+      itemPreview.classList.add('thumbnail-raster');
+      itemPreview.onload = () => fitThumbnail(itemPreview);
+      const badge = element('span', 'thumbnail-scale');
+      badge.hidden = true;
+      preview.append(badge);
+    }
   }
   const link = element('a', 'tile-title', item.title);
   link.href = route(pass.id, item.file);
@@ -90,6 +114,7 @@ function tile(pass, item, compact = false) {
 
 export function displayMessage(message) {
   closeLightbox();
+  thumbnailObserver.disconnect();
   activeFrame = undefined;
   document.title = 'DFDesigner';
   pane.replaceChildren(element('p', 'empty', message));
@@ -97,6 +122,7 @@ export function displayMessage(message) {
 
 export function displayPass(pass, itemName) {
   closeLightbox();
+  thumbnailObserver.disconnect();
   activeFrame = undefined;
   document.title = 'DFDesigner — ' + pass.title;
   const boards = pass.items.filter(item => item.kind === 'html');
@@ -113,6 +139,7 @@ export function displayPass(pass, itemName) {
       strip.setAttribute('aria-label', 'Pass media');
       strip.append(...pass.items.filter(item => item !== board).map(item => tile(pass, item, true)));
       pane.append(strip);
+      thumbnailObserver.observe(strip);
     }
     const full = element('div', 'full-pane');
     full.append(media(pass, focused ?? board));
@@ -121,6 +148,7 @@ export function displayPass(pass, itemName) {
     const grid = element('div', 'item-grid');
     grid.append(...pass.items.map(item => tile(pass, item)));
     pane.append(grid);
+    thumbnailObserver.observe(grid);
   }
   if (lightboxItem && !pass.missing) openLightbox(pass, lightboxItem);
 }

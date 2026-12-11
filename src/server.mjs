@@ -36,6 +36,7 @@ const uiFiles = new Map([
   ['/sidebar.js', ['./ui/sidebar.js', 'text/javascript; charset=utf-8']],
   ['/viewer.js', ['./ui/viewer.js', 'text/javascript; charset=utf-8']],
   ['/lightbox.js', ['./ui/lightbox.js', 'text/javascript; charset=utf-8']],
+  ['/pixel-scale.js', ['./ui/pixel-scale.js', 'text/javascript; charset=utf-8']],
   ['/inject.js', ['./ui/inject.js', 'text/javascript; charset=utf-8']],
   ['/tokens.css', ['./ui/tokens.css', 'text/css; charset=utf-8']],
   ['/favicon.ico', ['../assets/icon/dfdesigner.ico', 'image/vnd.microsoft.icon']],

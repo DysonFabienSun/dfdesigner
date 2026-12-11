@@ -20,6 +20,10 @@ export function route(id, item) {
   return '#/pass/' + id + (item === undefined ? '' : '/' + encodeURIComponent(item));
 }
 
+export function isRasterImage(item) {
+  return item.kind === 'image' && !item.file.toLowerCase().endsWith('.svg');
+}
+
 const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 // When the item was first generated, e.g. "9 Dec 13:24" (year added outside the current year).

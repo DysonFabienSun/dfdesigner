@@ -35,7 +35,7 @@ A pass with many media files shows a scrolling grid of whole tiles, each with it
 ## Steps
 - [x] S1 Grid rows keep their size: add `grid-auto-rows: max-content` to `.item-grid` in `src/ui/app.css` — check: the fixture `.scratch/2026-12-12-011-tile-grid/before.html` (37 tiles, 1240×900) renders 16:10 tiles with captions and a scrolling grid once it uses the edited `app.css`.
 - [x] S2 Pure scale helper: new `src/ui/pixel-scale.js` exporting `pixelScale(naturalW, naturalH, boxW, boxH, cap = 4)` → integer ≥ 1, or 0 when the image is not smaller than the box in both axes (meaning: use `contain` as today); `tests/pixel-scale.test.mjs` covers 16/32/48/256 px in a 280×175 box and in the 64 px strip box, the cap, and non-square images; add it to `tests/index.js` — check: `node --test tests/pixel-scale.test.mjs` passes.
-- [ ] S3 Tiles use it: in `viewer.js`, for small raster images (Q4) set explicit pixel width/height from `pixelScale`, class `pixel` (`image-rendering: pixelated; position: static; width/height as set`), and the `N×` badge (Q2) when N > 1; one `ResizeObserver` per grid/strip re-applies it (Q5). Grid and `.side-items` strip both — check: the S1 fixture with PNG frames 16/32/48/256 shows 16 → 64 px, 32 → 128, 48 → 144 (box permitting), 256 contained; SVG tiles unchanged.
+- [x] S3 Tiles use it: in `viewer.js`, for small raster images (Q4) set explicit pixel width/height from `pixelScale`, class `pixel` (`image-rendering: pixelated; position: static; width/height as set`), and the `N×` badge (Q2) when N > 1; one `ResizeObserver` per grid/strip re-applies it (Q5). Grid and `.side-items` strip both — check: the S1 fixture with PNG frames 16/32/48/256 shows 16 → 64 px, 32 → 128, 48 → 144 (box permitting), 256 contained; SVG tiles unchanged.
 - [ ] S4 Lightbox hard pixels: in `lightbox.js`, toggle a `pixel` class on the image when `fitRatio() * scale > 1` and the item is a raster (Q3); CSS `image-rendering: pixelated` for it — check: opening a 16 px PNG shows hard pixels at fit and when zoomed; a 2000 px PNG looks as before.
 - [ ] S5 SPEC: in `SPEC.md` → Window → Main pane, add one sentence: grid tiles keep their shape and the grid scrolls; small raster images show at a whole-number scale up to 4× with hard pixels and a scale badge; the lightbox shows enlarged raster images with hard pixels — check: diff reads as one added sentence.
 
@@ -54,5 +54,13 @@ A pass with many media files shows a scrolling grid of whole tiles, each with it
 ## Execution notes
 Baseline: `534f4f7`, 2026-12-12. `node --test tests/index.js` → 24 passed. Source and tests match the plan's listed base `f5f2619`. Headless Ego at 1440×900 reproduced clipped captions, no vertical scrolling (781 px client and scroll heights), and a 16 px tile drawn with smooth filtering. The same PNG opened at its natural 16×16 px (100%) in the lightbox.
 - S1: `b429e80`. `node .scratch/2026-12-12-011-media-grid/grid-qa.mjs s1` → 37 tiles with complete captions, 286.33×178.95 px thumbnails (16:10), and 3,099 px of grid content in an 805 px scrollport at 1240×900. Inspected `s1-37-tiles.png`.
+- S2: `875152b`. `node --test tests/pixel-scale.test.mjs` → 4 passed, covering grid and strip sizing, the cap, strict bounds, and both axes.
+- S3: `node .scratch/2026-12-12-011-media-grid/grid-qa.mjs s3` → 37 complete captions, last tile reachable, 16 and 32 px PNGs rendered at 64 and 128 px, and the 48 px PNG refit 192 → 144 → 192 px on resize. SVG and 256 px thumbnails retained contain scaling. The 64 px board strip showed the tested scales and the board remained visible.
+
+Evidence: `.scratch/2026-12-12-011-media-grid/` contains the 1440×900 baseline grid, baseline small lightbox at fit, S1 fixture, S3 grid at the top and bottom, and board strip before and after. Fixture servers used a source copy with only the listener ports and board origin changed for isolation.
+
+Follow-ups: The first QA probe collided with the running viewer and registered synthetic pass `9e2115be7559` there. The viewer stayed running and subsequent QA used isolated ports and data. The accidental fixture entry remains in the running viewer's library.
+
+Blocked: The S4 acceptance asks for hard pixels at fit on a 16 px PNG, but baseline Ego renders it at 100% (16×16). Q3 and the S4 threshold activate hard pixels only above 100%, and the plan preserves the existing zoom and fit behavior. Asked whether to check native fit at 100% and hard pixels at 200% zoom while preserving Q3.
 
 ## Review
