@@ -1,7 +1,7 @@
 # P12 — An updated DFDesigner never runs on a stale server
 <!-- File plans/012-stale-server.md; ID P12 (P7 = plans/007). IDs: DFDesign standards/ids.md. -->
 
-Status: ready
+Status: in progress
 Base: 69a4d67
 Created: 2026-12-12 · Approved: 2026-12-12
 
@@ -34,7 +34,7 @@ After DFDesigner's code changes (a plan lands, a pull), the next `dfd show` or `
 - Never restart a server whose `root` differs from the CLI's (Q2), and never kill processes.
 
 ## Steps
-- [ ] S1 `src/version.mjs`: `sourceVersion(srcDir)` (Q5) and `serverAction(health, local)` (Q6); `tests/version.test.mjs` with a temp folder (same files → same version; one byte or one new file → different; path order independent) and the action table (same root and version → use; same root, other version → restart; other root → foreign; no version and no root → restart); add to `tests/index.js` — check: `node --test tests/version.test.mjs` passes.
+- [x] S1 `src/version.mjs`: `sourceVersion(srcDir)` (Q5) and `serverAction(health, local)` (Q6); `tests/version.test.mjs` with a temp folder (same files → same version; one byte or one new file → different; path order independent) and the action table (same root and version → use; same root, other version → restart; other root → foreign; no version and no root → restart); add to `tests/index.js` — check: `node --test tests/version.test.mjs` passes.
 - [ ] S2 Server reports it: compute the version at startup; `/api/health` returns `{ ok, app, version, root }`; `events.connect()` writes `hello` first (Q8) — check: start the server on fixture ports, `GET /api/health` shows a 12-hex version and the `src` path; an EventSource client receives `hello` first.
 - [ ] S3 UI files by name (Q4) in `server.mjs` `handle()`: a `GET` for `/<name>.js|.css` serves `src/ui/<name>.<ext>` if the file exists, with the same headers as now; unknown names 404; traversal (`..`, `%2f`, backslash) 404s. Remove the now-redundant `.js`/`.css` entries from `uiFiles` — check: on the fixture server, every UI module loads; `GET /pixel-scale.js` 200; `GET /..%2fserver.mjs` and `/nope.js` 404.
 - [ ] S4 CLI restarts (Q1, Q2, Q7) in `bin/dfd.mjs` `startServer()`, used by `show` and `open` — check: on a fixture copy, start the server, change a byte in a copied `src/ui/app.css`, run the copy's `dfd open` → prints `Restarted DFDesigner: code changed.`, health shows the new version; run it again → no restart; run the main checkout's `dfd` against the copy's port (or a stub health with another `root`) → warning, no restart.
@@ -54,5 +54,7 @@ After DFDesigner's code changes (a plan lands, a pull), the next `dfd show` or `
 - F7 (lightbox fit for small images).
 
 ## Execution notes
+
+Baseline: `fa8b287`, 2026-12-12, clean main. `node --test tests/index.js` passed 28/28. The plan's Base `69a4d67` differs from execution HEAD only by the approved plan and index. At baseline health has no version or root, JS/CSS routes are enumerated, and SSE has no hello event.
 
 ## Review
