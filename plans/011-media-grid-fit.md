@@ -37,7 +37,7 @@ A pass with many media files shows a scrolling grid of whole tiles, each with it
 - [x] S2 Pure scale helper: new `src/ui/pixel-scale.js` exporting `pixelScale(naturalW, naturalH, boxW, boxH, cap = 4)` → integer ≥ 1, or 0 when the image is not smaller than the box in both axes (meaning: use `contain` as today); `tests/pixel-scale.test.mjs` covers 16/32/48/256 px in a 280×175 box and in the 64 px strip box, the cap, and non-square images; add it to `tests/index.js` — check: `node --test tests/pixel-scale.test.mjs` passes.
 - [x] S3 Tiles use it: in `viewer.js`, for small raster images (Q4) set explicit pixel width/height from `pixelScale`, class `pixel` (`image-rendering: pixelated; position: static; width/height as set`), and the `N×` badge (Q2) when N > 1; one `ResizeObserver` per grid/strip re-applies it (Q5). Grid and `.side-items` strip both — check: the S1 fixture with PNG frames 16/32/48/256 shows 16 → 64 px, 32 → 128, 48 → 144 (box permitting), 256 contained; SVG tiles unchanged.
 - [x] S4 Lightbox hard pixels: in `lightbox.js`, toggle a `pixel` class on the image when `fitRatio() * scale > 1` and the item is a raster (Q3); CSS `image-rendering: pixelated` for it — check: opening a 16 px PNG shows hard pixels at fit and when zoomed; a 2000 px PNG looks as before.
-- [ ] S5 SPEC: in `SPEC.md` → Window → Main pane, add one sentence: grid tiles keep their shape and the grid scrolls; small raster images show at a whole-number scale up to 4× with hard pixels and a scale badge; the lightbox shows enlarged raster images with hard pixels — check: diff reads as one added sentence.
+- [x] S5 SPEC: in `SPEC.md` → Window → Main pane, add one sentence: grid tiles keep their shape and the grid scrolls; small raster images show at a whole-number scale up to 4× with hard pixels and a scale badge; the lightbox shows enlarged raster images with hard pixels — check: diff reads as one added sentence.
 
 ## Acceptance checks
 - [ ] `node --test tests/pixel-scale.test.mjs` → all pass; `node --test tests/index.js` → all pass.
@@ -56,6 +56,7 @@ Baseline: `534f4f7`, 2026-12-12. `node --test tests/index.js` → 24 passed. Sou
 - S1: `b429e80`. `node .scratch/2026-12-12-011-media-grid/grid-qa.mjs s1` → 37 tiles with complete captions, 286.33×178.95 px thumbnails (16:10), and 3,099 px of grid content in an 805 px scrollport at 1240×900. Inspected `s1-37-tiles.png`.
 - S2: `875152b`. `node --test tests/pixel-scale.test.mjs` → 4 passed, covering grid and strip sizing, the cap, strict bounds, and both axes.
 - S3: `1ba8209`. `node .scratch/2026-12-12-011-media-grid/grid-qa.mjs s3` → 37 complete captions, last tile reachable, and 16 and 32 px PNGs rendered at 64 and 128 px. SVG and 256 px thumbnails retained contain scaling. The 64 px board strip showed the tested scales and the board remained visible.
+- S4: `9afe241`. `node .scratch/2026-12-12-011-media-grid/grid-qa.mjs s4` → 16 px PNG at 100% (16×16, native) and 200% (32×32, pixelated). SVG stayed smooth at 200%. The 2000 px PNG fit at 65% using smooth filtering.
 
 Evidence: `.scratch/2026-12-12-011-media-grid/` contains the 1440×900 baseline grid, baseline small lightbox at fit, S1 fixture, S3 grid at the top and bottom, and board strip before and after. Fixture servers used a source copy with only the listener ports and board origin changed for isolation.
 
