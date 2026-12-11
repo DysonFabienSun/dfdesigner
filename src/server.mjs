@@ -115,7 +115,7 @@ function scheduleSnapshots(pass, ready) {
 
 function showWindow(show) {
   if (events.connected) {
-    if (show) events.send('show', show);
+    if (show) pendingShow = events.send('show', show) ? undefined : show;
     activateEgo();
     return;
   }
@@ -227,10 +227,9 @@ async function handle(request, response, pathname) {
         launchTimer = undefined;
         activateEgo();
       }
-      events.connect(response, pendingShow);
+      if (events.connect(response, request.headers['last-event-id'], pendingShow)) pendingShow = undefined;
       ensureIconKeeper();
       for (const capture of waitingForWindow) capture();
-      pendingShow = undefined;
       launching = undefined;
       return;
     }

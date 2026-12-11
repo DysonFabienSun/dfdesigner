@@ -6,3 +6,4 @@ import './ego.test.mjs';
 import './items.test.mjs';
 import './pixel-scale.test.mjs';
 import './version.test.mjs';
+import './events.test.mjs';

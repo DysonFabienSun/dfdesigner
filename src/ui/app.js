@@ -100,7 +100,10 @@ let serverVersion;
 events.addEventListener('hello', event => {
   const { version } = JSON.parse(event.data);
   if (serverVersion === undefined) serverVersion = version;
-  else if (version !== serverVersion) location.reload();
+  else if (version !== serverVersion) {
+    events.close();
+    location.reload();
+  }
 });
 events.addEventListener('open', () => {
   api('/api/watch', { id: currentRoute().id ?? null }).catch(console.error);
