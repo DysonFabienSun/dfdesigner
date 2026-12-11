@@ -15,6 +15,7 @@ Status board for this repository. One plan is `in progress` at a time. Statuses:
 | P9 | [Image lightbox](009-image-lightbox.md) | done | 2026-12-12 | Planner-implemented; accepted after owner review |
 | P10 | [Consistent sidebar names](010-sidebar-names.md) | done | 2026-12-11 | Accepted after R1 |
 | P11 | [Media grid keeps its tiles; small images stay crisp](011-media-grid-fit.md) | done | 2026-12-12 | Accepted after R1 |
+| P12 | [An updated DFDesigner never runs on a stale server](012-stale-server.md) | ready | 2026-12-12 | From F8; approved (Q1a–Q4a) |
 
 ## Ideas
 <!-- One line each, numbered F1, F2, … and never renumbered. When promoted, mark it "→ P<N>". -->
@@ -25,4 +26,4 @@ Status board for this repository. One plan is `in progress` at a time. Statuses:
 - F5 Cache inferred grouping per registry read if the registry grows large (P10-R1-B).
 - F6 Media grid with many items (2026-12-12, 37 files from DFDesign `art/icon-themes/admin/final/`, evidence `.scratch/2026-12-12-tile-grid-squash/`): tiles render about 4:1 instead of 16:10, filename titles disappear, and 16–48 px frames are stretched to fill the tile and blur. Expected: tiles keep their aspect and titles and the grid scrolls; small images show at an integer scale with hard pixels on a neutral ground. Owner: "looks more like a vault in a casino than something I can click on". Agents now show results as a `sheet.html` instead of a build folder (DFDesign `design/passes.md` → Sheets). → P11
 - F7 Lightbox fit enlarges small raster images to a whole-number scale with hard pixels, as tiles do (P11-R1-A).
-- F8 A server started before an update keeps its startup route table (`uiFiles` in `src/server.mjs`) but serves the new UI files from disk, so a plan that adds a UI module breaks the running viewer: 2026-12-12 after P11 the window showed only the header, because `/pixel-scale.js` returned 404 to the new `viewer.js` (fixed by `dfd stop` + `dfd open`). Options: serve any file under `src/ui/` by name, and/or have `dfd open`/`show` restart a server whose source changed since it started. Until then, a plan that adds a served file says "restart the server" in its acceptance.
+- F8 A server started before an update keeps its startup route table (`uiFiles` in `src/server.mjs`) but serves the new UI files from disk, so a plan that adds a UI module breaks the running viewer: 2026-12-12 after P11 the window showed only the header, because `/pixel-scale.js` returned 404 to the new `viewer.js` (fixed by `dfd stop` + `dfd open`). Options: serve any file under `src/ui/` by name, and/or have `dfd open`/`show` restart a server whose source changed since it started. Until then, a plan that adds a served file says "restart the server" in its acceptance. → P12
