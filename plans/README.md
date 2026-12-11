@@ -13,10 +13,12 @@ Status board for this repository. One plan is `in progress` at a time. Statuses:
 | P7 | [Hide empty passes, item first-generated times](007-empty-passes-and-item-times.md) | done | 2026-12-09 | Accepted |
 | P8 | [Sidebar time sections](008-sidebar-time-sections.md) | done | 2026-12-09 | Accepted |
 | P9 | [Image lightbox](009-image-lightbox.md) | review | 2026-12-11 | Planner-implemented |
-| P10 | [Consistent sidebar names](010-sidebar-names.md) | review | 2026-12-11 | |
+| P10 | [Consistent sidebar names](010-sidebar-names.md) | review | 2026-12-11 | R1 pass |
 
 ## Ideas
 <!-- One line each, numbered F1, F2, … and never renumbered. When promoted, mark it "→ P<N>". -->
 - F1 Annotations: click-to-pick notes on HTML elements and x,y pins on images/GIFs, saved next to the pass.
 - F2 Point `dfs-design` and the owner's HTML-output rule at `dfd show` instead of `Start-Process`. → done outside the repo 2026-12-09: DFDesign branch `std/dfdesigner-viewer` (34669de, merged) and the owner's CLAUDE.md
 - F3 Cosmetics from P1-R1-D: uneven spacing in the mono path line; "Missing" badge wraps in Recent. → P2 (fonts fixed by system install 2026-12-09)
+- F4 Show the branch as a muted tag on worktree pass rows (P10-R1-A).
+- F5 Cache inferred grouping per registry read if the registry grows large (P10-R1-B).

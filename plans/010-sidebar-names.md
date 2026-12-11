@@ -87,3 +87,17 @@ Blocked: None.
 Summary: The sidebar, breadcrumbs and lightbox share read-time grouping and project casing. Legacy passes are re-inferred on read and their stale grouping fields are removed on the next registry write. The nested worktree regression test covers the narrower serving root.
 
 ## Review
+
+### R1 — 2026-12-11
+Verdict: pass
+Reviewed: 16c7d93..12226e2
+Checks run:
+- `node --test tests/infer.test.mjs tests/registry.test.mjs tests/pass.test.mjs` → 17 pass, 0 fail (run by the reviewer at 12226e2; tests changed, so re-run)
+- `git ls-files .scratch` → empty, no scratch committed (run by the reviewer)
+- Read the diff of `src/infer.mjs`, `src/registry.mjs`, `src/server.mjs` against Q2–Q7: `.scratch` is dropped only as the first segment under a project or worktree root; the date regex matches Q3 and keeps bare dates; the `-wt` branch runs only after the scratchpad, Orca, projects, GP and art branches; legacy fields are dropped on read and stripped from every entry on the next write; overrides are stored only as given (run by the reviewer)
+- Serving root: worktree passes use the shorter-path ancestor of the branch folder and the baseline grandparent. Both are ancestors of the pass, so the result is never wider than baseline. This is the coordinator-approved deviation, covered by the nested worktree test (run by the reviewer)
+- Sidebar screenshot `.scratch/2026-12-11-010/sidebar.png`, dark, 1250×1330: Within 24 hours shows `dflow` (`013`, `012-settings`), `dfdesigner` once (`007` › `grid-fixture`, `QA` › `Lightbox fixture`), `DFDesign` once (two `dfdesigner-icon`), `DFDesign art` unchanged. There is no `.scratch`, no `std-…` and no date prefix. The breadcrumb reads `DFDesign` and the worktree board renders (inspected by the reviewer)
+- Row metrics unchanged vs P9 and `src/ui` untouched → accepted from Execution notes at 527a2f1; `git diff 16c7d93..12226e2 -- src/ui` is empty (run by the reviewer)
+Findings:
+- **R1-A** [note] Under `DFDesign`, the main-repo and worktree `dfdesigner-icon` rows are indistinguishable except by the path in the header. If this proves confusing, a later plan could show the branch as a muted tag on worktree rows. Idea F4.
+- **R1-B** [note] `registry.get()` now re-infers every pass on each `/p/<id>/…` file request. This is negligible at the current size (~20 passes), but worth caching per registry read if the registry grows to hundreds of passes. Idea F5.
