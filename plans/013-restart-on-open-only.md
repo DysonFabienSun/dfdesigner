@@ -1,0 +1,42 @@
+# P13 — Only `dfd open` restarts an out-of-date server
+<!-- File plans/013-restart-on-open-only.md; ID P13 (P7 = plans/007). IDs: DFDesign standards/ids.md. -->
+
+Status: ready
+Base: 1542627
+Created: 2026-12-12 · Approved: 2026-12-12
+
+> **Executor:** read this whole file and `AGENTS.md` first. The Decisions are settled; don't relitigate them. Work the Steps in order, one commit per step where practical, and tick each box as it lands. Record baseline, results, deviations and follow-ups under Execution notes only. Stop and ask if a step conflicts with the code. Set Status to `review` when every step is done.
+
+## Goal
+Agents showing passes never restart the owner's viewer. Only the owner, through `dfd open` (the Start menu shortcut runs it), moves the viewer onto changed code. Follows P12-R1-B.
+
+## Context
+- P12 made `startServer()` in `bin/dfd.mjs` (line ~100) restart a same-checkout server whose health `version` differs from `sourceVersion(root)`; both `show()` (line ~138) and `openViewer()` (line ~163) call it.
+- The owner's viewer runs from this development checkout. During P12, two `dfd show` calls from other sessions restarted it, the second onto the executor's uncommitted edits (P12 Execution notes, R1-B). Owner decision 2026-12-12: option b, restart only on `dfd open`.
+- Since P12, UI `.js`/`.css` files are served by name from disk (Q4), so a stale server can no longer 404 a new module; the open window reloads itself on a version change (`hello`, `src/ui/app.js`).
+
+## Decisions
+- Q1 `dfd show` with an out-of-date same-checkout server: uses it as it is and prints one line to stderr, `DFDesigner is running older code; dfd open restarts it.` (owner: Q1a, via `go`)
+- Q2 `dfd open` keeps P12's behavior: restart, then one line `Restarted DFDesigner: code changed.` The line moves to stderr, so `dfd show`'s stdout stays the pass ID alone (P12-R1-C).
+- Q3 Unchanged: an absent server is started with the current code by either command; foreign-root handling (warn, use) stays for both.
+- Q4 Implementation: `startServer({ restart })` takes an option; `openViewer()` passes `restart: true`, `show()` passes `false`. No other callers.
+
+## Constraints
+- No changes to the server, events, UI or version hashing. Ports, commands and flags unchanged.
+- QA follows AGENTS.md: fixture copy on isolated ports and data; record the owner server's PID before and after.
+
+## Steps
+- [ ] S1 `bin/dfd.mjs`: `startServer({ restart })` (Q4); stale + `restart: false` prints the Q1 line to stderr and continues; restart line to stderr (Q2) — check: fixture copy, change a byte in its `src/ui/app.css`, run its `dfd show <pass>` → stdout is the pass ID only, stderr has the Q1 line, server PID unchanged; run its `dfd open` → stderr has the restart line, PID changes; `dfd open` again → silent.
+- [ ] S2 Docs: `SPEC.md` → Showing sentence from P12 becomes "After code changes, `dfd open` restarts an out-of-date server from the same checkout, and the open viewer reloads itself at its current route; `dfd show` uses the running server and says so." `AGENTS.md` Environment note stays accurate ("`dfd open` restarts the server after code changes") — check: diff reads as that one SPEC edit.
+
+## Acceptance checks
+- [ ] `node --test tests/index.js` → all pass.
+- [ ] Fixture: stale server + `dfd show` → no restart (PID unchanged), pass ID alone on stdout, one stderr line; the connected headless window shows the pass. Stale server + `dfd open` → restart, window reloads at its route. Logs under `.scratch/2026-12-12-013-restart-on-open/`.
+- [ ] Owner server PID unchanged before and after QA.
+
+## Out of scope
+- A separate live install (P12-R1-B option a); auto-restart without a CLI call.
+
+## Execution notes
+
+## Review
