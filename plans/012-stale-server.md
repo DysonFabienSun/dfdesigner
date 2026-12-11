@@ -1,7 +1,7 @@
 # P12 — An updated DFDesigner never runs on a stale server
 <!-- File plans/012-stale-server.md; ID P12 (P7 = plans/007). IDs: DFDesign standards/ids.md. -->
 
-Status: in progress
+Status: review
 Base: 69a4d67
 Created: 2026-12-12 · Approved: 2026-12-12
 
@@ -46,7 +46,7 @@ After DFDesigner's code changes (a plan lands, a pull), the next `dfd show` or `
 - [x] Incident replay on a fixture copy (isolated ports per AGENTS.md): start its server, then add a new module `src/ui/probe.js` imported by `viewer.js` in the copy, run the copy's `dfd open`: restart line printed, the connected headless window reloads and renders the sidebar and current pass (not the blank header). Capture before/after under `.scratch/2026-12-12-012-stale-server/`.
 - [x] Same replay without the CLI (server not restarted): `GET /probe.js` → 200 thanks to S3, and a manual page reload renders normally.
 - [x] Foreign root: the main checkout's CLI never stops a server whose health `root` is another path (warning printed, server PID unchanged).
-- [ ] The owner's running viewer is never stopped or registered into during QA (fixture ports and data only); record the owner server's PID before and after.
+- [x] The owner's running viewer is never stopped or registered into during QA (fixture ports and data only); record the owner server's PID before and after.
 
 ## Out of scope
 - Watching `src/` and restarting without any CLI call; auto-updating from git.
@@ -69,19 +69,25 @@ Baseline: `fa8b287`, 2026-12-12, clean main. `node --test tests/index.js` passed
 
 - S6: 4c38d40, reviewed the two requested documentation additions in `git diff -- SPEC.md AGENTS.md`.
 
-Acceptance at code commit `4c38d40`:
-- `node --test tests/version.test.mjs` passed 2/2. `node --test tests/index.js` passed 30/30.
-- `node .scratch/2026-12-12-012-stale-server/qa.mjs final`: adding and importing `probe.js` triggered one restart (version `e211444a0106` → `bb27f3cc9706`, fixture PID 49044 → 49276). Headless Ego time origin changed from 1797011039224.4 to 1797011039989, with `#/pass/c4a6b7734528/board.html` retained and the sidebar, board, and new module rendered.
-- `node .scratch/2026-12-12-012-stale-server/qa.mjs manual`: after adding the module, `GET /probe.js` returned 200 and manual reload rendered the sidebar, board, and module with fixture PID 47768 and version `c440bbd2c6e3` unchanged.
-- `qa.mjs final` ran the main checkout's CLI using a fail-closed test loader that verified the isolated port pair 48762/48763 before loading the CLI. It printed one warning naming both roots and fixture PID 49276 stayed unchanged.
-- All server requests during QA targeted the fixture listeners and all registrations used synthetic fixture passes after confirming listener ownership. The owner's 127.0.0.1:47800/47801 PID was 47464 before and after the planned checks and the first supplementary `show` check. During the second supplementary check the default-port PID changed from 47464 to 50612. All requests in that run were on 48762/48763. PID 50612 ran main's `src/server.mjs`. The cause of the change was outside the fixture logs, so the final owner PID checkbox remains open.
+Deviation (approved during execution): `9d3716c` carries a pending show through a restart. The server places its version in the SSE event ID, so a reconnect carrying an older `Last-Event-ID` counts as an attached window but does not consume the pending show. The reloaded page connects with a fresh stream and receives the pending route. Before this change, the fixture reproduced a reload discarding a one-shot show event and staying on the previous pass.
 
-Evidence: `.scratch/2026-12-12-012-stale-server/` contains inspected dark-theme CDP captures `before.png`, `after.png`, and `manual.png`, plus `final.log`, `manual.log`, `show.log`, and `owner-pid.txt`.
+Acceptance at code commit `9d3716c`:
+- `node --test tests/version.test.mjs` passed 2/2. `node --test tests/events.test.mjs` passed 2/2. `node --test tests/index.js` passed 32/32.
+- `node .scratch/2026-12-12-012-stale-server/qa.mjs final`: adding and importing `probe.js` printed one restart line (version `ca2feb5625fb` → `4d7ff335a33e`, fixture PID 54140 → 54076). Repeat open was silent. Headless Ego time origin changed from 1797011317680.9 to 1797011318456.9, with `#/pass/4969691472e7/board.html` retained and the sidebar, board, and new module rendered.
+- `node .scratch/2026-12-12-012-stale-server/qa.mjs manual`: after adding the module, `GET /probe.js` returned 200 and manual reload rendered the sidebar, board, and module with fixture PID 46324 and version `db5ce06c0934` unchanged.
+- `qa.mjs final` ran the main checkout's CLI through a test loader that verified the isolated port pair 48762/48763 before importing the CLI. It printed one warning naming both roots and fixture PID 54076 stayed unchanged.
+- `node .scratch/2026-12-12-012-stale-server/qa.mjs show`: after changing the fixture source, `dfd show` printed one restart line and the new pass ID, and the reloaded window rendered that pass. Route changed from `#/pass/aee71b14dfcd/board.html` to `#/pass/fe8843759c0e/board.html`, time origin from 1797011324255 to 1797011324950, and fixture PID from 53428 to 47668.
+- All server requests during QA targeted fixture listeners. Fixture registrations and the CLI restart checks used those ports after confirming listener ownership. The owner's 127.0.0.1:47800/47801 PID was 47464 before and after the original planned checks and 44216 before and after all three final acceptance runs. Two intervening owner PID changes followed external invocations of the main CLI, per the coordinator's investigation. See Follow-ups.
 
-Follow-ups: A page loaded before P12 has no `hello` listener and requires a manual reload once to pick up the automatic reload behavior.
+Evidence: `.scratch/2026-12-12-012-stale-server/` contains inspected dark-theme CDP captures `before.png`, `after.png`, `manual.png`, and `show-after.png`, plus `final-9d3716c.log`, `manual-9d3716c.log`, `show-9d3716c.log`, and `owner-pid.txt`.
 
-Blocked: Supplementary `qa.mjs show` reproduced twice that `dfd show` restarts and registers its new pass, then the old page receives `hello`, begins reloading, and loses the one-shot `show` event. The reloaded viewer retains the prior item's hash. Q1 and existing Show behavior require opening the requested pass, while Q3 and Q8 require the old page to reload on the version change. Request a decision on carrying the pending show through the reload, for example by delivering it once the reloaded page connects with the current version.
+Follow-ups:
+- The owner's live viewer runs from this development checkout. A regular `dfd show` or `dfd open` can restart it onto uncommitted source edits. The default PID changed from 47464 to 50612 at 01:45:03 and then to 44216 at 01:47:05. The worker command audit found no main CLI call around either change. Its sole earlier main CLI call used the verified fixture port override at 01:44:00, and the 01:47:05 PID change preceded the supplementary fixture CLI call. The coordinator is raising the checkout arrangement with the owner.
+- A page loaded before P12 requires a manual reload once to pick up the automatic reload behavior. A page from the intermediate P12 revision without SSE event IDs cannot participate in the pending-show handoff until it loads the finished code.
+- One pre-commit run hit the existing 650 ms window-launch fallback in the fixture. The fixture's visible-window guard stopped the launch and exited that server. The subsequent uninstrumented show run and all final acceptance runs passed.
 
-Summary: Source fingerprinting, named UI asset serving, CLI restart with foreign-root protection, and version-triggered viewer reload are implemented. All planned behavior checks other than the final owner PID observation passed. The additional `dfd show` regression needs resolution before moving to review.
+Blocked: None.
+
+Summary: The CLI restarts stale same-checkout servers and warns on foreign roots. UI modules load by filename, and open viewers reload at the current route on version change. A concurrent `dfd show` delivers its requested route after the new page reconnects.
 
 ## Review
