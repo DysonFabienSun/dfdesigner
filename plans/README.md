@@ -13,6 +13,7 @@ Status board for this repository. One plan is `in progress` at a time. Statuses:
 | P7 | [Hide empty passes, item first-generated times](007-empty-passes-and-item-times.md) | done | 2026-12-09 | Accepted |
 | P8 | [Sidebar time sections](008-sidebar-time-sections.md) | done | 2026-12-09 | Accepted |
 | P9 | [Image lightbox](009-image-lightbox.md) | review | 2026-12-11 | Planner-implemented |
+| P10 | [Consistent sidebar names](010-sidebar-names.md) | ready | 2026-12-11 | |
 
 ## Ideas
 <!-- One line each, numbered F1, F2, … and never renumbered. When promoted, mark it "→ P<N>". -->
