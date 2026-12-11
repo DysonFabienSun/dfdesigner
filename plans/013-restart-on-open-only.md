@@ -27,7 +27,7 @@ Agents showing passes never restart the owner's viewer. Only the owner, through 
 
 ## Steps
 - [x] S1 `bin/dfd.mjs`: `startServer({ restart })` (Q4); stale + `restart: false` prints the Q1 line to stderr and continues; restart line to stderr (Q2) — check: fixture copy, change a byte in its `src/ui/app.css`, run its `dfd show <pass>` → stdout is the pass ID only, stderr has the Q1 line, server PID unchanged; run its `dfd open` → stderr has the restart line, PID changes; `dfd open` again → silent.
-- [ ] S2 Docs: `SPEC.md` → Showing sentence from P12 becomes "After code changes, `dfd open` restarts an out-of-date server from the same checkout, and the open viewer reloads itself at its current route; `dfd show` uses the running server and says so." `AGENTS.md` Environment note stays accurate ("`dfd open` restarts the server after code changes") — check: diff reads as that one SPEC edit.
+- [x] S2 Docs: `SPEC.md` → Showing sentence from P12 becomes "After code changes, `dfd open` restarts an out-of-date server from the same checkout, and the open viewer reloads itself at its current route; `dfd show` uses the running server and says so." `AGENTS.md` Environment note stays accurate ("`dfd open` restarts the server after code changes") — check: diff reads as that one SPEC edit.
 
 ## Acceptance checks
 - [ ] `node --test tests/index.js` → all pass.
@@ -41,6 +41,7 @@ Agents showing passes never restart the owner's viewer. Only the owner, through 
 
 Baseline: `55db9bc`, 2026-12-12. The worktree was clean and the CLI and server matched the plan's base. `node --test tests/index.js` passed 32 of 32 tests. `node .scratch/2026-12-12-013-restart-on-open/qa.mjs baseline` reproduced the stale `show` restart on fixture ports 48772/48773. The fixture PID changed from 55408 to 50612, and stdout had the restart message followed by the pass ID. Owner ports 47800/47801 both reported PID 44216 before and after.
 
-- S1: `node --test tests/version.test.mjs tests/events.test.mjs` passed 4 of 4 tests. The isolated fixture check (`qa.mjs step`) showed `db0a0da115b9` alone on stdout, the approved warning alone on stderr, and unchanged PID 48480. The first `open` emitted the restart line on stderr and changed the PID to 40096. The second `open` was silent.
+- S1 (`5b61c15`): `node --test tests/version.test.mjs tests/events.test.mjs` passed 4 of 4 tests. The isolated fixture check (`qa.mjs step`) showed `db0a0da115b9` alone on stdout, the approved warning alone on stderr, and unchanged PID 48480. The first `open` emitted the restart line on stderr and changed the PID to 40096. The second `open` was silent.
+- S2: `git diff -- SPEC.md AGENTS.md` showed the single approved edit to Showing in `SPEC.md`. The existing Environment wording in `AGENTS.md` still applies.
 
 ## Review
