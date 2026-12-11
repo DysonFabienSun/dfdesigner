@@ -7,23 +7,29 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { BOARD_PORT, DATA_DIR, ensureDataDir, HOST, PORT, URL_BASE } from '../src/config.mjs';
+import { serverAction, sourceVersion } from '../src/version.mjs';
 
 const usage = 'Usage: dfd show <folder or file> [--project NAME] [--subject NAME] [--title NAME] [--no-window] | dfd open | dfd stop';
 const portError = port => new Error(`Port ${port} is in use by a service other than DFDesigner.`);
+const timeoutError = () => new Error(`DFDesigner did not start within 5 seconds. See ${path.join(DATA_DIR, 'server.log')}.`);
+const root = fileURLToPath(new URL('../src/', import.meta.url));
 
 async function checkHealth() {
   try {
-    const response = await fetch(`${URL_BASE}/api/health`, { signal: AbortSignal.timeout(400) });
+    // Probe the listener instead of reusing a connection to a stopped server.
+    const response = await fetch(`${URL_BASE}/api/health`, {
+      headers: { Connection: 'close' },
+      signal: AbortSignal.timeout(400),
+    });
     if (!(response.headers.get('content-type') ?? '').includes('application/json')) {
-      return 'occupied';
+      return { status: 'occupied' };
     }
     const health = await response.json();
-    if (health.app !== 'dfdesigner') return 'occupied';
-    if (response.ok && health.ok === true) return 'ready';
-    return response.status === 503 && health.ok === false ? 'starting' : 'occupied';
+    if (health.app !== 'dfdesigner') return { status: 'occupied' };
+    if (response.ok && health.ok === true) return { status: 'ready', health };
+    return { status: response.status === 503 && health.ok === false ? 'starting' : 'occupied' };
   } catch (error) {
-    if (error.cause?.code === 'ECONNREFUSED') return 'absent';
-    return 'occupied';
+    return { status: error.cause?.code === 'ECONNREFUSED' ? 'absent' : 'occupied' };
   }
 }
 
@@ -62,28 +68,55 @@ async function launchServer() {
 
 async function waitForServer() {
   const deadline = Date.now() + 5000;
-  let health;
+  let status;
   do {
-    health = await checkHealth();
-    if (health === 'ready') return;
-    if (health === 'occupied') throw portError(PORT);
+    const result = await checkHealth();
+    status = result.status;
+    if (status === 'ready') return result.health;
+    if (status === 'occupied') throw portError(PORT);
     await delay(100);
   } while (Date.now() < deadline);
-  if (health === 'absent' && await boardPortOccupied()) throw portError(BOARD_PORT);
-  throw new Error(`DFDesigner did not start within 5 seconds. See ${path.join(DATA_DIR, 'server.log')}.`);
+  if (status === 'absent' && await boardPortOccupied()) throw portError(BOARD_PORT);
+  throw timeoutError();
+}
+
+async function requestStop() {
+  const response = await fetch(`${URL_BASE}/api/stop`, {
+    method: 'POST',
+    headers: { Connection: 'close' },
+  });
+  if (!response.ok) throw new Error('Could not stop DFDesigner.');
+}
+
+async function waitForStop() {
+  const deadline = Date.now() + 5000;
+  do {
+    if ((await checkHealth()).status === 'absent') return;
+    await delay(100);
+  } while (Date.now() < deadline);
+  throw timeoutError();
 }
 
 async function startServer() {
-  let health = await checkHealth();
-  if (health === 'absent' && await boardPortOccupied()) {
+  let result = await checkHealth();
+  if (result.status === 'absent' && await boardPortOccupied()) {
     // Another invocation may have started both listeners after our first check.
-    health = await checkHealth();
-    if (health === 'absent') throw portError(BOARD_PORT);
+    result = await checkHealth();
+    if (result.status === 'absent') throw portError(BOARD_PORT);
   }
-  if (health === 'ready') return;
-  if (health === 'occupied') throw portError(PORT);
-  if (health === 'absent') await launchServer();
-  await waitForServer();
+  if (result.status === 'occupied') throw portError(PORT);
+  if (result.status === 'absent') await launchServer();
+  const health = result.health ?? await waitForServer();
+  const action = serverAction(health, { root, version: sourceVersion(root) });
+  if (action === 'foreign') {
+    console.warn(`Warning: DFDesigner is running from "${health.root}". Using it from "${root}".`);
+  } else if (action === 'restart') {
+    await requestStop();
+    await waitForStop();
+    await launchServer();
+    await waitForServer();
+    console.log('Restarted DFDesigner: code changed.');
+  }
 }
 
 async function show(args) {
@@ -119,12 +152,11 @@ async function show(args) {
 }
 
 async function stop() {
-  const health = await checkHealth();
-  if (health === 'absent') return;
-  if (health === 'occupied') throw portError(PORT);
-  if (health === 'starting') await waitForServer();
-  const response = await fetch(`${URL_BASE}/api/stop`, { method: 'POST' });
-  if (!response.ok) throw new Error('Could not stop DFDesigner.');
+  const { status } = await checkHealth();
+  if (status === 'absent') return;
+  if (status === 'occupied') throw portError(PORT);
+  if (status === 'starting') await waitForServer();
+  await requestStop();
 }
 
 async function openViewer() {
