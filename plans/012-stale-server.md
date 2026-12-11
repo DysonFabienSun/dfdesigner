@@ -1,7 +1,7 @@
 # P12 — An updated DFDesigner never runs on a stale server
 <!-- File plans/012-stale-server.md; ID P12 (P7 = plans/007). IDs: DFDesign standards/ids.md. -->
 
-Status: review
+Status: done
 Base: 69a4d67
 Created: 2026-12-12 · Approved: 2026-12-12
 
@@ -102,5 +102,5 @@ Checks run:
 - Owner server: PID 44216 before and after the final acceptance runs (Execution notes, `owner-pid.txt`); health at review time reports the main checkout's root.
 Findings:
 - **R1-A** [note] Deviation accepted: pending `show` survives the reload by tagging the SSE stream with the version as event ID; a reconnect from an older page is "attached" but does not take the show, the reloaded page does. Covered by `tests/events.test.mjs`.
-- **R1-B** [note] The owner's live viewer runs from this development checkout, so with P12 any `dfd show`/`dfd open` from any session restarts it onto uncommitted edits (observed twice during execution: PIDs 50612 at 01:45:03 and 44216 at 01:47:05; the second ran the worker's unfinished S5 handoff, version 89ceca58dccd). Owner decision pending: separate live install with an explicit update (recommended, as P13), restart only on `dfd open`, or accept.
+- **R1-B** [note] The owner's live viewer runs from this development checkout, so with P12 any `dfd show`/`dfd open` from any session restarts it onto uncommitted edits (observed twice during execution: PIDs 50612 at 01:45:03 and 44216 at 01:47:05; the second ran the worker's unfinished S5 handoff, version 89ceca58dccd). Owner decision 2026-12-12: restart only on `dfd open` (option b); follow-up plan P13.
 - **R1-C** [note] The restart line goes to stdout, where `dfd show` also prints the pass ID; anything that parses that output as the ID alone now sees two lines on a restart. Consider stderr in a later change.
