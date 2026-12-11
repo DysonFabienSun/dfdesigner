@@ -1,7 +1,7 @@
 # P11 — Media grid keeps its tiles; small images stay crisp
 <!-- File plans/011-media-grid-fit.md; ID P11 (P7 = plans/007). IDs: DFDesign standards/ids.md. -->
 
-Status: review
+Status: done
 Base: f5f2619
 Created: 2026-12-12 · Approved: 2026-12-12
 

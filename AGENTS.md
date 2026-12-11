@@ -25,6 +25,7 @@ Local viewer for design passes (HTML, PNG, GIF, video) that agents send with `df
 - Run the smallest checks that cover the changed behavior. Do not run the full suite by default; broaden only when a failure or a concrete dependency requires it.
 - Promote a check to `tests/` only when it guards behavior likely to regress. Use synthetic fixtures; keep personal data out of tests and git.
 - For headless QA screenshots, drive Ego over CDP (`Emulation.setDeviceMetricsOverride`, `Page.captureScreenshot`); `--screenshot` alone wraps edges and does not exit on the viewer page, whose event stream stays open.
+- Fixture servers use their own pair of listener ports, never the defaults the owner's viewer runs on; confirm the fixture server owns those ports before registering any pass (P11-R1-B: a port collision registered a test pass in the owner's viewer).
 - UI QA: start the server against a fixture data folder under `.scratch/`, capture screenshots with headless Ego over CDP into `.scratch/YYYY-MM-DD-topic/`, and look at them. Prefer headless checks; a visible window check is the reviewer's, on the window profile above.
 
 ## Scratch
