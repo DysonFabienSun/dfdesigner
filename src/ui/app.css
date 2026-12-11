@@ -254,8 +254,10 @@ button, .pass-link { border-radius: var(--dfs-radius); }
   outline: none;
   cursor: zoom-out;
 }
-.lightbox-stage { display: flex; align-items: center; justify-content: center; min-height: 0; padding: 24px 24px 8px; }
-.lightbox-stage img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.lightbox-stage { position: relative; display: flex; align-items: center; justify-content: center; min-height: 0; overflow: hidden; padding: 24px 24px 8px; }
+.lightbox-stage img { max-width: 100%; max-height: 100%; object-fit: contain; transform-origin: 0 0; user-select: none; }
+.lightbox.zoomed .lightbox-stage { cursor: grab; }
+.lightbox.zoomed .lightbox-stage.dragging { cursor: grabbing; }
 .lightbox-footer {
   display: grid;
   justify-items: center;
@@ -264,7 +266,7 @@ button, .pass-link { border-radius: var(--dfs-radius); }
   text-align: center;
 }
 .lightbox-controls { display: flex; align-items: center; gap: 4px; }
-.lightbox-nav {
+.lightbox-nav, .lightbox-tool {
   width: 36px;
   height: 32px;
   padding: 0 0 3px;
@@ -275,7 +277,12 @@ button, .pass-link { border-radius: var(--dfs-radius); }
   line-height: 1;
   cursor: pointer;
 }
-.lightbox-nav:hover { color: var(--dfs-lead); }
+.lightbox-nav:hover, .lightbox-tool:hover:not(:disabled) { color: var(--dfs-lead); }
+.lightbox-tool { width: 30px; font-size: 22px; }
+.lightbox-tool:disabled { color: var(--dfs-night-line2); cursor: default; }
+.lightbox-size-toggle { width: auto; min-width: 36px; padding: 0 6px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.lightbox-divider { width: 1px; height: 16px; margin: 0 10px; background: var(--dfs-night-line2); }
+.lightbox-level { min-width: 5ch; color: var(--dfs-night-text2); font-size: 12px; font-variant-numeric: tabular-nums; }
 .lightbox-counter { min-width: 6ch; color: var(--dfs-night-text); font-variant-numeric: tabular-nums; }
 .lightbox-details { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; column-gap: 12px; max-width: 100%; }
 .lightbox-name { overflow-wrap: anywhere; color: var(--dfs-night-text); font: 13px var(--dfs-font-mono); }

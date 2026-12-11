@@ -27,11 +27,11 @@ Clicking an image file of a pass opens it in a lightbox: the rest of the window 
 
 ## Steps
 - [x] S1 `src/ui/viewer.js` lightbox (D1–D7), styles in `src/ui/app.css`, SPEC main-pane line. — check: headless CDP screenshots against a synthetic image pass in `.scratch/2026-12-11-009/` show the darkened lightbox with filename, counter and buttons; typing a number, ←/→ and Escape behave as D4–D7; `node --test tests/` passes.
-
 - [x] S2 Owner feedback after S1: frameless ‹ › beside the counter, no counter input, more informative title moved to the footer (no overlap with the pass header), clicking the image closes. — check: `node .scratch/2026-12-11-009/qa.mjs` → ok; screenshots show the footer layout.
+- [x] S3 Zoom (owner, after S2): − / level / + / 1:1-Fit toggle after a divider in the controls row; scroll wheel zooms around the cursor; drag pans when zoomed (a drag never closes); keys + = − 0 1. Zoom is relative to the fit size, never below fit, at most 1600% of natural size, clamped so the image never leaves the stage, and resets for every image. Lightbox moved to `src/ui/lightbox.js` (served by `src/server.mjs`), `itemTime` to `src/ui/dom.js`. — check: `node .scratch/2026-12-11-009/qa.mjs` → ok.
 
 ## Out of scope
-- Zoom/pan, slideshow, video or HTML items in the lightbox, images inside boards.
+- Slideshow, pinch gestures beyond the wheel, video or HTML items in the lightbox, images inside boards.
 
 ## Execution notes
 Baseline: 6d6361c, 2026-12-11. `node --test tests/` → 20/20.
@@ -39,4 +39,5 @@ Baseline: 6d6361c, 2026-12-11. `node --test tests/` → 20/20.
 Evidence: .scratch/2026-12-11-009/2-lightbox.png, 3-icon.png
 Deviations: the first QA pass showed tall images overflowing the controls, fixed by making the stage a flex box.
 - S2: `node .scratch/2026-12-11-009/qa.mjs` (updated: no input checks, image click closes) → ok; `node --test tests/` → 20/20. Screenshots refreshed.
+- S3: `node .scratch/2026-12-11-009/qa.mjs` → ok (wheel 87%→158%, drag moves 80×40 px and stays open, 0/1:1/Fit, + button and key = 136%, − back to fit, next image resets to fit); `node --test tests/` → 20/20. The real server was restarted to serve the new module. Evidence adds 4-zoomed.png.
 Follow-ups: the QA pass "Lightbox fixture" (DFDesigner / QA) now shows in the sidebar; hide it or prune `.scratch/`.

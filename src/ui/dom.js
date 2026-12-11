@@ -19,3 +19,18 @@ export async function api(url, data) {
 export function route(id, item) {
   return '#/pass/' + id + (item === undefined ? '' : '/' + encodeURIComponent(item));
 }
+
+const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+// When the item was first generated, e.g. "9 Dec 13:24" (year added outside the current year).
+export function itemTime(item, className) {
+  if (!item.firstSeenAt) return null;
+  const time = new Date(item.firstSeenAt);
+  const pad = value => String(value).padStart(2, '0');
+  const year = time.getFullYear() === new Date().getFullYear() ? '' : ' ' + time.getFullYear();
+  const label = element('time', className,
+    `${time.getDate()} ${monthNames[time.getMonth()]}${year} ${pad(time.getHours())}:${pad(time.getMinutes())}`);
+  label.dateTime = item.firstSeenAt;
+  label.title = 'First generated ' + time.toLocaleString();
+  return label;
+}

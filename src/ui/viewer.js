@@ -1,4 +1,5 @@
-import { element, route } from './dom.js';
+import { element, itemTime, route } from './dom.js';
+import { closeLightbox, openLightbox } from './lightbox.js';
 
 const pane = document.querySelector('#pass');
 let activeFrame;
@@ -35,21 +36,6 @@ function media(pass, item, miniature = false) {
   image.src = url;
   image.alt = item.title;
   return image;
-}
-
-const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-// When the item was first generated, e.g. "9 Dec 13:24" (year added outside the current year).
-function itemTime(item, className) {
-  if (!item.firstSeenAt) return null;
-  const time = new Date(item.firstSeenAt);
-  const pad = value => String(value).padStart(2, '0');
-  const year = time.getFullYear() === new Date().getFullYear() ? '' : ' ' + time.getFullYear();
-  const label = element('time', className,
-    `${time.getDate()} ${monthNames[time.getMonth()]}${year} ${pad(time.getHours())}:${pad(time.getMinutes())}`);
-  label.dateTime = item.firstSeenAt;
-  label.title = 'First generated ' + time.toLocaleString();
-  return label;
 }
 
 function header(pass, backLabel, shown) {
@@ -101,83 +87,6 @@ function tile(pass, item, compact = false) {
   card.append(preview, caption);
   return card;
 }
-
-let lightbox;
-
-function closeLightbox() {
-  if (!lightbox) return;
-  lightbox.root.remove();
-  lightbox = undefined;
-  for (const node of document.body.children) node.inert = false;
-}
-
-// Full-window viewer for the pass's image items; the route keeps pointing at the image shown.
-function openLightbox(pass, item) {
-  const images = pass.items.filter(entry => entry.kind === 'image');
-  const root = element('div', 'lightbox');
-  root.setAttribute('role', 'dialog');
-  root.setAttribute('aria-modal', 'true');
-  root.setAttribute('aria-label', 'Image viewer');
-  root.tabIndex = -1;
-
-  const stage = element('div', 'lightbox-stage');
-  const image = element('img');
-  stage.append(image);
-
-  const footer = element('div', 'lightbox-footer');
-  const controls = element('div', 'lightbox-controls');
-  const previous = element('button', 'lightbox-nav', '‹');
-  const next = element('button', 'lightbox-nav', '›');
-  previous.title = 'Previous image (←)';
-  next.title = 'Next image (→)';
-  previous.hidden = next.hidden = images.length < 2;
-  const counter = element('span', 'lightbox-counter');
-  controls.append(previous, counter, next);
-  const details = element('div', 'lightbox-details');
-  const name = element('span', 'lightbox-name');
-  const size = element('span', 'lightbox-size');
-  let time = element('span');
-  details.append(name, size, time);
-  const source = element('div', 'lightbox-source', [pass.project, pass.subject, pass.title].filter(Boolean).join(' / '));
-  footer.append(controls, details, source);
-  root.append(stage, footer);
-
-  let index = images.indexOf(item);
-  function show(position) {
-    index = (position + images.length) % images.length;
-    const current = images[index];
-    size.textContent = '';
-    image.src = current.url;
-    image.alt = current.title;
-    name.textContent = current.file;
-    const label = itemTime(current, 'lightbox-time') ?? element('span');
-    time.replaceWith(label);
-    time = label;
-    counter.textContent = `${index + 1} / ${images.length}`;
-    const target = route(pass.id, current.file);
-    if (location.hash !== target) history.replaceState(null, '', target);
-  }
-  image.onload = () => { size.textContent = `${image.naturalWidth} × ${image.naturalHeight}`; };
-
-  // Any click closes, except on the previous/next buttons.
-  root.onclick = event => { if (!event.target.closest('button')) location.hash = route(pass.id); };
-  previous.onclick = () => show(index - 1);
-  next.onclick = () => show(index + 1);
-
-  for (const node of document.body.children) node.inert = true;
-  document.body.append(root);
-  lightbox = { root, step: offset => show(index + offset) };
-  show(index);
-  root.focus();
-}
-
-window.addEventListener('keydown', event => {
-  if (!lightbox || event.defaultPrevented) return;
-  if (event.key === 'ArrowLeft') lightbox.step(-1);
-  else if (event.key === 'ArrowRight') lightbox.step(1);
-  else return;
-  event.preventDefault();
-});
 
 export function displayMessage(message) {
   closeLightbox();

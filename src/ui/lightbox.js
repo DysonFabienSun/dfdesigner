@@ -1,0 +1,210 @@
+import { element, itemTime, route } from './dom.js';
+
+const maxZoom = 16; // Largest zoom, relative to the image's natural size.
+const zoomStep = 1.25;
+let lightbox;
+
+export function closeLightbox() {
+  if (!lightbox) return;
+  lightbox.root.remove();
+  lightbox = undefined;
+  for (const node of document.body.children) node.inert = false;
+}
+
+function button(className, text, title) {
+  const node = element('button', className, text);
+  node.title = title;
+  return node;
+}
+
+// Full-window viewer for the pass's image items; the route keeps pointing at the image shown.
+// Zoom is relative to the fitted size (1 = fit) and resets for every image.
+export function openLightbox(pass, item) {
+  const images = pass.items.filter(entry => entry.kind === 'image');
+  const root = element('div', 'lightbox');
+  root.setAttribute('role', 'dialog');
+  root.setAttribute('aria-modal', 'true');
+  root.setAttribute('aria-label', 'Image viewer');
+  root.tabIndex = -1;
+
+  const stage = element('div', 'lightbox-stage');
+  const image = element('img');
+  image.draggable = false;
+  stage.append(image);
+
+  const footer = element('div', 'lightbox-footer');
+  const controls = element('div', 'lightbox-controls');
+  const previous = button('lightbox-nav', '‹', 'Previous image (←)');
+  const next = button('lightbox-nav', '›', 'Next image (→)');
+  previous.hidden = next.hidden = images.length < 2;
+  const counter = element('span', 'lightbox-counter');
+  const zoomOut = button('lightbox-tool', '−', 'Zoom out (−)');
+  const level = element('span', 'lightbox-level');
+  const zoomIn = button('lightbox-tool', '+', 'Zoom in (+)');
+  const sizeToggle = button('lightbox-tool lightbox-size-toggle', '1:1', '');
+  controls.append(previous, counter, next, element('span', 'lightbox-divider'), zoomOut, level, zoomIn, sizeToggle);
+  const details = element('div', 'lightbox-details');
+  const name = element('span', 'lightbox-name');
+  const size = element('span', 'lightbox-size');
+  let time = element('span');
+  details.append(name, size, time);
+  const source = element('div', 'lightbox-source', [pass.project, pass.subject, pass.title].filter(Boolean).join(' / '));
+  footer.append(controls, details, source);
+  root.append(stage, footer);
+
+  let index = images.indexOf(item);
+  let scale = 1;
+  let x = 0;
+  let y = 0;
+  let drag;
+  let dragged = false;
+
+  // Rendered size of the fitted image over its natural size.
+  const fitRatio = () => image.naturalWidth && image.offsetWidth ? image.offsetWidth / image.naturalWidth : 1;
+  const actualSize = () => 1 / fitRatio();
+  const nearActual = () => scale !== 1 && Math.abs(scale - actualSize()) < 1e-3;
+
+  // Stage-local content box the image is fitted into.
+  function area() {
+    const style = getComputedStyle(stage);
+    const left = parseFloat(style.paddingLeft);
+    const top = parseFloat(style.paddingTop);
+    return {
+      left, top,
+      width: stage.clientWidth - left - parseFloat(style.paddingRight),
+      height: stage.clientHeight - top - parseFloat(style.paddingBottom),
+    };
+  }
+
+  // Centre an image smaller than the area; otherwise keep its edges from moving inside it.
+  function clampAxis(offset, start, scaled, areaStart, areaSize) {
+    if (scaled <= areaSize) return areaStart + (areaSize - scaled) / 2 - start;
+    return Math.min(areaStart - start, Math.max(areaStart + areaSize - scaled - start, offset));
+  }
+
+  function apply() {
+    const box = area();
+    if (scale === 1) x = y = 0;
+    x = clampAxis(x, image.offsetLeft, image.offsetWidth * scale, box.left, box.width);
+    y = clampAxis(y, image.offsetTop, image.offsetHeight * scale, box.top, box.height);
+    image.style.transform = scale === 1 ? '' : `translate(${x}px, ${y}px) scale(${scale})`;
+    level.textContent = Math.round(fitRatio() * scale * 100) + '%';
+    const toFit = nearActual();
+    sizeToggle.textContent = toFit ? 'Fit' : '1:1';
+    sizeToggle.title = toFit ? 'Fit to window (0)' : 'Actual size (1)';
+    sizeToggle.disabled = scale === 1 && fitRatio() >= 1;
+    zoomOut.disabled = scale <= 1;
+    zoomIn.disabled = scale >= maxScale();
+    root.classList.toggle('zoomed', scale > 1);
+  }
+
+  const maxScale = () => Math.max(1, maxZoom * actualSize());
+
+  // Zoom keeping the stage-local point (px, py) still; defaults to the area's centre.
+  function zoomTo(target, px, py) {
+    if (px === undefined) {
+      const box = area();
+      px = box.left + box.width / 2;
+      py = box.top + box.height / 2;
+    }
+    const clamped = Math.min(Math.max(target, 1), maxScale());
+    x = px - image.offsetLeft - clamped * (px - image.offsetLeft - x) / scale;
+    y = py - image.offsetTop - clamped * (py - image.offsetTop - y) / scale;
+    scale = clamped;
+    apply();
+  }
+
+  function show(position) {
+    index = (position + images.length) % images.length;
+    const current = images[index];
+    scale = 1;
+    x = y = 0;
+    size.textContent = '';
+    image.src = current.url;
+    image.alt = current.title;
+    name.textContent = current.file;
+    const label = itemTime(current, 'lightbox-time') ?? element('span');
+    time.replaceWith(label);
+    time = label;
+    counter.textContent = `${index + 1} / ${images.length}`;
+    apply();
+    const target = route(pass.id, current.file);
+    if (location.hash !== target) history.replaceState(null, '', target);
+  }
+  image.onload = () => {
+    size.textContent = `${image.naturalWidth} × ${image.naturalHeight}`;
+    apply();
+  };
+
+  // Any click closes, except on the buttons or at the end of a drag.
+  root.onclick = event => {
+    if (dragged) dragged = false;
+    else if (!event.target.closest('button')) location.hash = route(pass.id);
+  };
+  previous.onclick = () => show(index - 1);
+  next.onclick = () => show(index + 1);
+  zoomIn.onclick = () => zoomTo(scale * zoomStep);
+  zoomOut.onclick = () => zoomTo(scale / zoomStep);
+  sizeToggle.onclick = () => zoomTo(nearActual() ? 1 : actualSize());
+
+  root.addEventListener('wheel', event => {
+    event.preventDefault();
+    const rect = stage.getBoundingClientRect();
+    zoomTo(scale * Math.exp(-event.deltaY * 0.002), event.clientX - rect.left, event.clientY - rect.top);
+  }, { passive: false });
+
+  stage.addEventListener('pointerdown', event => {
+    dragged = false;
+    if (scale <= 1 || event.button !== 0) return;
+    drag = { pointer: event.pointerId, startX: event.clientX, startY: event.clientY, x, y };
+    stage.setPointerCapture(event.pointerId);
+  });
+  stage.addEventListener('pointermove', event => {
+    if (drag?.pointer !== event.pointerId) return;
+    const dx = event.clientX - drag.startX;
+    const dy = event.clientY - drag.startY;
+    if (Math.hypot(dx, dy) > 3) dragged = true;
+    if (!dragged) return;
+    stage.classList.add('dragging');
+    x = drag.x + dx;
+    y = drag.y + dy;
+    apply();
+  });
+  const endDrag = () => {
+    drag = undefined;
+    stage.classList.remove('dragging');
+  };
+  stage.addEventListener('pointerup', endDrag);
+  stage.addEventListener('pointercancel', endDrag);
+
+  for (const node of document.body.children) node.inert = true;
+  document.body.append(root);
+  lightbox = {
+    root, apply,
+    step: offset => show(index + offset),
+    zoomIn: () => zoomTo(scale * zoomStep),
+    zoomOut: () => zoomTo(scale / zoomStep),
+    fit: () => zoomTo(1),
+    actual: () => zoomTo(actualSize()),
+  };
+  show(index);
+  root.focus();
+}
+
+const keys = {
+  ArrowLeft: box => box.step(-1),
+  ArrowRight: box => box.step(1),
+  '+': box => box.zoomIn(),
+  '=': box => box.zoomIn(),
+  '-': box => box.zoomOut(),
+  '0': box => box.fit(),
+  '1': box => box.actual(),
+};
+
+window.addEventListener('keydown', event => {
+  const action = keys[event.key];
+  if (!lightbox || !action || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+  action(lightbox);
+  event.preventDefault();
+});
+window.addEventListener('resize', () => lightbox?.apply());
