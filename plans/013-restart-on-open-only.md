@@ -54,3 +54,13 @@ Blocked: None.
 Summary: `dfd show` uses a stale same-checkout server and prints the approved warning to stderr. `dfd open` restarts that server, prints the restart line to stderr, and the connected viewer reloads at its current route. The CLI and SPEC changes follow the approved plan. The isolated fixture disables visible Ego launch, activation and the icon keeper for headless QA.
 
 ## Review
+
+### R1 — 2026-12-12
+Verdict: pass
+Reviewed: 55db9bc..5c4433b
+Checks run:
+- `git diff 55db9bc..HEAD -- bin src tests SPEC.md AGENTS.md` read in full (run by the reviewer): Q4 `startServer({ restart })`, `show()` passes false, `openViewer()` true, no other callers; Q1 stale + no restart prints the approved line on stderr and returns without stopping anything; Q2 restart line moved to `console.warn`; Q3 absent and foreign paths unchanged; no changes under `src/` or `tests/`; SPEC Showing sentence as planned.
+- `node --test tests/index.js` → 32 passed, accepted from Execution notes at bdf0232 (the diff touches no tests; 5c4433b is plan-only).
+- Fixture QA (stale `show`: ID alone on stdout, warning on stderr, PID and page unchanged; `open`: restart line on stderr, PID changes, page reloads at its route; repeat `open` silent), accepted from Execution notes at bdf0232 with logs and screenshots in `.scratch/2026-12-12-013-restart-on-open/`.
+- Owner viewer (run by the reviewer): `/api/health` version `89ceca58dccd` equals `sourceVersion()` of the checkout's `src/`, so the running viewer is already on the accepted code; PID 44216 unchanged through QA per `owner-pids.log`.
+Findings: none.
