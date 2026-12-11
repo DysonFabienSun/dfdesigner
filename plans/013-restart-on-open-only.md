@@ -1,7 +1,7 @@
 # P13 — Only `dfd open` restarts an out-of-date server
 <!-- File plans/013-restart-on-open-only.md; ID P13 (P7 = plans/007). IDs: DFDesign standards/ids.md. -->
 
-Status: in progress
+Status: review
 Base: 1542627
 Created: 2026-12-12 · Approved: 2026-12-12
 
@@ -30,9 +30,9 @@ Agents showing passes never restart the owner's viewer. Only the owner, through 
 - [x] S2 Docs: `SPEC.md` → Showing sentence from P12 becomes "After code changes, `dfd open` restarts an out-of-date server from the same checkout, and the open viewer reloads itself at its current route; `dfd show` uses the running server and says so." `AGENTS.md` Environment note stays accurate ("`dfd open` restarts the server after code changes") — check: diff reads as that one SPEC edit.
 
 ## Acceptance checks
-- [ ] `node --test tests/index.js` → all pass.
-- [ ] Fixture: stale server + `dfd show` → no restart (PID unchanged), pass ID alone on stdout, one stderr line; the connected headless window shows the pass. Stale server + `dfd open` → restart, window reloads at its route. Logs under `.scratch/2026-12-12-013-restart-on-open/`.
-- [ ] Owner server PID unchanged before and after QA.
+- [x] `node --test tests/index.js` → all pass.
+- [x] Fixture: stale server + `dfd show` → no restart (PID unchanged), pass ID alone on stdout, one stderr line; the connected headless window shows the pass. Stale server + `dfd open` → restart, window reloads at its route. Logs under `.scratch/2026-12-12-013-restart-on-open/`.
+- [x] Owner server PID unchanged before and after QA.
 
 ## Out of scope
 - A separate live install (P12-R1-B option a); auto-restart without a CLI call.
@@ -42,6 +42,15 @@ Agents showing passes never restart the owner's viewer. Only the owner, through 
 Baseline: `55db9bc`, 2026-12-12. The worktree was clean and the CLI and server matched the plan's base. `node --test tests/index.js` passed 32 of 32 tests. `node .scratch/2026-12-12-013-restart-on-open/qa.mjs baseline` reproduced the stale `show` restart on fixture ports 48772/48773. The fixture PID changed from 55408 to 50612, and stdout had the restart message followed by the pass ID. Owner ports 47800/47801 both reported PID 44216 before and after.
 
 - S1 (`5b61c15`): `node --test tests/version.test.mjs tests/events.test.mjs` passed 4 of 4 tests. The isolated fixture check (`qa.mjs step`) showed `db0a0da115b9` alone on stdout, the approved warning alone on stderr, and unchanged PID 48480. The first `open` emitted the restart line on stderr and changed the PID to 40096. The second `open` was silent.
-- S2: `git diff -- SPEC.md AGENTS.md` showed the single approved edit to Showing in `SPEC.md`. The existing Environment wording in `AGENTS.md` still applies.
+- S2 (`bdf0232`): `git diff -- SPEC.md AGENTS.md` showed the single approved edit to Showing in `SPEC.md`. The existing Environment wording in `AGENTS.md` still applies.
+- Acceptance at `bdf0232`: `node --test tests/index.js` passed 32 of 32 tests. `node .scratch/2026-12-12-013-restart-on-open/qa.mjs final` used fixture ports 48772/48773 and headless Ego over CDP. After appending one byte to the fixture CSS, `show` printed `e9d1ff3016c9` alone on stdout and `DFDesigner is running older code; dfd open restarts it.` alone on stderr. PID 43196 and the page time origin stayed the same as the board appeared. `open` printed `Restarted DFDesigner: code changed.` alone on stderr, changed the PID to 52876 and reloaded the page at `#/pass/e9d1ff3016c9/board.html`. The second `open` was silent and kept PID 52876. Both owner ports reported PID 44216 before and after every fixture run.
+
+Evidence in `.scratch/2026-12-12-013-restart-on-open/`: `baseline-tests.log`, `baseline-fixture.log`, `step-fixture.log`, `final-tests.log`, `final-fixture.log`, `owner-pids.log`, `final-stale-show.png` and `final-open-reload.png`. Both final screenshots were inspected and show the same board.
+
+Follow-ups: None.
+
+Blocked: None.
+
+Summary: `dfd show` uses a stale same-checkout server and prints the approved warning to stderr. `dfd open` restarts that server, prints the restart line to stderr, and the connected viewer reloads at its current route. The CLI and SPEC changes follow the approved plan. The isolated fixture disables visible Ego launch, activation and the icon keeper for headless QA.
 
 ## Review
