@@ -17,6 +17,21 @@ function button(className, text, title) {
   return node;
 }
 
+// 16 px icons whose ink is the 9 px cap height of the 13 px UI text, so icons and digits share one centre line.
+const icons = {
+  previous: 'M9.5 4.25 5.75 8l3.75 3.75',
+  next: 'M6.5 4.25 10.25 8 6.5 11.75',
+  zoomOut: 'M4.25 8h7.5',
+  zoomIn: 'M4.25 8h7.5M8 4.25v7.5',
+};
+
+function iconButton(className, icon, title) {
+  const node = button(className, undefined, title);
+  node.setAttribute('aria-label', title);
+  node.innerHTML = `<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="${icons[icon]}"/></svg>`;
+  return node;
+}
+
 // Full-window viewer for the pass's image items; the route keeps pointing at the image shown.
 // Zoom is relative to the fitted size (1 = fit) and resets for every image.
 export function openLightbox(pass, item) {
@@ -34,15 +49,20 @@ export function openLightbox(pass, item) {
 
   const footer = element('div', 'lightbox-footer');
   const controls = element('div', 'lightbox-controls');
-  const previous = button('lightbox-nav', '‹', 'Previous image (←)');
-  const next = button('lightbox-nav', '›', 'Next image (→)');
+  const previous = iconButton('lightbox-icon lightbox-previous', 'previous', 'Previous image (←)');
+  const next = iconButton('lightbox-icon lightbox-next', 'next', 'Next image (→)');
   previous.hidden = next.hidden = images.length < 2;
   const counter = element('span', 'lightbox-counter');
-  const zoomOut = button('lightbox-tool', '−', 'Zoom out (−)');
+  counter.style.minWidth = String(images.length).length * 2 + 2 + 'ch';
+  const zoomOut = iconButton('lightbox-icon lightbox-zoom-out', 'zoomOut', 'Zoom out (−)');
   const level = element('span', 'lightbox-level');
-  const zoomIn = button('lightbox-tool', '+', 'Zoom in (+)');
-  const sizeToggle = button('lightbox-tool lightbox-size-toggle', '1:1', '');
-  controls.append(previous, counter, next, element('span', 'lightbox-divider'), zoomOut, level, zoomIn, sizeToggle);
+  const zoomIn = iconButton('lightbox-icon lightbox-zoom-in', 'zoomIn', 'Zoom in (+)');
+  const sizeToggle = button('lightbox-size-toggle', '1:1', '');
+  const navigation = element('div', 'lightbox-navigation');
+  navigation.append(previous, counter, next);
+  const zoom = element('div', 'lightbox-zoom');
+  zoom.append(zoomOut, level, zoomIn, sizeToggle);
+  controls.append(navigation, element('span', 'lightbox-divider'), zoom);
   const details = element('div', 'lightbox-details');
   const name = element('span', 'lightbox-name');
   const size = element('span', 'lightbox-size');

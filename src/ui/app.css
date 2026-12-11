@@ -258,36 +258,51 @@ button, .pass-link { border-radius: var(--dfs-radius); }
 .lightbox-stage img { max-width: 100%; max-height: 100%; object-fit: contain; transform-origin: 0 0; user-select: none; }
 .lightbox.zoomed .lightbox-stage { cursor: grab; }
 .lightbox.zoomed .lightbox-stage.dragging { cursor: grabbing; }
+/* Footer: one 13 px UI size (mono filename at 12 px, same x-height and cap height); icons and digits centred on one line. */
 .lightbox-footer {
   display: grid;
   justify-items: center;
-  gap: 2px;
-  padding: 4px 24px 14px;
+  padding: 4px 24px 16px;
+  font-size: 13px;
   text-align: center;
 }
-.lightbox-controls { display: flex; align-items: center; gap: 4px; }
-.lightbox-nav, .lightbox-tool {
-  width: 36px;
-  height: 32px;
-  padding: 0 0 3px;
+.lightbox-controls {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  justify-self: stretch;
+  height: 24px;
+}
+.lightbox-navigation, .lightbox-zoom { display: flex; align-items: center; }
+.lightbox-navigation { grid-column: 2; }
+.lightbox-zoom { grid-column: 3; justify-self: end; }
+.lightbox-divider { display: none; width: 1px; height: 12px; background: var(--dfs-night-line2); }
+.lightbox-icon, .lightbox-size-toggle {
+  display: grid;
+  place-items: center;
+  height: 24px;
+  padding: 0;
   border: 0;
   background: transparent;
   color: var(--dfs-night-text2);
-  font-size: 28px;
-  line-height: 1;
   cursor: pointer;
 }
-.lightbox-nav:hover, .lightbox-tool:hover:not(:disabled) { color: var(--dfs-lead); }
-.lightbox-tool { width: 30px; font-size: 22px; }
-.lightbox-tool:disabled { color: var(--dfs-night-line2); cursor: default; }
-.lightbox-size-toggle { width: auto; min-width: 36px; padding: 0 6px; font-size: 13px; font-variant-numeric: tabular-nums; }
-.lightbox-divider { width: 1px; height: 16px; margin: 0 10px; background: var(--dfs-night-line2); }
-.lightbox-level { min-width: 5ch; color: var(--dfs-night-text2); font-size: 12px; font-variant-numeric: tabular-nums; }
-.lightbox-counter { min-width: 6ch; color: var(--dfs-night-text); font-variant-numeric: tabular-nums; }
-.lightbox-details { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; column-gap: 12px; max-width: 100%; }
-.lightbox-name { overflow-wrap: anywhere; color: var(--dfs-night-text); font: 13px var(--dfs-font-mono); }
-.lightbox-size, .lightbox-time { color: var(--dfs-night-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
-.lightbox-source { color: var(--dfs-night-muted); font-size: 12px; overflow-wrap: anywhere; }
+/* Width = ink + 12 px each side, so every icon-to-text ink gap is 12 px. */
+.lightbox-previous, .lightbox-next { width: 30px; }
+.lightbox-zoom-out, .lightbox-zoom-in { width: 33px; }
+.lightbox-icon svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: square; }
+/* The mode toggle stands 20 px from the stepper: 12 px icon side + 8 px padding. */
+.lightbox-size-toggle { display: block; height: auto; padding: 7.5px 8px; font: inherit; font-variant-numeric: tabular-nums; text-box: trim-both cap alphabetic; }
+.lightbox-icon:hover, .lightbox-size-toggle:hover:not(:disabled) { color: var(--dfs-lead); }
+.lightbox-icon:disabled, .lightbox-size-toggle:disabled { color: var(--dfs-night-line2); cursor: default; }
+.lightbox-counter, .lightbox-level { font-variant-numeric: tabular-nums; text-box: trim-both cap alphabetic; }
+.lightbox-counter { color: var(--dfs-night-text); }
+.lightbox-level { min-width: 4ch; color: var(--dfs-night-text2); }
+/* Ink gaps: controls → details 16 px, details → source 10 px (the two info lines read as a pair). */
+.lightbox-details { margin-top: 3px; display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; column-gap: 12px; max-width: 100%; }
+.lightbox-name { overflow-wrap: anywhere; color: var(--dfs-night-text); font: 12px var(--dfs-font-mono); }
+.lightbox-size, .lightbox-time, .lightbox-source { color: var(--dfs-night-muted); font-size: inherit; font-variant-numeric: tabular-nums; }
+.lightbox-source { margin-top: 2px; overflow-wrap: anywhere; }
 
 .period { padding-top: 12px; }
 .period + .period { margin-top: 4px; border-top: 1px solid var(--dfs-night-line); }
