@@ -1,7 +1,7 @@
 # P10 — Consistent sidebar names
 <!-- File plans/010-sidebar-names.md; ID P10. IDs: DFDesign standards/ids.md. -->
 
-Status: ready
+Status: review
 Base: 16c7d93
 Created: 2026-12-11 · Approved: 2026-12-11
 
@@ -44,16 +44,16 @@ The left bar groups and names passes the same way no matter who showed them or h
 - The app still never writes inside pass folders.
 
 ## Steps
-- [ ] S1 `src/infer.mjs`: add the `.scratch` rule (Q2), date-prefix stripping (Q3) and the `-wt` worktree branch (Q4). Update the `.scratch` assertion in `tests/infer.test.mjs` and add cases: `.scratch/<pass>`, `.scratch/<topic>/<pass>`, date stripping (including a bare date that stays), a worktree pass with its serving root, and art and GP unchanged. — check: `node --test tests/infer.test.mjs` passes
-- [ ] S2 `src/registry.mjs` + `src/server.mjs`: store `overrides` (Q5), compute grouping on read with `list(roots)`/`get(id, roots)`, handle legacy entries (Q6), and fold project spelling (Q7). The server passes `await readRoots()` at both API routes. Update `tests/registry.test.mjs`: overrides persist and win; a legacy entry gets re-inferred; override `DFDesigner` folds to an inferred `dfdesigner`. — check: `node --test tests/registry.test.mjs tests/infer.test.mjs` passes
-- [ ] S3 `SPEC.md`: add a short "Names" paragraph after the left-bar bullet that states Q1–Q4, Q5 and Q7 in product terms. — check: reading it
-- [ ] S4 UI QA: build a fixture data folder under `.scratch/2026-12-11-010/` with a synthetic `registry.json` holding one pass per row of the Context table (same path shapes, synthetic roots in `config.json`, a few PNGs per pass folder), plus one legacy entry. Start the server on it and capture the sidebar headless over CDP. — check: screenshot matches Acceptance
+- [x] S1 `src/infer.mjs`: add the `.scratch` rule (Q2), date-prefix stripping (Q3) and the `-wt` worktree branch (Q4). Update the `.scratch` assertion in `tests/infer.test.mjs` and add cases: `.scratch/<pass>`, `.scratch/<topic>/<pass>`, date stripping (including a bare date that stays), a worktree pass with its serving root, and art and GP unchanged. — check: `node --test tests/infer.test.mjs` passes
+- [x] S2 `src/registry.mjs` + `src/server.mjs`: store `overrides` (Q5), compute grouping on read with `list(roots)`/`get(id, roots)`, handle legacy entries (Q6), and fold project spelling (Q7). The server passes `await readRoots()` at both API routes. Update `tests/registry.test.mjs`: overrides persist and win; a legacy entry gets re-inferred; override `DFDesigner` folds to an inferred `dfdesigner`. — check: `node --test tests/registry.test.mjs tests/infer.test.mjs` passes
+- [x] S3 `SPEC.md`: add a short "Names" paragraph after the left-bar bullet that states Q1–Q4, Q5 and Q7 in product terms. — check: reading it
+- [x] S4 UI QA: build a fixture data folder under `.scratch/2026-12-11-010/` with a synthetic `registry.json` holding one pass per row of the Context table (same path shapes, synthetic roots in `config.json`, a few PNGs per pass folder), plus one legacy entry. Start the server on it and capture the sidebar headless over CDP. — check: screenshot matches Acceptance
 
 ## Acceptance checks
-- [ ] `node --test tests/infer.test.mjs tests/registry.test.mjs` → all pass
-- [ ] Sidebar, fixture data, dark theme, 1250×1330 (`.scratch/2026-12-11-010/sidebar.png`). Within 24 hours shows exactly these projects: `dflow` (subject-less passes `013`, `012-settings`), `dfdesigner` once (`grid-fixture` under subject `007`; the overridden pass under `QA`), `DFDesign` once (`dfdesigner-icon` twice: main repo and worktree), and `DFDesign art` unchanged. No `.scratch`, no `std-…` project, no `YYYY-MM-DD-` at the start of any row.
-- [ ] The same fixture: the breadcrumb and lightbox source line for the worktree pass read `DFDesign` with no branch name. The board still loads, showing that the serving root works.
-- [ ] Row layout matches the current sidebar (`art/app-themes/dfdesigner`): only the text changes.
+- [x] `node --test tests/infer.test.mjs tests/registry.test.mjs` → all pass
+- [x] Sidebar, fixture data, dark theme, 1250×1330 (`.scratch/2026-12-11-010/sidebar.png`). Within 24 hours shows exactly these projects: `dflow` (subject-less passes `013`, `012-settings`), `dfdesigner` once (`grid-fixture` under subject `007`; the overridden pass under `QA`), `DFDesign` once (`dfdesigner-icon` twice: main repo and worktree), and `DFDesign art` unchanged. No `.scratch`, no `std-…` project, no `YYYY-MM-DD-` at the start of any row.
+- [x] The same fixture: the breadcrumb and lightbox source line for the worktree pass read `DFDesign` with no branch name. The board still loads, showing that the serving root works.
+- [x] Row layout matches the current sidebar (`art/app-themes/dfdesigner`): only the text changes.
 
 ## Out of scope
 - Truncation of long project tags in Recent (`D..`).
@@ -62,5 +62,28 @@ The left bar groups and names passes the same way no matter who showed them or h
 - Migrating orphaned toggle keys in `state.json`.
 
 ## Execution notes
+
+Baseline: `baedb6c`, 2026-12-11. `node --test tests/infer.test.mjs tests/registry.test.mjs` passed 8 tests. The working tree was clean and the implementation matched the plan's Context.
+
+- S1: `81ee7f7`, `node --test tests/infer.test.mjs` passed 8 tests.
+- S2: `c1ebff6`, `node --test tests/registry.test.mjs tests/infer.test.mjs` passed 12 tests.
+- S3: `527a2f1`, read the Names paragraph in `SPEC.md` and verified it covers folder slugs, date prefixes, `.scratch`, worktrees, read-time inference and project spelling.
+- S4: `527a2f1`, `node .scratch/2026-12-11-010/qa.mjs` passed the sidebar, board and lightbox checks against seven synthetic passes, including one legacy entry. Fixture servers used separate ports in scratch copies because the default ports were occupied.
+
+Deviation: The coordinator resolved the serving-root conflict on 2026-12-11. Worktree passes use the narrower of the branch and the baseline grandparent to avoid widening file access. The grouping follows Q4 for all worktree passes.
+
+Acceptance at `527a2f1`:
+
+- `node --test tests/infer.test.mjs tests/registry.test.mjs` passed 12 tests with 0 failures. `node --test tests/pass.test.mjs` passed 5 additional file-serving and pass-inspection tests with 0 failures.
+- At 1250×1330 in dark theme, Within 24 hours showed four projects and seven pass rows in the expected grouping. Compared with P9 (`16c7d93`), row heights, typography and spacing for nine sidebar selectors matched. `git diff --exit-code 16c7d93 -- src/ui` found no changes.
+- The worktree breadcrumb read `DFDesign` and the board loaded its branch-relative stylesheet. The lightbox loaded its image and displayed `DFDesign / dfdesigner-icon`.
+
+Evidence: `.scratch/2026-12-11-010/sidebar.png`, `.scratch/2026-12-11-010/sidebar-before.png`, `.scratch/2026-12-11-010/worktree-lightbox.png`. The fixture registry and configuration are under `.scratch/2026-12-11-010/current/data/`.
+
+Follow-ups: None.
+
+Blocked: None.
+
+Summary: The sidebar, breadcrumbs and lightbox share read-time grouping and project casing. Legacy passes are re-inferred on read and their stale grouping fields are removed on the next registry write. The nested worktree regression test covers the narrower serving root.
 
 ## Review
