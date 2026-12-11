@@ -14,7 +14,7 @@ Status board for this repository. One plan is `in progress` at a time. Statuses:
 | P8 | [Sidebar time sections](008-sidebar-time-sections.md) | done | 2026-12-09 | Accepted |
 | P9 | [Image lightbox](009-image-lightbox.md) | done | 2026-12-12 | Planner-implemented; accepted after owner review |
 | P10 | [Consistent sidebar names](010-sidebar-names.md) | done | 2026-12-11 | Accepted after R1 |
-| P11 | [Media grid keeps its tiles; small images stay crisp](011-media-grid-fit.md) | review | 2026-12-12 | From F6; approved (Q1b Q2a Q3a) |
+| P11 | [Media grid keeps its tiles; small images stay crisp](011-media-grid-fit.md) | review | 2026-12-12 | R1 pass; awaiting owner acceptance |
 
 ## Ideas
 <!-- One line each, numbered F1, F2, … and never renumbered. When promoted, mark it "→ P<N>". -->
@@ -24,3 +24,4 @@ Status board for this repository. One plan is `in progress` at a time. Statuses:
 - F4 Show the branch as a muted tag on worktree pass rows (P10-R1-A).
 - F5 Cache inferred grouping per registry read if the registry grows large (P10-R1-B).
 - F6 Media grid with many items (2026-12-12, 37 files from DFDesign `art/icon-themes/admin/final/`, evidence `.scratch/2026-12-12-tile-grid-squash/`): tiles render about 4:1 instead of 16:10, filename titles disappear, and 16–48 px frames are stretched to fill the tile and blur. Expected: tiles keep their aspect and titles and the grid scrolls; small images show at an integer scale with hard pixels on a neutral ground. Owner: "looks more like a vault in a casino than something I can click on". Agents now show results as a `sheet.html` instead of a build folder (DFDesign `design/passes.md` → Sheets). → P11
+- F7 Lightbox fit enlarges small raster images to a whole-number scale with hard pixels, as tiles do (P11-R1-A).

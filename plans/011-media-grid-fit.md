@@ -78,3 +78,14 @@ Blocked: None.
 Summary: Grid rows keep their full height and scroll with filenames and times visible. Grid and strip thumbnails scale small rasters in whole numbers up to 4×, with badges for enlargement. The lightbox retains native fit and uses hard pixels for enlarged raster images. The baseline and final captures show the grid fix and the approved lightbox behavior.
 
 ## Review
+### R1 — 2026-12-12
+Verdict: pass
+Reviewed: 534f4f7..fa4a9b1
+Checks run:
+- `git diff 534f4f7..HEAD` read in full (run by the reviewer): S1 `grid-auto-rows: max-content` (`app.css`); S2 `src/ui/pixel-scale.js` + 4 tests; S3 `viewer.js` `fitThumbnail()` with one `ResizeObserver` per grid/strip, `isRasterImage()` excludes `.svg` (Q4), badge only above 1× (Q2); S4 `lightbox.js` toggles `pixel` when rendered scale > 1 for rasters (Q3); S5 one SPEC sentence. No stubs, no test changes beyond the new file, `.scratch/` ignored and not committed. `server.mjs` gains the `/pixel-scale.js` route the new module needs.
+- `git show --stat fa4a9b1` (run by the reviewer) → plan files only, so results recorded at d09eefe stand for HEAD.
+- `node --test tests/pixel-scale.test.mjs` → 4 passed; `node --test tests/index.js` → 28 passed; `git diff --check` clean, accepted from Execution notes at d09eefe.
+- Screens inspected by the reviewer: `.scratch/2026-12-12-011-media-grid/after-grid.png` (16:10 tiles, filename and time on every tile, 16–48 px frames crisp with `4×` badge, SVG and 256 px contained), `after-board-strip.png` (strip frames at 4×/3×/2×/2×/1×, board unchanged), `after-lightbox-small-200.png` (hard pixels at 200%). DFS night theme as in `src/ui/tokens.css`. Compared with the owner's screenshot in `.scratch/2026-12-12-tile-grid-squash/`: squashed rows and missing captions are gone.
+Findings:
+- **R1-A** [note] Deviation accepted: the plan's Context wrongly said the lightbox fit enlarges small images; it shows them at 100%, so Q3 applies only when zoomed (coordinator answer during execution). A 16 px image therefore opens as a 16 px speck in a full window. Idea for a later plan: lightbox fit enlarges small rasters to a whole-number scale, as tiles do.
+- **R1-B** [note] Proposed AGENTS.md rule (isolated listener ports for fixture UI QA, verify the fixture server owns them before registering): adopt. It caused a real stray registration, `9e2115be7559`, in the owner's running viewer; the owner can hide it under the pass list.
