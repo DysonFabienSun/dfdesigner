@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { BOARD_PORT, BOARD_URL, DATA_DIR, ensureDataDir, HOST, PORT, readRoots, URL_BASE } from './config.mjs';
 import { createRegistry } from './registry.mjs';
 import { inspectPass, itemKind, passFileUrl, safePassFile, servePassFile } from './pass.mjs';
@@ -11,11 +12,14 @@ import { createEvents } from './events.mjs';
 import { capturePass } from './snapshots.mjs';
 import { getSelections, toggleSelection } from './selections.mjs';
 import { createPassWatcher } from './watch.mjs';
+import { sourceVersion } from './version.mjs';
 
+const root = fileURLToPath(new URL('./', import.meta.url));
+const version = sourceVersion(root);
 const registry = createRegistry(DATA_DIR);
 const state = createState(DATA_DIR);
 const itemTimes = createItemTimes(DATA_DIR);
-const events = createEvents(() => {
+const events = createEvents(version, () => {
   watchVersion++;
   watcher.close();
 });
@@ -187,7 +191,7 @@ async function handle(request, response, pathname) {
   }
   if (pathname === '/api/health' && request.method === 'GET') {
     const ok = boardServer.listening;
-    return json(response, ok ? 200 : 503, { ok, app: 'dfdesigner' });
+    return json(response, ok ? 200 : 503, { ok, app: 'dfdesigner', version, root });
   }
   if (!boardServer.listening) return json(response, 503, { error: 'DFDesigner is starting or stopping.' });
   const selectionPath = /^\/api\/pass\/([a-f0-9]{12})\/selections$/.exec(pathname);

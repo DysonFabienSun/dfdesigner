@@ -1,4 +1,4 @@
-export function createEvents(disconnect) {
+export function createEvents(version, disconnect) {
   const clients = new Set();
   return {
     get connected() { return clients.size > 0; },
@@ -9,6 +9,7 @@ export function createEvents(disconnect) {
         Connection: 'keep-alive',
       });
       response.write('retry: 500\n\n');
+      response.write(message('hello', { version }));
       if (initialShow) response.write(message('show', initialShow));
       clients.add(response);
       const heartbeat = setInterval(() => response.write(': heartbeat\n\n'), 15000);
