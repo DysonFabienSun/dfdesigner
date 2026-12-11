@@ -16,7 +16,7 @@ Status board for this repository. One plan is `in progress` at a time. Statuses:
 | P10 | [Consistent sidebar names](010-sidebar-names.md) | done | 2026-12-11 | Accepted after R1 |
 | P11 | [Media grid keeps its tiles; small images stay crisp](011-media-grid-fit.md) | done | 2026-12-12 | Accepted after R1 |
 | P12 | [An updated DFDesigner never runs on a stale server](012-stale-server.md) | done | 2026-12-12 | Accepted after R1; R1-B → P13 |
-| P13 | [Only `dfd open` restarts an out-of-date server](013-restart-on-open-only.md) | review | 2026-12-12 | R1 pass; awaiting owner acceptance |
+| P13 | [Only `dfd open` restarts an out-of-date server](013-restart-on-open-only.md) | done | 2026-12-12 | Accepted after R1 |
 
 ## Ideas
 <!-- One line each, numbered F1, F2, … and never renumbered. When promoted, mark it "→ P<N>". -->

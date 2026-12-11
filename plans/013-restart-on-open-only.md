@@ -1,7 +1,7 @@
 # P13 — Only `dfd open` restarts an out-of-date server
 <!-- File plans/013-restart-on-open-only.md; ID P13 (P7 = plans/007). IDs: DFDesign standards/ids.md. -->
 
-Status: review
+Status: done
 Base: 1542627
 Created: 2026-12-12 · Approved: 2026-12-12
 
