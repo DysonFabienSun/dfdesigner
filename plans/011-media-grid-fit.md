@@ -1,0 +1,56 @@
+# P11 — Media grid keeps its tiles; small images stay crisp
+<!-- File plans/011-media-grid-fit.md; ID P11 (P7 = plans/007). IDs: DFDesign standards/ids.md. -->
+
+Status: ready
+Base: f5f2619
+Created: 2026-12-12 · Approved: 2026-12-12
+
+> **Executor:** read this whole file and `AGENTS.md` first. The Decisions are settled; don't relitigate them. Work the Steps in order, one commit per step where practical, and tick each box as it lands. Record baseline, results, deviations and follow-ups under Execution notes only. Stop and ask if a step conflicts with the code. Set Status to `review` when every step is done.
+
+## Goal
+A pass with many media files shows a scrolling grid of whole tiles, each with its filename, and small raster images (icon frames of 16–48 px) appear sharp at a whole-number scale instead of stretched and blurred. Promotes F6.
+
+## Context
+- Owner report 2026-12-12: the pass `DFDesign art / icon-themes/admin / final` (37 files: SVG and PNG frames 16–256 px plus a check sheet) showed tiles about 4:1 instead of 16:10, no filenames, and blurry small frames ("looks more like a vault in a casino than something I can click on"). Screenshot: `.scratch/2026-12-12-tile-grid-squash/owner-screenshot-admin-final.png`.
+- Cause 1, rows squashed (verified with a fixture using the real `src/ui/app.css`: `.scratch/2026-12-12-011-tile-grid/before.html|png` vs `after.html|png`): `#pass` is a flex column (`app.css:129`) and `.item-grid` (`app.css:168`) is a flex child with `overflow: auto`, so it gets the pane's height. Its rows are implicit `auto` tracks, and `.tile` has `overflow: hidden` (`app.css:177`), so a tile's minimum contribution is 0: once the tiles are taller than the pane, every row shrinks to share the height instead of the grid scrolling, and `.tile-caption` (`app.css:240`) is clipped away. `grid-auto-rows: max-content` on `.item-grid` fixes it in the fixture.
+- Cause 2, blur: `.thumbnail img` is `width/height: 100%; object-fit: contain` (`app.css:211`), so a 16 px PNG is stretched to the 16:10 thumbnail with smooth filtering. The `.side-items` strip (`app.css:222`, 64 px high) uses the same rule.
+- Tiles are built by `tile()` in `src/ui/viewer.js:66`; images by `media()` (`viewer.js:35`). Item kinds come from `src/pass.mjs` (`.svg` is kind `image`, `pass.mjs:16`). HTML items use snapshot PNGs or live iframes and are not affected.
+- Lightbox (P9, `src/ui/lightbox.js`): "fit" shows the image `object-fit: contain` (`app.css:258`); `fitRatio()` (`lightbox.js:83`) is rendered width over natural width, so a 16 px PNG fits at about 40× with smooth filtering.
+- Tests: `node --test tests/<file>`; `tests/index.js` imports each `*.test.mjs`. UI QA per AGENTS.md: server on a fixture data folder under `.scratch/`, headless Ego over CDP.
+- Agents now show finished files on a composed `sheet.html` instead of a raw folder (DFDesign v1.9.0 `design/passes.md` → Sheets), so a 37-file media pass is rarer, but the grid must still hold up.
+
+## Decisions
+- Q1 Small raster scale in tiles: the largest whole number that fits the thumbnail, capped at 4×. (owner: Q1b, via `go`) 16 px → 64, 32 → 128, 48 → 144 when the box allows. Reads as "a small image, enlarged", crisp, without 11× mosaics.
+- Q2 Scale label: a tile showing an image above 1× carries a small muted badge `4×` in its thumbnail corner. (owner: Q2a, via `go`) The owner can tell a 16 px frame from a 64 px one at a glance.
+- Q3 Lightbox: when the fitted size is larger than the natural size of a raster image, render with hard pixels (`image-rendering: pixelated`); zoom and the actual-size toggle are unchanged. (owner: Q3a, via `go`)
+- Q4 What counts as a small raster: kind `image`, extension not `.svg` (PNG, JPEG, GIF, WebP all count), and natural width and height both smaller than the thumbnail box. SVG keeps today's `contain` scaling, which is already sharp.
+- Q5 Re-fit: the scale is recomputed when the image loads and when the grid's width changes (one `ResizeObserver` on the grid or strip, not one per tile).
+- Q6 The grid fix is CSS only: `.item-grid { grid-auto-rows: max-content; }`. Tile aspect (16:10), columns, gaps and captions are otherwise unchanged.
+
+## Constraints
+- Viewer-only rules in AGENTS.md hold: nothing is written to pass folders.
+- No new npm dependencies; plain JS modules, no build step.
+- Board passes (one HTML item + strip), the lightbox's controls and keyboard, and HTML snapshot thumbnails behave as before.
+
+## Steps
+- [ ] S1 Grid rows keep their size: add `grid-auto-rows: max-content` to `.item-grid` in `src/ui/app.css` — check: the fixture `.scratch/2026-12-12-011-tile-grid/before.html` (37 tiles, 1240×900) renders 16:10 tiles with captions and a scrolling grid once it uses the edited `app.css`.
+- [ ] S2 Pure scale helper: new `src/ui/pixel-scale.js` exporting `pixelScale(naturalW, naturalH, boxW, boxH, cap = 4)` → integer ≥ 1, or 0 when the image is not smaller than the box in both axes (meaning: use `contain` as today); `tests/pixel-scale.test.mjs` covers 16/32/48/256 px in a 280×175 box and in the 64 px strip box, the cap, and non-square images; add it to `tests/index.js` — check: `node --test tests/pixel-scale.test.mjs` passes.
+- [ ] S3 Tiles use it: in `viewer.js`, for small raster images (Q4) set explicit pixel width/height from `pixelScale`, class `pixel` (`image-rendering: pixelated; position: static; width/height as set`), and the `N×` badge (Q2) when N > 1; one `ResizeObserver` per grid/strip re-applies it (Q5). Grid and `.side-items` strip both — check: the S1 fixture with PNG frames 16/32/48/256 shows 16 → 64 px, 32 → 128, 48 → 144 (box permitting), 256 contained; SVG tiles unchanged.
+- [ ] S4 Lightbox hard pixels: in `lightbox.js`, toggle a `pixel` class on the image when `fitRatio() * scale > 1` and the item is a raster (Q3); CSS `image-rendering: pixelated` for it — check: opening a 16 px PNG shows hard pixels at fit and when zoomed; a 2000 px PNG looks as before.
+- [ ] S5 SPEC: in `SPEC.md` → Window → Main pane, add one sentence: grid tiles keep their shape and the grid scrolls; small raster images show at a whole-number scale up to 4× with hard pixels and a scale badge; the lightbox shows enlarged raster images with hard pixels — check: diff reads as one added sentence.
+
+## Acceptance checks
+- [ ] `node --test tests/pixel-scale.test.mjs` → all pass; `node --test tests/index.js` → all pass.
+- [ ] Media grid, many items: server on a fixture data folder under `.scratch/2026-12-12-011-media-grid/` with a registered pass of 37 images (PNG frames 16, 20, 24, 32, 48, 256 and SVGs, as in `art/icon-themes/admin/final`), headless Ego over CDP at 1440×900, dark theme: tiles 16:10 with filename and time visible, grid scrolls to the last tile, 16 px PNGs crisp at 64 px with a `4×` badge, SVGs unchanged. Capture before (Base) and after into `.scratch/2026-12-12-011-media-grid/`.
+- [ ] Board pass with strip (one HTML + several PNG frames): strip thumbnails 64 px high show small frames at 1–4× with hard pixels; the board is unchanged.
+- [ ] Lightbox on a 16 px PNG: hard pixels at fit and at 2× zoom; on a large screenshot PNG: smooth as before. Capture both.
+- [ ] Compared with the owner's screenshot (`.scratch/2026-12-12-tile-grid-squash/owner-screenshot-admin-final.png`), no squashed rows or missing captions remain. Rubric: DFS night theme as in `src/ui/tokens.css` (DFDesign `art/app-themes/dfdesigner/`).
+
+## Out of scope
+- Grouping or collapsing related files (e.g. frames of one icon) in the grid; agents use sheets for that (DFDesign `design/passes.md` → Sheets).
+- Checkerboard backgrounds for transparency, per-tile zoom, changes to HTML snapshot tiles.
+- Any change to how `dfd show <file>` chooses the pass folder.
+
+## Execution notes
+
+## Review
