@@ -102,19 +102,110 @@ function tile(pass, item, compact = false) {
   return card;
 }
 
+let lightbox;
+
+function closeLightbox() {
+  if (!lightbox) return;
+  lightbox.root.remove();
+  lightbox = undefined;
+  for (const node of document.body.children) node.inert = false;
+}
+
+// Full-window viewer for the pass's image items; the route keeps pointing at the image shown.
+function openLightbox(pass, item) {
+  const images = pass.items.filter(entry => entry.kind === 'image');
+  const root = element('div', 'lightbox');
+  root.setAttribute('role', 'dialog');
+  root.setAttribute('aria-modal', 'true');
+  root.setAttribute('aria-label', 'Image viewer');
+  root.tabIndex = -1;
+
+  const bar = element('div', 'lightbox-bar');
+  const name = element('span', 'lightbox-name');
+  let time = element('span');
+  const close = element('button', 'lightbox-close', '×');
+  close.title = 'Close';
+  close.setAttribute('aria-label', 'Close');
+  bar.append(name, time, close);
+
+  const stage = element('div', 'lightbox-stage');
+  const image = element('img');
+  stage.append(image);
+
+  const previous = element('button', 'lightbox-nav previous', '‹');
+  const next = element('button', 'lightbox-nav next', '›');
+  previous.title = 'Previous image';
+  next.title = 'Next image';
+  previous.hidden = next.hidden = images.length < 2;
+
+  const counter = element('div', 'lightbox-counter');
+  const input = element('input');
+  input.type = 'text';
+  input.inputMode = 'numeric';
+  input.setAttribute('aria-label', 'Image number');
+  input.style.width = String(images.length).length + 1 + 'ch';
+  counter.append(input, element('span', '', '/ ' + images.length));
+  root.append(bar, stage, previous, next, counter);
+
+  let index = images.indexOf(item);
+  function show(position) {
+    index = (position + images.length) % images.length;
+    const current = images[index];
+    image.src = current.url;
+    image.alt = current.title;
+    name.textContent = current.file;
+    name.title = current.file;
+    const label = itemTime(current, 'lightbox-time') ?? element('span');
+    time.replaceWith(label);
+    time = label;
+    input.value = index + 1;
+    const target = route(pass.id, current.file);
+    if (location.hash !== target) history.replaceState(null, '', target);
+  }
+
+  const exit = () => { location.hash = route(pass.id); };
+  close.onclick = exit;
+  root.onclick = event => { if (event.target === root || event.target === stage) exit(); };
+  previous.onclick = () => show(index - 1);
+  next.onclick = () => show(index + 1);
+  input.onchange = () => {
+    const number = Number.parseInt(input.value, 10);
+    if (Number.isNaN(number)) input.value = index + 1;
+    else show(Math.min(Math.max(number, 1), images.length) - 1);
+  };
+  input.onfocus = () => input.select();
+
+  for (const node of document.body.children) node.inert = true;
+  document.body.append(root);
+  lightbox = { root, step: offset => show(index + offset) };
+  show(index);
+  root.focus();
+}
+
+window.addEventListener('keydown', event => {
+  if (!lightbox || event.defaultPrevented || event.target instanceof HTMLInputElement) return;
+  if (event.key === 'ArrowLeft') lightbox.step(-1);
+  else if (event.key === 'ArrowRight') lightbox.step(1);
+  else return;
+  event.preventDefault();
+});
+
 export function displayMessage(message) {
+  closeLightbox();
   activeFrame = undefined;
   document.title = 'DFDesigner';
   pane.replaceChildren(element('p', 'empty', message));
 }
 
 export function displayPass(pass, itemName) {
+  closeLightbox();
   activeFrame = undefined;
   document.title = 'DFDesigner — ' + pass.title;
   const boards = pass.items.filter(item => item.kind === 'html');
   const board = boards.length === 1 ? boards[0] : undefined;
   const requested = pass.items.find(item => item.file.toLowerCase() === itemName?.toLowerCase());
-  const focused = requested === board ? undefined : requested;
+  const lightboxItem = requested?.kind === 'image' ? requested : undefined;
+  const focused = requested === board || lightboxItem ? undefined : requested;
   pane.replaceChildren(header(pass, focused && (board ? 'Back to board' : 'Back to grid'), focused ?? board));
   if (pass.missing || !pass.items.length) {
     pane.append(element('p', 'empty', pass.missing ? 'Pass folder is missing.' : 'No viewable files in this folder.'));
@@ -133,4 +224,5 @@ export function displayPass(pass, itemName) {
     grid.append(...pass.items.map(item => tile(pass, item)));
     pane.append(grid);
   }
+  if (lightboxItem && !pass.missing) openLightbox(pass, lightboxItem);
 }
