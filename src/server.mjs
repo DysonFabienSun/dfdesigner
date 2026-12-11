@@ -34,15 +34,6 @@ const WINDOW_RECONNECT_MS = 650;
 
 const uiFiles = new Map([
   ['/', ['./ui/index.html', 'text/html; charset=utf-8']],
-  ['/app.css', ['./ui/app.css', 'text/css; charset=utf-8']],
-  ['/app.js', ['./ui/app.js', 'text/javascript; charset=utf-8']],
-  ['/dom.js', ['./ui/dom.js', 'text/javascript; charset=utf-8']],
-  ['/sidebar.js', ['./ui/sidebar.js', 'text/javascript; charset=utf-8']],
-  ['/viewer.js', ['./ui/viewer.js', 'text/javascript; charset=utf-8']],
-  ['/lightbox.js', ['./ui/lightbox.js', 'text/javascript; charset=utf-8']],
-  ['/pixel-scale.js', ['./ui/pixel-scale.js', 'text/javascript; charset=utf-8']],
-  ['/inject.js', ['./ui/inject.js', 'text/javascript; charset=utf-8']],
-  ['/tokens.css', ['./ui/tokens.css', 'text/css; charset=utf-8']],
   ['/favicon.ico', ['../assets/icon/dfdesigner.ico', 'image/vnd.microsoft.icon']],
   ['/favicon.svg', ['../assets/icon/dfdesigner-256.svg', 'image/svg+xml']],
   ['/dfdesigner-20.svg', ['../assets/icon/dfdesigner-20.svg', 'image/svg+xml']],
@@ -267,6 +258,17 @@ async function handle(request, response, pathname) {
       }
       response.writeHead(200, headers);
       return response.end(body);
+    }
+    const module = /^\/[a-z0-9-]+\.(js|css)$/.exec(pathname);
+    if (module) {
+      const body = await readFile(new URL('./ui' + pathname, import.meta.url)).catch(error => {
+        if (error.code !== 'ENOENT' && error.code !== 'EISDIR') throw error;
+      });
+      if (body !== undefined) {
+        const type = module[1] === 'js' ? 'text/javascript' : 'text/css';
+        response.writeHead(200, { 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'no-store' });
+        return response.end(body);
+      }
     }
   }
   json(response, 404, { error: 'Not found' });
