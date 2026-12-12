@@ -1,7 +1,7 @@
 # P15 — Sidebar type, project colours by command, packaged skill
 <!-- File plans/015-sidebar-type-and-project-colours.md; ID P15 (P7 = plans/007). IDs: DFDesign standards/ids.md. -->
 
-Status: in progress
+Status: review
 Base: aca10e4
 Created: 2026-12-12 · Approved: 2026-12-12
 
@@ -112,7 +112,7 @@ Agents can give any project a sidebar colour themselves with `dfd project`, and 
     - Each prints the specified line and exit code. Log under `.scratch/…/cli.log`.
 - [x] S5 Skill and install (Q10, Q11): `skills/dfdesigner/SKILL.md`, README "Agent skill" section, and both junctions created.
   - Check: `rg -n "E:/|D:/|C:/|DFS1|Qisheng" skills/dfdesigner` → no matches. Listing the two skills folders shows `dfdesigner` resolving to the repo folder.
-- [ ] S6 Docs: `SPEC.md`:
+- [x] S6 Docs: `SPEC.md`:
   - Window → Left bar: the type rules in brief.
   - Showing: `dfd project`.
   - Grouping: stored projects take part.
@@ -121,14 +121,14 @@ Agents can give any project a sidebar colour themselves with `dfd project`, and 
   Mark F-ideas only if new ones arise. Check: the diff reads as those edits.
 
 ## Acceptance checks
-- [ ] `node --test tests/index.js` → all pass.
-- [ ] Fixture sidebar (night theme, 1100×1000, headless Ego): `default.png`, `hover.png`, and `recoloured.png` after `dfd project DFStation --color "#E0A040" --alias dfstation`, with a dfstation art pass in the registry. They show:
+- [x] `node --test tests/index.js` → all pass.
+- [x] Fixture sidebar (night theme, 1100×1000, headless Ego): `default.png`, `hover.png`, and `recoloured.png` after `dfd project DFStation --color "#E0A040" --alias dfstation`, with a dfstation art pass in the registry. They show:
   - The D3 After look: 14 px badges, 13 px / 600 names, subject labels in the project colour, tags in one column.
   - The measured baselines recorded in S1.
   - The dfstation pass under DFStation in amber, without a page reload.
-- [ ] `dfd project` lists built-ins and stored entries; `--clear` reverts; bad input exits 1 with the specified lines (`cli.log`).
-- [ ] `skills/dfdesigner/SKILL.md` has no machine-specific paths; both junctions exist.
-- [ ] The owner viewer on 47800/47801 is untouched (same PID before and after QA). After acceptance the owner runs `dfd open` (new server code).
+- [x] `dfd project` lists built-ins and stored entries; `--clear` reverts; bad input exits 1 with the specified lines (`cli.log`).
+- [x] `skills/dfdesigner/SKILL.md` has no machine-specific paths; both junctions exist.
+- [x] The owner viewer on 47800/47801 is untouched (same PID before and after QA). After acceptance the owner runs `dfd open` (new server code).
 
 ## Out of scope
 - Editing colours from the viewer UI.
@@ -147,5 +147,24 @@ Baseline: `90c78b1`, 2026-12-12. Clean worktree; `node --test tests/index.js` pa
 - S3 `1ac39df`. `node --test tests/projects.test.mjs tests/registry.test.mjs` passed 9/9. `node qa.mjs s3` confirmed both listeners belonged to the isolated fixture process, live regrouping to DFStation / Icon with `#E0A040` without navigation, and matching `colour`/`ground` from both pass APIs. Inspected before and API-recoloured captures.
 - S4 `d8aea9d`. `node qa.mjs final` passed the fixture CLI checks. Nine built-ins were listed with their CSS colour tokens. Set with ground and two aliases, set with auto ground and retained aliases, built-in clear, and listing the added DFStation all exited 0. Bad hex, missing `--color` or `--clear`, and `--clear` with an alias each printed one line and exited 1. The log contains the commands, output and codes.
 - S5 `e9659fd`. `rg -n 'E:/|D:/|C:/|DFS1|Qisheng' skills/dfdesigner` returned no matches (exit 1). `Get-Item` reported both the Claude and Codex `dfdesigner` links as junctions targeting this checkout's `skills/dfdesigner` directory.
+- S6 `9a10680`. Reviewed `git diff -- SPEC.md` for the sidebar type, command, grouping and data-folder edits. `git diff --check` passed.
+
+Acceptance on `17d38bf` (P15 runtime code from `1ac39df` and `d8aea9d`):
+
+- `node --test tests/index.js` passed 41/41 with zero failures, skips or cancellations.
+- `node qa.mjs s1`, `node qa.mjs s3`, `node qa.mjs final` and `python ink.py` in the evidence directory all passed. The fixture confirmed both listener PIDs before CLI calls. The final ink measurements matched S1. `recoloured.png` shows the amber DFStation / Icon art pass after the CLI set, and a document marker confirmed the viewer stayed on the same page.
+- The CLI listed nine built-ins, then nine built-ins plus DFStation. `--clear` restored DFlow’s colour token on the pass API. Each of the three specified errors exited 1 with one stderr line and no stdout. Built-ins print their theme token references in the command output.
+- `rg -n 'E:/|D:/|C:/|DFS1|Qisheng' skills/dfdesigner` returned zero matches. `Get-Item` verified both junctions against the same repository target.
+- `Get-NetTCPConnection -LocalPort 47800,47801 -State Listen` returned PID 24592 for both owner ports before and after the isolated final QA. The owner PID had changed since the baseline during concurrent P16 work. P15 made no requests against the owner ports. Preliminary headless runs inherited the owner profile path for the icon keeper. No fixture keeper using that profile was still running at inspection, and the final QA used the scratch profile for both Ego and its keeper.
+
+Evidence: `.scratch/2026-12-12-015-sidebar-type/` contains `default.png`, `hover.png`, `recoloured.png`, `api-recoloured.png`, `d3-comparison.png`, `metrics.json` and `cli.log`.
+
+Follow-ups: After acceptance, the owner runs `dfd open`, and the planner handles Q12's external instruction updates.
+
+Proposed AGENTS.md rules: Point `DFD_EGO_PROFILE` at the fixture's headless profile when running viewer QA because connecting the fixture's event stream also starts its icon keeper.
+
+Blocked: None.
+
+Summary: Matched the D3 typography, added persistent project colours and aliases with live regrouping, and installed the portable agent skill. P16 commits landed concurrently on the shared branch and are included in the plan-base range. All P15 acceptance checks passed against the isolated final fixture.
 
 ## Review
