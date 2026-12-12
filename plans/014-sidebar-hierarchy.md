@@ -79,7 +79,7 @@ The left bar reads as a list of projects instead of a wall of same-weight slugs.
 - QA follows AGENTS.md: fixture copy on its own ports (e.g. 47930/47931) and its own data folder under `.scratch/2026-12-12-014-sidebar/`; confirm the fixture owns the ports before registering; the owner's viewer is not restarted or registered into.
 
 ## Steps
-- [ ] S1 `src/ui/names.js`: `APPS`, `appFor(name)` (key/alias lookup, case-insensitive), `displayName(name)`, `subjectName(subject)`, `ago(time, now)` (Q6, Q7, Q9); add `tests/names.test.mjs` and list it in `tests/index.js`. Cases:
+- [x] S1 `src/ui/names.js`: `APPS`, `appFor(name)` (key/alias lookup, case-insensitive), `displayName(name)`, `subjectName(subject)`, `ago(time, now)` (Q6, Q7, Q9); add `tests/names.test.mjs` and list it in `tests/index.js`. Cases:
   - `02-wedge-weight` → {Wedge weight, 02}
   - `01b-final` → {Final, 01b}
   - `004-glance-dashboard` → {Glance dashboard, 004}
@@ -132,5 +132,7 @@ The left bar reads as a list of projects instead of a wall of same-weight slugs.
 ## Execution notes
 
 Baseline: `ae0e5558fbc36348d8a9059897fac69f77d27450`, 2026-12-12. `node --test tests/index.js` passed 32/32. The working tree was clean, and the only change since `cb64ca1` was the P14 plan and index entry. The owner viewer listened on 47800 and 47801 with PID 32924. Fixture ports 47930 and 47931 were free.
+
+- S1: `f7f8a81`. `node --test tests/names.test.mjs` passed 3/3.
 
 ## Review

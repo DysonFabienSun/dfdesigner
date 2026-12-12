@@ -46,7 +46,7 @@ test('re-infers legacy grouping and removes legacy fields on the next write', as
   const legacy = { ...metadata, project: 'Legacy', subject: 'QA', title: 'Previous title' };
   await writeFile(file, JSON.stringify({ passes: [legacy] }));
   assert.deepEqual(await registry.get(metadata.id, roots), {
-    ...metadata, project: 'Example', subject: '', title: 'Board',
+    ...metadata, project: 'Example', subject: '', title: 'Board', app: '',
   });
   assert.equal((await registry.list({ ...roots, gp: 'D:/Projects/Example', projects: 'D:/Elsewhere' }))[0].project, 'GP');
   assert.deepEqual(JSON.parse(await readFile(file, 'utf8')).passes, [legacy]);
@@ -56,13 +56,28 @@ test('re-infers legacy grouping and removes legacy fields on the next write', as
 
 test('uses another pass’s inferred project spelling in both list and get', async t => {
   const { registry } = await fixture(t);
-  const overridden = 'D:/Projects/dfdesigner/Overridden';
-  const overrides = { project: 'DFDesigner', subject: 'QA' };
+  const overridden = 'D:/Projects/toolkit/Overridden';
+  const overrides = { project: 'Toolkit', subject: 'QA' };
   await registry.register(overridden, roots, overrides);
-  assert.equal((await registry.get(passId(overridden), roots)).project, 'DFDesigner');
-  await registry.register('D:/Projects/dfdesigner/Inferred', roots, { project: 'Other' });
+  assert.equal((await registry.get(passId(overridden), roots)).project, 'Toolkit');
+  await registry.register('D:/Projects/toolkit/Inferred', roots, { project: 'Other' });
   const listed = await registry.list(roots);
-  assert.deepEqual(listed.map(pass => pass.project), ['dfdesigner', 'Other']);
+  assert.deepEqual(listed.map(pass => pass.project), ['toolkit', 'Other']);
   assert.deepEqual(await registry.get(passId(overridden), roots), listed[0]);
   assert.equal(listed[0].subject, 'QA');
+});
+
+test('assigns app colour from the final project after explicit overrides', async t => {
+  const { registry } = await fixture(t);
+  const folder = 'D:/Projects/dfdesigner/Board';
+  for (const [overrides, project, app] of [
+    [{}, 'DFDesigner', 'dfdesigner'],
+    [{ project: 'Fixture' }, 'Fixture', ''],
+    [{ project: 'dflow' }, 'dflow', 'dflow'],
+    [{ project: 'Video tool' }, 'Video tool', 'video'],
+  ]) {
+    const pass = await registry.register(folder, roots, overrides);
+    assert.equal(pass.project, project);
+    assert.equal(pass.app, app);
+  }
 });

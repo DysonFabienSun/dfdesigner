@@ -2,12 +2,16 @@ import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { inferGrouping, normalizePath } from './infer.mjs';
 import { createQueue, readJson, writeAtomic } from './storage.mjs';
+import { APPS } from './ui/names.js';
+
+const projectApps = new Map(Object.entries(APPS).flatMap(([key, { name }]) =>
+  [[key, key], [name.toLowerCase(), key]]));
 
 export function passId(folder) {
   return createHash('sha1').update(normalizePath(folder).toLowerCase()).digest('hex').slice(0, 12);
 }
 
-function storedPass({ project, subject, title, overrides = {}, ...pass }) {
+function storedPass({ project, subject, title, app, overrides = {}, ...pass }) {
   return { ...pass, overrides };
 }
 
@@ -20,14 +24,16 @@ function resolvePasses(passes, roots) {
     const first = inferredProjects.get(key);
     if (first) first.hasPeer = true;
     else inferredProjects.set(key, { id: pass.id, project: grouping.project });
-    return { ...pass, ...grouping, ...overrides };
+    return { pass: { ...pass, ...grouping, ...overrides }, projectOverridden: Object.hasOwn(overrides, 'project') };
   });
 
-  for (const pass of entries) {
-    const match = inferredProjects.get(pass.project.toLowerCase());
+  return entries.map(({ pass, projectOverridden }) => {
+    const key = pass.project.toLowerCase();
+    const match = inferredProjects.get(key);
     if (match && (match.id !== pass.id || match.hasPeer)) pass.project = match.project;
-  }
-  return entries;
+    pass.app = projectApps.get(key) ?? (projectOverridden ? '' : pass.app);
+    return pass;
+  });
 }
 
 export function createRegistry(dataDir) {

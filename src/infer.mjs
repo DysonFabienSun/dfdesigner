@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { APPS, appFor } from './ui/names.js';
 
 export function normalizePath(value) {
   const portable = value.replaceAll('\\', '/');
@@ -24,16 +25,22 @@ function projectSubject(segments) {
   return segments.slice(segments[0]?.toLowerCase() === '.scratch' ? 1 : 0, -1).join('/');
 }
 
+function folderApp(name) {
+  const app = appFor(name);
+  return app === 'video' ? '' : app;
+}
+
 function classify(folder, roots) {
   const absolute = normalizePath(folder);
   const parts = absolute.split('/');
   const title = stripDatePrefix(parts.at(-1) || parts.at(-2) || 'Pass');
   const scratchpad = absolute.match(/^.*?\/Temp\/claude\/[^/]+\/[^/]+\/scratchpad(?=\/|$)/i);
-  if (scratchpad) return { root: scratchpad[0], project: 'Scratchpad', subject: '', title };
+  if (scratchpad) return { root: scratchpad[0], project: 'Scratchpad', subject: '', title, app: '' };
   const orcaChat = absolute.match(/^.*?\/orca\/chat-scratch\/[^/]+/i);
-  if (orcaChat) return { root: orcaChat[0], project: 'Orca chat', subject: '', title };
+  if (orcaChat) return { root: orcaChat[0], project: 'Orca chat', subject: '', title, app: '' };
   let project = parts.at(-3) ?? '';
   let subject = '';
+  let app = '';
   const pathStyle = /^[a-z]:\//i.test(absolute) ? path.win32 : path;
   let root = pathStyle.dirname(pathStyle.dirname(absolute));
 
@@ -44,6 +51,7 @@ function classify(folder, roots) {
   if (projectPath.length) {
     const [projectFolder] = projectPath;
     project = projectFolder.match(/^[\d-]+, Project, (.+) mk\d+$/i)?.[1] ?? projectFolder;
+    app = folderApp(project);
     subject = projectSubject(projectPath.slice(1));
     root = pathStyle.join(roots.projects, projectFolder);
   } else if (gpFirst) {
@@ -52,23 +60,36 @@ function classify(folder, roots) {
     subject = (archived ? gpRest[0] : gpFirst) ?? '';
     root = pathStyle.join(roots.gp, gpFirst, archived ? subject : '');
   } else if (artPath.length) {
-    project = 'DFDesign art';
     const parent = artPath.slice(0, -1);
     if (parent.at(-1)?.toLowerCase() === 'passes') parent.pop();
-    subject = parent.join('/');
+    const [kind = '', appFolder = ''] = parent;
+    const section = kind.toLowerCase() === 'icon-themes' ? 'Icon' : kind.toLowerCase() === 'app-themes' ? 'UI' : '';
+    const owner = section ? folderApp(appFolder) : '';
+    app = owner || 'dfdesign';
+    subject = owner ? section : parent.join('/');
     root = pathStyle.dirname(normalizePath(roots.art));
   } else {
     const worktree = parts.findIndex((part, index) => index < parts.length - 1 && /-wt$/i.test(part));
     if (worktree !== -1) {
       const branch = parts.slice(0, worktree + 2).join('/');
       project = parts[worktree].slice(0, -3);
+      app = folderApp(project);
       subject = projectSubject(parts.slice(worktree + 2));
       // A nested pass can already have a serving root inside the branch.
       if (normalizePath(root).length < branch.length) root = branch;
+    } else {
+      const owner = parts.slice(0, -1).findLastIndex(part => folderApp(part));
+      if (owner !== -1) {
+        app = folderApp(parts[owner]);
+        if (owner < parts.length - 3 && project.toLowerCase() !== '.scratch') subject = project;
+      }
     }
   }
 
-  return { root: normalizePath(root), project, subject: subject.split('/').map(stripDatePrefix).join('/'), title };
+  return {
+    root: normalizePath(root), project: APPS[app]?.name ?? project,
+    subject: subject.split('/').map(stripDatePrefix).join('/'), title, app,
+  };
 }
 
 export function inferGrouping(folder, roots) {
