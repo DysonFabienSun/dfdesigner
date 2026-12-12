@@ -21,7 +21,7 @@ Status board for this repository. One plan is `in progress` at a time. Statuses:
 | P15 | [Sidebar type, project colours by command, packaged skill](015-sidebar-type-and-project-colours.md) | done | 2026-12-12 | Accepted after R2; R1-B..E fixed by planner |
 | P16 | [Own taskbar group; icon keeper exits with its window](016-taskbar-identity.md) | done | 2026-12-12 | Accepted; R1-A fix sent; from DFtawave P5 R1-A/R1-C; written as 015 |
 | P17 | [External links open in the owner's main Ego](017-external-links-main-ego.md) | done | 2026-12-12 | Accepted after R1 |
-| P18 | [Sidebar: project icons, drag order, band rail](018-sidebar-icons-order-rail.md) | ready | 2026-12-12 | From DFDesigner D4–D4c |
+| P18 | [Sidebar: project icons, drag order, band rail](018-sidebar-icons-order-rail.md) | in progress | 2026-12-12 | From DFDesigner D4–D4c |
 | P19 | [`dfd show` glows on the taskbar instead of taking focus](019-show-glows-in-background.md) | ready | 2026-12-12 | Owner request 2026-12-12 |
 
 ## Ideas

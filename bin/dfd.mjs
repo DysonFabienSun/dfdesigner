@@ -10,7 +10,7 @@ import { BOARD_PORT, DATA_DIR, ensureDataDir, HOST, PORT, URL_BASE } from '../sr
 import { projectError } from '../src/projects.mjs';
 import { serverAction, sourceVersion } from '../src/version.mjs';
 
-const usage = 'Usage: dfd show <folder or file> [--project NAME] [--subject NAME] [--title NAME] [--no-window] | dfd open | dfd stop | dfd project [<name> (--color <#RRGGBB|#RGB> [--ground <hex>] [--alias <folder>]... | --clear)]';
+const usage = 'Usage: dfd show <folder or file> [--project NAME] [--subject NAME] [--title NAME] [--no-window] | dfd open | dfd stop | dfd project [<name> ([--color <#RRGGBB|#RGB> [--ground <hex>]] [--icon <png> | --no-icon] [--alias <folder>]... | --clear)]';
 const portError = port => new Error(`Port ${port} is in use by a service other than DFDesigner.`);
 const timeoutError = () => new Error(`DFDesigner did not start within 5 seconds. See ${path.join(DATA_DIR, 'server.log')}.`);
 const root = fileURLToPath(new URL('../src/', import.meta.url));
@@ -156,8 +156,8 @@ async function show(args) {
   console.log(result.pass.id);
 }
 
-function printProject({ name, color, ground, aliases, source }) {
-  console.log(`${name}  ${color}  ${ground}  aliases: ${aliases.join(', ')}  (${source})`);
+function printProject({ name, color, ground, aliases, source, icon }) {
+  console.log(`${name}  ${color}  ${ground}  aliases: ${aliases.join(', ')}  (${source})  icon: ${icon ?? 'none'}`);
 }
 
 async function project(args) {
@@ -170,13 +170,17 @@ async function project(args) {
         color: { type: 'string' },
         ground: { type: 'string' },
         alias: { type: 'string', multiple: true },
+        icon: { type: 'string' },
+        'no-icon': { type: 'boolean' },
         clear: { type: 'boolean' },
       },
     });
-    const { alias, ...flags } = values;
-    if (positionals.length !== 1 || (!flags.clear && flags.color === undefined)) throw new Error(usage);
+    const { alias, icon, 'no-icon': noIcon, ...flags } = values;
+    if (positionals.length !== 1 || !Object.keys(values).length) throw new Error(usage);
     change = { name: positionals[0], ...flags };
     if (alias !== undefined) change.aliases = alias;
+    if (icon !== undefined) change.icon = path.resolve(icon);
+    if (noIcon !== undefined) change.noIcon = noIcon;
     const error = projectError(change);
     if (error) throw new Error(error);
   }

@@ -46,7 +46,7 @@ test('re-infers legacy grouping and removes legacy fields on the next write', as
   const legacy = { ...metadata, project: 'Legacy', subject: 'QA', title: 'Previous title' };
   await writeFile(file, JSON.stringify({ passes: [legacy] }));
   assert.deepEqual(await registry.get(metadata.id, roots), {
-    ...metadata, project: 'Example', subject: '', title: 'Board', app: '', colour: '', ground: '',
+    ...metadata, project: 'Example', subject: '', title: 'Board', app: '', colour: '', ground: '', icon: '',
   });
   assert.equal((await registry.list({ ...roots, gp: 'D:/Projects/Example', projects: 'D:/Elsewhere' }))[0].project, 'GP');
   assert.deepEqual(JSON.parse(await readFile(file, 'utf8')).passes, [legacy]);

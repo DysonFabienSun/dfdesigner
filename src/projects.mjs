@@ -1,4 +1,6 @@
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { mkdir, open, readdir, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { createQueue, readJson, writeAtomic } from './storage.mjs';
 import { APPS } from './ui/names.js';
@@ -9,20 +11,30 @@ const appKey = name => builtInKeys.get(name) ?? name;
 const isHex = value => typeof value === 'string' && /^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(value);
 const isLabel = value => typeof value === 'string' && value.trim() !== '' && !/[\x00-\x1f\x7f\u2028\u2029]/u.test(value);
 const readProjects = file => readJson(file, { projects: {} });
+const iconLimit = 1024 * 1024;
+const pngSignature = Buffer.from('89504e470d0a1a0a', 'hex');
+const iconError = 'Expected a PNG file up to 1 MB.';
+export const iconFilename = /^[a-f0-9]{16}\.png$/;
 // Hex values of the built-in app tokens, so listings show real colours.
 const tokenHex = new Map([...readFileSync(new URL('./ui/tokens.css', import.meta.url), 'utf8')
   .matchAll(/--dfs-app-([\w-]+)-(main|dark):\s*(#[\da-f]{3,6})/gi)].map(([, key, kind, hex]) => [`${key}-${kind}`, hex]));
 
 export function projectError(change) {
   if (!isLabel(change?.name)) return 'Expected a project name.';
-  const { clear, color, ground, aliases } = change;
+  const { clear, color, ground, aliases, icon, noIcon } = change;
   if (clear === true) {
     return Object.keys(change).some(key => key !== 'clear' && key !== 'name')
       ? '--clear cannot be combined with other flags.' : '';
   }
   if (clear !== undefined) return 'Expected --clear to be enabled.';
-  if (color === undefined) return 'Expected --color or --clear.';
-  if (!isHex(color) || (ground !== undefined && !isHex(ground))) return 'Expected a colour like #E0A040.';
+  if (ground !== undefined && color === undefined) return 'Expected --color with --ground.';
+  if (icon !== undefined && noIcon === true) return '--icon cannot be combined with --no-icon.';
+  if (icon !== undefined && (typeof icon !== 'string' || !path.isAbsolute(icon))) return iconError;
+  if (noIcon !== undefined && noIcon !== true) return 'Expected --no-icon to be enabled.';
+  if ([color, icon, noIcon, aliases].every(value => value === undefined)) {
+    return 'Expected --color, --icon, --no-icon, --alias or --clear.';
+  }
+  if ((color !== undefined && !isHex(color)) || (ground !== undefined && !isHex(ground))) return 'Expected a colour like #E0A040.';
   if (aliases !== undefined && (!Array.isArray(aliases) || !aliases.every(isLabel))) return 'Expected folder aliases.';
   return '';
 }
@@ -37,7 +49,7 @@ export async function readApps(dataDir) {
 }
 
 export function projectColours(key, app) {
-  if (!app) return { colour: '', ground: '' };
+  if (!app?.color && !Object.hasOwn(APPS, key)) return { colour: '', ground: '' };
   return {
     colour: app.color ?? `var(--dfs-app-${key}-main)`,
     ground: app.ground ?? (app.color
@@ -46,20 +58,59 @@ export function projectColours(key, app) {
   };
 }
 
-function listEntry(key, app) {
-  if (app.color) return { name: app.name, color: app.color, ground: app.ground ?? 'auto', aliases: app.aliases ?? [], source: 'set' };
+export function projectIcon(app) {
+  return iconFilename.test(app?.icon) ? '/project-icons/' + app.icon : '';
+}
+
+function listEntry(key, app, iconDir) {
   const { colour, ground } = projectColours(key, app);
-  return { name: app.name, color: tokenHex.get(`${key}-main`) ?? colour, ground: tokenHex.get(`${key}-dark`) ?? ground,
-    aliases: app.aliases ?? [], source: 'built-in' };
+  return {
+    name: app.name,
+    color: app.color ?? tokenHex.get(key + '-main') ?? colour,
+    ground: app.color ? app.ground ?? 'auto' : tokenHex.get(key + '-dark') ?? ground,
+    aliases: app.aliases ?? [],
+    source: app.color ? 'set' : 'built-in',
+    icon: projectIcon(app) ? path.join(iconDir, app.icon) : null,
+  };
+}
+
+async function readIcon(source) {
+  try {
+    const file = await open(source, 'r');
+    try {
+      const info = await file.stat();
+      if (!info.isFile() || info.size > iconLimit) return;
+      const chunks = [];
+      for await (const chunk of file.createReadStream({ end: iconLimit, autoClose: false })) chunks.push(chunk);
+      const bytes = Buffer.concat(chunks);
+      if (bytes.length <= iconLimit && bytes.subarray(0, pngSignature.length).equals(pngSignature)) return bytes;
+    } finally {
+      await file.close();
+    }
+  } catch {
+    return undefined;
+  }
+}
+
+async function removeUnusedIcons(iconDir, projects) {
+  const referenced = new Set([...projects.values()].map(project => project.icon));
+  const entries = await readdir(iconDir, { withFileTypes: true }).catch(error => {
+    if (error.code !== 'ENOENT') throw error;
+    return [];
+  });
+  for (const entry of entries) {
+    if (entry.isFile() && !referenced.has(entry.name)) await rm(path.join(iconDir, entry.name), { force: true });
+  }
 }
 
 export function createProjects(dataDir) {
   const file = path.join(dataDir, 'projects.json');
+  const iconDir = path.join(dataDir, 'project-icons');
   const enqueue = createQueue();
   return {
     async list() {
       const apps = await readApps(dataDir);
-      return Object.entries(apps).map(([key, app]) => listEntry(key, app));
+      return Object.entries(apps).map(([key, app]) => listEntry(key, app, iconDir));
     },
     set(change) {
       const error = projectError(change);
@@ -76,17 +127,32 @@ export function createProjects(dataDir) {
             stored.delete(entry);
           }
         }
-        let project = Object.hasOwn(APPS, key) ? APPS[key] : null;
+        const builtIn = Object.hasOwn(APPS, key) ? APPS[key] : null;
+        let project = builtIn;
         if (!change.clear) {
-          // Without --alias, keep the stored aliases, else the built-in ones.
-          const { color, ground, aliases = previous?.aliases ?? APPS[key]?.aliases ?? [] } = change;
-          project = { name, color, ground, aliases: aliases.map(alias => alias.trim()) };
+          const { color, ground, aliases = previous?.aliases ?? builtIn?.aliases ?? [] } = change;
+          project = { name, color: previous?.color, ground: previous?.ground, icon: previous?.icon,
+            aliases: aliases.map(alias => alias.trim()) };
+          if (color !== undefined) Object.assign(project, { color, ground });
+          if (change.noIcon) delete project.icon;
+          if (change.icon !== undefined) {
+            const bytes = await readIcon(change.icon);
+            if (!bytes) return { error: iconError };
+            project.icon = createHash('sha256').update(bytes).digest('hex').slice(0, 16) + '.png';
+            const copy = path.join(iconDir, project.icon);
+            await mkdir(iconDir, { recursive: true });
+            await stat(copy).catch(async error => {
+              if (error.code !== 'ENOENT') throw error;
+              await writeAtomic(copy, bytes);
+            });
+          }
           stored.set(name.toLowerCase(), project);
         }
         if (!change.clear || previous) {
           await writeAtomic(file, JSON.stringify({ projects: Object.fromEntries(stored) }, null, 2) + '\n');
+          await removeUnusedIcons(iconDir, stored);
         }
-        return { project: project && listEntry(key, project) };
+        return { project: project && listEntry(key, project, iconDir) };
       });
     },
   };

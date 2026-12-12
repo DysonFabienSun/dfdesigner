@@ -1,7 +1,7 @@
 # P18 — Sidebar: project icons, drag order, band rail
 <!-- File plans/018-sidebar-icons-order-rail.md; ID P18 (P7 = plans/007). IDs: DFDesign standards/ids.md. -->
 
-Status: ready
+Status: in progress
 Base: 71ea727
 Created: 2026-12-12 · Approved: 2026-12-12 (owner: go)
 
@@ -93,7 +93,7 @@ Each project in the left bar shows its own Orca project icon, set by agents with
 - Recent, the main pane and band membership rules are unchanged.
 
 ## Steps
-- [ ] S1 Icons in the data model.
+- [x] S1 Icons in the data model.
   - `src/projects.mjs`:
     - icon validation, the copy and hash, unreferenced-file cleanup, per-field merge in `set` (Q2–Q3), `listEntry` icon and source (Q5);
     - extend `projectColours` or add `projectIcon` so passes get `icon` (Q4).
@@ -151,5 +151,7 @@ Each project in the left bar shows its own Orca project icon, set by agents with
 - DFDesign skill text (`dfs-icons`, `design/mascot-and-icons.md`) pointing at `--icon`. The planner does that on a DFDesign branch.
 
 ## Execution notes
+
+Baseline: b2a3196, 2026-12-12. Projects, registry and names tests passed (13/13). The only commit since 71ea727 added plans 018 and 019. The fixture must copy the app into scratch and change its hard-coded ports there.
 
 ## Review

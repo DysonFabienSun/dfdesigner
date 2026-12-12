@@ -1,9 +1,10 @@
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BOARD_PORT, BOARD_URL, DATA_DIR, ensureDataDir, HOST, PORT, readRoots, URL_BASE } from './config.mjs';
 import { createRegistry } from './registry.mjs';
-import { createProjects } from './projects.mjs';
+import { createProjects, iconFilename } from './projects.mjs';
 import { inspectPass, itemKind, passFileUrl, safePassFile, servePassFile } from './pass.mjs';
 import { servingRoot } from './infer.mjs';
 import { createState } from './state.mjs';
@@ -268,6 +269,17 @@ async function handle(request, response, pathname) {
       const roots = await readRoots();
       const pass = await registry.get(details[1], roots);
       return pass ? json(response, 200, await passDetails(pass, roots)) : json(response, 404, { error: 'Unknown pass' });
+    }
+    const iconPrefix = '/project-icons/';
+    if (pathname.startsWith(iconPrefix)) {
+      const name = pathname.slice(iconPrefix.length);
+      if (!iconFilename.test(name)) return json(response, 404, { error: 'Not found' });
+      const body = await readFile(path.join(DATA_DIR, 'project-icons', name)).catch(error => {
+        if (error.code !== 'ENOENT' && error.code !== 'EISDIR') throw error;
+      });
+      if (!body) return json(response, 404, { error: 'Not found' });
+      response.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'max-age=31536000, immutable' });
+      return response.end(body);
     }
     const file = uiFiles.get(pathname);
     if (file) {
