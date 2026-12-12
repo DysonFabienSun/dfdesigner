@@ -1,0 +1,143 @@
+# P15 — Sidebar type, project colours by command, packaged skill
+<!-- File plans/015-sidebar-type-and-project-colours.md; ID P15 (P7 = plans/007). IDs: DFDesign standards/ids.md. -->
+
+Status: ready
+Base: aca10e4
+Created: 2026-12-12 · Approved: 2026-12-12
+
+> **Executor:** read this whole file and `AGENTS.md` first. The Decisions are settled; don't relitigate them. Work the Steps in order, one commit per step where practical, and tick each box as it lands. Record baseline, results, deviations and follow-ups under Execution notes only. Stop and ask if a step conflicts with the code. Set Status to `review` when every step is done.
+
+## Goal
+P14's sidebar reads cleanly:
+- Project headers are no longer oversized.
+- Subject labels read as headings in the project's colour.
+- Number tags and ages sit on the name's baseline, with tags in one column.
+
+Agents can give any project a sidebar colour themselves with `dfd project`, and that also tells DFDesigner which folders belong to it. DFDesigner ships its own agent skill inside the repo, so it can be moved or shared on its own.
+
+## Context
+- Design pass D3: DFDesign `art/app-themes/dfdesigner/passes/03-sidebar-type/board.html`. Owner screenshot, measurements and decisions are in the same folder's `FEEDBACK.md` → D3.
+  - The board renders frozen copies of `src/ui/sidebar.js` and `app.css` (in `assets/ui/`), with the chosen CSS layered on top as `.after` rules.
+  - Those rules are the reference for S1. The D3 options are `q1-b`, `q2-c` and `q3-b`, plus the "applied in every variant" block.
+- Measured on the shipped sidebar (owner screenshot, 1× ink), and in the mock with the fix:
+
+  | Measure | Shipped | With the fix |
+  |---|---|---|
+  | Tag baseline | 2 px above the name | 0 px |
+  | Age baseline | 1 px above | 0 px |
+  | Project count · age | 2 px above the project name | 0 px |
+  | Rows | 29.5 px | 28–29 px |
+
+  Tags are ragged in the shipped sidebar, starting at x 134 · 83 · 160. The cause of the offsets is `align-items: center` on `.pass-link`, `.row-meta` and `.project-toggle` in `src/ui/app.css`.
+- Sidebar code:
+  - `src/ui/sidebar.js` `passRow()` builds `.pass-link` (name, recent project, tag) and `.row-slot` (`.row-meta` with age and starred mark, `.row-actions` with star/hide).
+  - `renderProject()` sets `--project-colour`/`--project-ground` from `pass.app` as `var(--dfs-app-<key>-main|dark)` via `setProjectColours()`.
+- Apps table: `src/ui/names.js` `APPS` (9 built-in keys, names, `dftawave` alias `datawave`) and `appFor()`.
+  - Used by `src/infer.mjs` `classify()` (`folderApp`, art `icon-themes`/`app-themes` rule, fallback app folder) and `src/registry.mjs` (`projectApps`, app after overrides).
+  - P14-R1-A: new apps such as dfstation are missing from the table, so their art lands under DFDesign.
+- CLI: `bin/dfd.mjs` has commands `show`, `open` and `stop`, its `usage` string, `startServer({ restart })` and `parseArgs`.
+  - The server keeps app data in the DFDesigner data folder (`src/config.mjs` `DATA_DIR`) via `src/storage.mjs` `readJson`/`writeAtomic`/`createQueue`, as in `src/state.mjs`.
+  - Server events: `src/events.mjs`, sent from `src/server.mjs` (`show`, `reload`, `snapshot`) and handled in `src/ui/app.js`.
+- Agent instructions for `dfd` today are spread across the owner's global `CLAUDE.md` (HTML Output section), DFDesign `skills/dfs-design/SKILL.md`, `skills/dfs-icons/SKILL.md` and DFDesign `standards/ids.md` (`picks`). All of them hard-code `node "E:/…/bin/dfd.mjs"`. `dfd` is not on PATH on this machine.
+
+## Decisions
+- Q1 Baseline (D3-fix), in `app.css`:
+  - `.pass-row` and `.pass-link`: `align-items: baseline`; `.pass-link` `line-height: 18px`.
+  - `.recent-square`: `align-self: center`.
+  - `.row-slot`: `display: block`.
+  - `.row-meta`: `display: flex; align-items: baseline; font-size: 13px; line-height: 18px`, keeping the existing end alignment, gap and padding. The age and starred mark keep 11 px.
+  - `.row-actions`: `position: absolute; inset: 0 0 0 auto; width: 48px` (`.pass-row` is already `position: relative`), keeping the existing hover swap.
+  - `.project-toggle`: `align-items: baseline`; `.project-badge` and `.project-toggle::before`: `align-self: center`.
+- Q2 Project header (owner: D3-Q1b): `.project-badge` 14×14 px; `.project-name` 13 px, weight 600. Everything else in the header is unchanged: 30 px min-height, 8 px gap, older-band text2/500 and 70% badge.
+- Q3 Subject label (owner: D3-Q2c): `.subject-label` 12 px, weight 600, letter-spacing 0, padding 9 px 8 px 2 px 32px, colour `color-mix(in srgb, var(--project-colour) 80%, var(--dfs-night-text))`. Projects without a colour use `var(--dfs-night-text)`, not the grey mix.
+- Q4 Tag column (owner: D3-Q3b): `.pass-tag` `margin-inline-start: auto; text-align: right`, so tags right-align just before the age column in tree rows as they already do in Recent.
+- Q5 Command (owner: Q4a):
+  - `dfd project` with no arguments prints every known project with a colour, one per line: `<name>  <colour>  <ground or "auto">  aliases: <a, b>  (<built-in|set>)`.
+  - `dfd project <name> --color <#RRGGBB|#RGB> [--ground <hex>] [--alias <folder>]...` creates or replaces the stored entry for that name and prints it. Repeating `--alias` adds several; giving any `--alias` replaces the stored alias list.
+  - `dfd project <name> --clear` removes the stored entry; a built-in app reverts to its built-in look.
+  - Errors exit 1 with one line: a bad hex (`Expected a colour like #E0A040.`), no `--color` and no `--clear` (usage), or `--clear` combined with other flags.
+  - The CLI talks to the server: `POST /api/projects`, `GET /api/projects`. It starts the server if needed like `show`, with `restart: false`.
+- Q6 Storage: `<DATA_DIR>/projects.json` = `{ "projects": { "<lower-case name>": { "name", "color", "ground"?, "aliases": [] } } }`. It is written by the server through a queue with `writeAtomic`, like `state.mjs`. Nothing is written into project or pass folders.
+- Q7 App table:
+  - The effective table = built-in `APPS` merged with stored entries.
+  - A stored entry with the same lower-case name as a built-in replaces its colour, ground and aliases, but keeps the built-in key's folder matching.
+  - Keys: the built-in key, or the stored entry's lower-case name.
+  - Folder matching (`appFor`) uses the key, the name and the aliases, case-insensitively. `video` still has no folder matching.
+  - `classify()` and `resolvePasses()` take the effective table instead of importing a fixed one (`registry.list(roots)` reads `projects.json`). `servingRoot` and pass IDs are unchanged.
+- Q8 Colours to the UI: each listed pass carries `colour` and `ground` strings, and the sidebar sets them as `--project-colour`/`--project-ground` directly.
+  - Built-in apps with no stored entry: `var(--dfs-app-<key>-main)` / `var(--dfs-app-<key>-dark)`.
+  - Stored entries: their hex values. A missing ground becomes `color-mix(in srgb, <colour> 22%, var(--dfs-night-c0))`.
+  - No colour: both empty, which keeps the neutral grey defaults.
+- Q9 Live update: after a successful `POST /api/projects`, the server sends a `projects` event; `app.js` reloads the pass list and redraws, so an open viewer recolours without a reload.
+- Q10 Skill (owner: Q5a): `skills/dfdesigner/SKILL.md` in this repo, Claude/Codex skill format.
+  - Frontmatter: `name: dfdesigner`; a description triggering on showing HTML boards, images, GIFs or videos to the owner, design passes, `picks`, or setting a project's sidebar colour.
+  - Body, impersonal and short:
+    - What DFDesigner is.
+    - `dfd` = `node "<this skill's folder>/../../bin/dfd.mjs"`, or `dfd` if on PATH.
+    - `dfd show <folder|file>` and its flags, `dfd open`, `dfd stop`.
+    - Check before handing over: `--no-window`, then `<pass>/.dfd/snapshots/<file>.png`.
+    - Pass folder naming: a 2–4 word lowercase hyphenated slug; the folder name is the sidebar title, and a leading number becomes a tag.
+    - What shows: top-level files only; a single HTML board plus a thumbnail strip, else a grid; optional `pass.yaml`.
+    - Questions on boards: `data-q`, `data-opt`, `data-rec`; `selections.yaml`; `picks` rules (unclicked = recommendation, text overrides, deny = ask; the chat reply wins).
+    - Project colours: when to set one (a project's first pass, or when the owner asks), the `dfd project` syntax, and that `--alias` makes art folders and stray folders group under it.
+    - The viewer never edits pass folders.
+  - No owner-specific paths, names or drives.
+- Q11 Install: `README.md` gets an "Agent skill" section. It says to link `skills/dfdesigner` into the agent's skills folder, with the Windows command `New-Item -ItemType Junction -Path <skills>/dfdesigner -Target <repo>/skills/dfdesigner`. As part of S5, the executor creates that junction for Claude (`C:/Users/DFS1/.claude/skills/dfdesigner`) and for its own Codex skills folder. A junction is a link, not a copy, so it adds no data on C:.
+- Q12 Outside this repo: the planner, not the executor, updates the owner's `CLAUDE.md` HTML Output section and DFDesign `skills/dfs-design` and `skills/dfs-icons` to defer to the `dfdesigner` skill, after acceptance (DFDesign branch worktree, merged on the owner's approval).
+
+## Constraints
+- AGENTS.md: viewer only (no writes to pass folders), 127.0.0.1 only, no new npm dependency, no build step, impersonal UI text.
+- Registry and state formats unchanged; `projects.json` is new and optional (absent = built-ins only).
+- Existing `dfd show/open/stop` behaviour and output unchanged.
+- QA on a fixture copy with its own ports (e.g. 47950/47951) and data folder under `.scratch/2026-12-12-015-sidebar-type/`. Confirm the fixture owns the ports before any `dfd` call against it. The owner's viewer is not restarted, registered into, or given projects.
+
+## Steps
+- [ ] S1 Sidebar type (Q1–Q4) in `src/ui/app.css`; also Q3's no-colour fallback.
+  - Check: fixture screenshot of the default state, compared side by side with the D3 board's After panel (D3 picks: 1b, 2c, 3b).
+  - Ink measurements on the fixture screenshot (as `D3` did) for ≥ 4 tree rows, one Recent row and one project header: name, tag and age bottoms equal, within ±0 px on rows without descenders; tag right edges within 1 px; rows 28–30 px. Record them.
+  - Hover screenshot: actions shown, age hidden, row height unchanged.
+- [ ] S2 Effective app table (Q7) through `names.js`, `infer.mjs` and `registry.mjs`; a `projects.json` reader (`src/projects.mjs`).
+  - Tests:
+    - A stored `DFStation` with alias `dfstation` groups `art/icon-themes/dfstation/passes/01-x` as DFStation / Icon.
+    - A projects-root `…, Project, dfstation mk1` gives project DFStation.
+    - A stored entry for `DFlow` keeps dflow folder matching.
+    - Absent `projects.json` changes nothing (existing tests pass unchanged).
+  - Check: `node --test tests/infer.test.mjs tests/registry.test.mjs tests/names.test.mjs`.
+- [ ] S3 Server API and colours on passes (Q6, Q8, Q9): `GET`/`POST /api/projects` with validation, `colour`/`ground` on `/api/passes` and `/api/pass/:id`, `projects` event; `app.js` and `sidebar.js` use `pass.colour`/`pass.ground`.
+  - Tests for the store: create, replace, clear, bad hex rejected, atomic write.
+  - Check: those tests, plus a fixture check that a `POST` recolours an open headless viewer without reload (screenshot before/after).
+- [ ] S4 CLI `dfd project` (Q5) and the `usage` string.
+  - Check on the fixture:
+    - list, set (`--color`, `--ground`, two `--alias`), set without `--ground` (auto), `--clear` of a built-in override, and the three error cases.
+    - Each prints the specified line and exit code. Log under `.scratch/…/cli.log`.
+- [ ] S5 Skill and install (Q10, Q11): `skills/dfdesigner/SKILL.md`, README "Agent skill" section, and both junctions created.
+  - Check: `rg -n "E:/|D:/|C:/|DFS1|Qisheng" skills/dfdesigner` → no matches. Listing the two skills folders shows `dfdesigner` resolving to the repo folder.
+- [ ] S6 Docs: `SPEC.md`:
+  - Window → Left bar: the type rules in brief.
+  - Showing: `dfd project`.
+  - Grouping: stored projects take part.
+  - Add `projects.json` to what the data folder holds.
+
+  Mark F-ideas only if new ones arise. Check: the diff reads as those edits.
+
+## Acceptance checks
+- [ ] `node --test tests/index.js` → all pass.
+- [ ] Fixture sidebar (night theme, 1100×1000, headless Ego): `default.png`, `hover.png`, and `recoloured.png` after `dfd project DFStation --color "#E0A040" --alias dfstation`, with a dfstation art pass in the registry. They show:
+  - The D3 After look: 14 px badges, 13 px / 600 names, subject labels in the project colour, tags in one column.
+  - The measured baselines recorded in S1.
+  - The dfstation pass under DFStation in amber, without a page reload.
+- [ ] `dfd project` lists built-ins and stored entries; `--clear` reverts; bad input exits 1 with the specified lines (`cli.log`).
+- [ ] `skills/dfdesigner/SKILL.md` has no machine-specific paths; both junctions exist.
+- [ ] The owner viewer on 47800/47801 is untouched (same PID before and after QA). After acceptance the owner runs `dfd open` (new server code).
+
+## Out of scope
+- Editing colours from the viewer UI.
+- Per-pass colours.
+- Changing the D2 structure (bands, folding, Recent).
+- Owner `CLAUDE.md` and DFDesign skill edits (Q12, planner after acceptance).
+- `npm link` / putting `dfd` on PATH.
+- Worktree art paths (P14-R1-B).
+
+## Execution notes
+
+## Review
