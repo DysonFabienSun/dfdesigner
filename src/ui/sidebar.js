@@ -35,38 +35,11 @@ function passRow(pass, context) {
   return row;
 }
 
-function passGroup(parent, passes, project, subject, context) {
-  const older = [];
-  let recentCount = 0;
-  for (const pass of passes) {
-    if (concealed(pass, context.hidden)) {
-      parent.append(passRow(pass, context));
-      continue;
-    }
-    if (recentCount++ < 3 || context.starred.has(pass.id)) parent.append(passRow(pass, context));
-    else older.push(pass);
-  }
-  if (!older.length) return;
-  const key = JSON.stringify([context.period, project, subject]);
-  const opened = context.expanded.has(key);
-  const button = element('button', 'older', `Older (${older.length})`);
-  button.dataset.groupKey = key;
-  button.setAttribute('aria-expanded', opened);
-  button.onclick = () => context.update('expanded', key, !opened);
-  parent.append(button);
-  if (opened) {
-    const section = element('div', 'older-passes');
-    section.append(...older.map(pass => passRow(pass, context)));
-    parent.append(section);
-  }
-}
-
 const DAY = 24 * 60 * 60 * 1000;
 
 // Time sections below Recent, by when a pass was last shown. Empty sections are left out.
 const periods = [
   ['day', 'Within 24 hours', (age) => age < DAY],
-  ['3days', 'Within 3 days', (age) => age < 3 * DAY],
   ['week', 'Within a week', (age) => age < 7 * DAY],
   ['month', 'This month', (age, time, now) => time.getFullYear() === now.getFullYear() && time.getMonth() === now.getMonth()],
   ['year', 'This year', (age, time, now) => time.getFullYear() === now.getFullYear()],
@@ -99,7 +72,7 @@ function renderTree(parentBlock, passes, context) {
         parent.append(element('h3', 'subject-title', subject));
         section.append(parent);
       }
-      passGroup(parent, entries, project, subject, context);
+      parent.append(...entries.map(pass => passRow(pass, context)));
     }
     parentBlock.append(section);
   }
@@ -112,14 +85,12 @@ export function renderSidebar(passes, state, chosen, showingHidden, update) {
   const row = focused?.closest('.pass-row');
   const action = focused?.classList.contains('row-action') && (focused.classList.contains('star') ? '.star' : '.hide');
   const recentRow = Boolean(row?.closest('.recent'));
-  const olderKey = focused?.dataset.groupKey;
   const periodKey = focused?.dataset.periodKey;
 
   const starred = new Set(state.starred);
   const hidden = new Set(state.hidden);
-  const expanded = new Set(state.expanded);
   const collapsed = new Set(state.collapsed ?? []);
-  const context = { chosen, starred, hidden, expanded, update };
+  const context = { chosen, starred, hidden, update };
   const recent = element('section', 'recent');
   recent.append(element('h2', 'section-label', 'Recent'));
   for (const pass of passes.filter(pass => !concealed(pass, hidden)).slice(0, 10)) {
@@ -140,7 +111,7 @@ export function renderSidebar(passes, state, chosen, showingHidden, update) {
     toggle.setAttribute('aria-expanded', open);
     toggle.onclick = () => update('collapsed', key, open);
     block.append(toggle);
-    if (open) renderTree(block, inPeriod, { ...context, period });
+    if (open) renderTree(block, inPeriod, context);
     tree.append(block);
   }
   scroller.replaceChildren(recent, tree);
@@ -149,9 +120,6 @@ export function renderSidebar(passes, state, chosen, showingHidden, update) {
     const replacement = [...scroller.querySelectorAll('.pass-row')].find(candidate =>
       candidate.dataset.passId === row.dataset.passId && Boolean(candidate.closest('.recent')) === recentRow);
     replacement?.querySelector(action || '.pass-link')?.focus({ preventScroll: true });
-  } else if (olderKey) {
-    [...scroller.querySelectorAll('.older')].find(button => button.dataset.groupKey === olderKey)
-      ?.focus({ preventScroll: true });
   } else if (periodKey) {
     [...scroller.querySelectorAll('.period-toggle')].find(button => button.dataset.periodKey === periodKey)
       ?.focus({ preventScroll: true });
