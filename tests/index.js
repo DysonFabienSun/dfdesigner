@@ -1,4 +1,5 @@
 import './infer.test.mjs';
+import './names.test.mjs';
 import './registry.test.mjs';
 import './pass.test.mjs';
 import './selections.test.mjs';

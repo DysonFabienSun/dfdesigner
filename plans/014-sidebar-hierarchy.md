@@ -1,7 +1,7 @@
 # P14 — Sidebar hierarchy: projects first, app colours, readable names
 <!-- File plans/014-sidebar-hierarchy.md; ID P14 (P7 = plans/007). IDs: DFDesign standards/ids.md. -->
 
-Status: ready
+Status: in progress
 Base: cb64ca1
 Created: 2026-12-12 · Approved: 2026-12-12
 
@@ -130,5 +130,7 @@ The left bar reads as a list of projects instead of a wall of same-weight slugs.
 - Real app icons as badges (only some apps have final 20 px icons); search or filtering; drag reordering; changing how agents name folders; the main pane layout beyond names; renaming or moving any files.
 
 ## Execution notes
+
+Baseline: `ae0e5558fbc36348d8a9059897fac69f77d27450`, 2026-12-12. `node --test tests/index.js` passed 32/32. The working tree was clean, and the only change since `cb64ca1` was the P14 plan and index entry. The owner viewer listened on 47800 and 47801 with PID 32924. Fixture ports 47930 and 47931 were free.
 
 ## Review
