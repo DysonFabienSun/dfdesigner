@@ -7,9 +7,10 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { BOARD_PORT, DATA_DIR, ensureDataDir, HOST, PORT, URL_BASE } from '../src/config.mjs';
+import { projectError } from '../src/projects.mjs';
 import { serverAction, sourceVersion } from '../src/version.mjs';
 
-const usage = 'Usage: dfd show <folder or file> [--project NAME] [--subject NAME] [--title NAME] [--no-window] | dfd open | dfd stop';
+const usage = 'Usage: dfd show <folder or file> [--project NAME] [--subject NAME] [--title NAME] [--no-window] | dfd open | dfd stop | dfd project [<name> (--color <#RRGGBB|#RGB> [--ground <hex>] [--alias <folder>]... | --clear)]';
 const portError = port => new Error(`Port ${port} is in use by a service other than DFDesigner.`);
 const timeoutError = () => new Error(`DFDesigner did not start within 5 seconds. See ${path.join(DATA_DIR, 'server.log')}.`);
 const root = fileURLToPath(new URL('../src/', import.meta.url));
@@ -155,6 +156,45 @@ async function show(args) {
   console.log(result.pass.id);
 }
 
+function printProject({ name, color, ground, aliases, source }) {
+  console.log(`${name}  ${color}  ${ground}  aliases: ${aliases.join(', ')}  (${source})`);
+}
+
+async function project(args) {
+  let change;
+  if (args.length) {
+    const { values, positionals } = parseArgs({
+      args,
+      allowPositionals: true,
+      options: {
+        color: { type: 'string' },
+        ground: { type: 'string' },
+        alias: { type: 'string', multiple: true },
+        clear: { type: 'boolean' },
+      },
+    });
+    const { alias, ...flags } = values;
+    if (positionals.length !== 1 || (!flags.clear && flags.color === undefined)) throw new Error(usage);
+    change = { name: positionals[0], ...flags };
+    if (alias !== undefined) change.aliases = alias;
+    const error = projectError(change);
+    if (error) throw new Error(error);
+  }
+  await startServer({ restart: false });
+  const response = await fetch(`${URL_BASE}/api/projects`, change && {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(change),
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error);
+  if (change) {
+    if (result.project) printProject(result.project);
+  } else {
+    result.projects.forEach(printProject);
+  }
+}
+
 async function stop() {
   const { status } = await checkHealth();
   if (status === 'absent') return;
@@ -172,6 +212,7 @@ async function openViewer() {
 try {
   const [command, ...args] = process.argv.slice(2);
   if (command === 'show') await show(args);
+  else if (command === 'project') await project(args);
   else if (command === 'open' && args.length === 0) await openViewer();
   else if (command === 'stop' && args.length === 0) await stop();
   else throw new Error(usage);
