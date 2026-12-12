@@ -30,7 +30,9 @@ New-Item -ItemType Junction -Path '<skills>/dfdesigner' -Target '<repo>/skills/d
 
 ## Prepare a pass
 
-Keep viewable items at the top level. A lone HTML board opens with other items in a thumbnail strip. Boards can load local scripts and other resources within their serving root, which is the project folder, GP topic, DFDesign root, or pass folder's grandparent. An optional `pass.yaml` can provide a title and order items:
+Keep viewable items at the top level. A lone HTML board opens with other items in a thumbnail strip. Boards can load local scripts and other resources within their serving root, which is the project folder, GP topic, DFDesign root, or pass folder's grandparent. Links to outside websites open in the owner's main Ego browser.
+
+An optional `pass.yaml` can provide a title and order items:
 
 ```yaml
 title: Layout studies

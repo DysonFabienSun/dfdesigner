@@ -5,7 +5,7 @@ Local viewer for design passes (HTML, PNG, GIF, video) that agents send with `df
 ## Environment
 - Use PowerShell 7 (`pwsh`) for shell commands. Node 24, npm.
 - Run: `node src/server.mjs` · Show a pass: `node bin/dfd.mjs show <path>` · Test one file: `node --test tests/<file>`. `dfd open` restarts the server after code changes.
-- Ego Lite: `C:\Program Files\Citro Labs\ego lite\Application\ego.exe`, launched with `--app=<url> --user-data-dir=<DFDesigner profile>`. Never use the owner's default Ego profile, and never use Edge.
+- Ego Lite: `C:\Program Files\Citro Labs\ego lite\Application\ego.exe`, launched with `--app=<url> --user-data-dir=<DFDesigner profile>`. Never use the owner's default Ego profile for windows or automation, and never use Edge. The sole exception is `src/external.mjs`, which hands clicked external links to main Ego as `ego.exe <url>` (P17).
 - Visible Ego windows always use the one DFDesigner window profile, `D:/1. Workflow/2. Resources (for Projects)/DFS/DFDesigner/ego-profile`, whatever `DFD_DATA_DIR` is. Never open a visible window with any other `--user-data-dir`: every new profile shows Ego's first-run wizard on the owner's screen. Headless runs may use their own profiles.
 
 ## Project rules
