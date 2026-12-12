@@ -20,6 +20,14 @@ The first window on a new DFDesigner profile opens Ego Lite's one-time setup wiz
 `D:/1. Workflow/2. Resources (for Projects)/DFS/DFDesigner/`.
 Set `DFD_DATA_DIR` to use a different folder. The viewer binds to `127.0.0.1:47800`, and HTML boards load from `127.0.0.1:47801`. The detached CLI launch writes `server.log` in the data folder.
 
+## Agent skill
+
+Link [the DFDesigner skill](skills/dfdesigner) into the agent's skills folder. On Windows, replace `<skills>` and `<repo>` with the absolute paths to the agent's skills folder and this checkout.
+
+```powershell
+New-Item -ItemType Junction -Path '<skills>/dfdesigner' -Target '<repo>/skills/dfdesigner'
+```
+
 ## Prepare a pass
 
 Keep viewable items at the top level. A lone HTML board opens with other items in a thumbnail strip. Boards can load local scripts and other resources within their serving root, which is the project folder, GP topic, DFDesign root, or pass folder's grandparent. An optional `pass.yaml` can provide a title and order items:

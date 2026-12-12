@@ -1,0 +1,26 @@
+---
+name: dfdesigner
+description: Show HTML boards, images, GIFs, and videos to the owner in DFDesigner. Use for design passes, interpreting a reply of "picks", or setting a project's sidebar colour.
+---
+
+# DFDesigner
+
+DFDesigner is a local viewer for design passes. Use `dfd` if it is on PATH. Otherwise substitute `node "<this skill's folder>/../../bin/dfd.mjs"`, resolving the skill's folder to its location in the repository.
+
+## Show a pass
+
+- Name the pass folder with a lowercase, hyphenated slug of two to four words. The folder name supplies the sidebar title, and a leading number becomes a tag.
+- Keep viewable files at the top level. A single HTML board opens full size with the other items in a thumbnail strip. Multiple HTML boards or a media-only pass open in a grid. Use `pass.yaml` to set a pass title, item titles or order.
+- Before handing over an HTML board, run `dfd show <folder|file> --no-window` and inspect `<pass>/.dfd/snapshots/<file>.png`.
+- Run `dfd show <folder|file>` to open the pass or focus the given file. Use `--project NAME`, `--subject NAME`, or `--title NAME` to override an inferred label. `--no-window` registers the pass and captures HTML snapshots without opening the window.
+- Use `dfd open` to open or focus the viewer and start or restart its server as needed. Use `dfd stop` to stop the server.
+
+## Read picks
+
+Mark each board option with `data-q="Q1"` and `data-opt="a"`. Add `data-rec` to the recommended option. When the owner replies `picks`, read `selections.yaml` beside the board. An unclicked question uses its recommendation. The owner's chat reply overrides the file. Ask about a `deny` entry if the chat reply gives no choice for it.
+
+## Set a project colour
+
+Set a sidebar colour for a project's first pass or when the owner asks. Run `dfd project` to list colours, `dfd project <name> --color "#RRGGBB" [--ground <hex>] [--alias <folder>]...` to set one, and `dfd project <name> --clear` to remove the stored entry. A three-digit hex colour also works. Omitting `--ground` uses an automatic ground. Repeat `--alias` to replace the alias list with one or more folder names. Aliases group matching art folders and stray folders under the project.
+
+The viewer never edits pass files. Its only writes in a pass folder are `selections.yaml` and the HTML snapshots.

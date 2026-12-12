@@ -106,7 +106,7 @@ Agents can give any project a sidebar colour themselves with `dfd project`, and 
 - [x] S3 Server API and colours on passes (Q6, Q8, Q9): `GET`/`POST /api/projects` with validation, `colour`/`ground` on `/api/passes` and `/api/pass/:id`, `projects` event; `app.js` and `sidebar.js` use `pass.colour`/`pass.ground`.
   - Tests for the store: create, replace, clear, bad hex rejected, atomic write.
   - Check: those tests, plus a fixture check that a `POST` recolours an open headless viewer without reload (screenshot before/after).
-- [ ] S4 CLI `dfd project` (Q5) and the `usage` string.
+- [x] S4 CLI `dfd project` (Q5) and the `usage` string.
   - Check on the fixture:
     - list, set (`--color`, `--ground`, two `--alias`), set without `--ground` (auto), `--clear` of a built-in override, and the three error cases.
     - Each prints the specified line and exit code. Log under `.scratch/…/cli.log`.
@@ -145,5 +145,6 @@ Baseline: `90c78b1`, 2026-12-12. Clean worktree; `node --test tests/index.js` pa
 - S1 `e977120`. Headless Ego fixture at 1100×1000, night theme, 1×; compared visually with D3 After (1b/2c/3b). Menu, Rail, Card and Tile each measured 29 px high. Their name, tag and age ink bottoms were respectively `356/356/356`, `385/385/385`, `414/414/414` and `443/443/443` px. Their tag right edges were `210, 210, 209, 209` px. Recent Menu name/tag ink bottoms were `109/109` px (29 px row) and the DFlow header name/count-age bottoms were `298/298` px (30 px header). The first tree row stayed 29 px on hover, with hidden age and visible star/hide buttons. The 14×14 px badge, 13 px/600 project name, 12 px/600 coloured subject and neutral subject fallback matched computed styles.
 - S2 `3b062cd`. `node --test tests/infer.test.mjs tests/registry.test.mjs tests/names.test.mjs` passed 18/18, including registry re-inference for DFStation art, a projects-root folder and a stray alias, plus preserved DFlow key matching. Existing tests passed unchanged with absent `projects.json`.
 - S3 `1ac39df`. `node --test tests/projects.test.mjs tests/registry.test.mjs` passed 9/9. `node qa.mjs s3` confirmed both listeners belonged to the isolated fixture process, live regrouping to DFStation / Icon with `#E0A040` without navigation, and matching `colour`/`ground` from both pass APIs. Inspected before and API-recoloured captures.
+- S4 `d8aea9d`. `node qa.mjs final` passed the fixture CLI checks. Nine built-ins were listed with their CSS colour tokens. Set with ground and two aliases, set with auto ground and retained aliases, built-in clear, and listing the added DFStation all exited 0. Bad hex, missing `--color` or `--clear`, and `--clear` with an alias each printed one line and exited 1. The log contains the commands, output and codes.
 
 ## Review
