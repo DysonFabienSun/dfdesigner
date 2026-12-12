@@ -1,7 +1,7 @@
 # P14 — Sidebar hierarchy: projects first, app colours, readable names
 <!-- File plans/014-sidebar-hierarchy.md; ID P14 (P7 = plans/007). IDs: DFDesign standards/ids.md. -->
 
-Status: in progress
+Status: review
 Base: cb64ca1
 Created: 2026-12-12 · Approved: 2026-12-12
 
@@ -104,11 +104,11 @@ The left bar reads as a list of projects instead of a wall of same-weight slugs.
 - [x] S3 `src/ui/sidebar.js` structure (Q1–Q4): bands, project once, folding with persisted keys, peek and starred rows, Recent 5, focus restoration for project toggles (`data-project-key`). Remove the period code. Check: fixture QA screenshot of the default state plus one with a later-band project opened (state key written, survives reload).
 - [x] S4 Colour (Q5) in `sidebar.js` + `app.css`: badge, rail, older-band weight, selected marker, Recent squares. Remove now-unused `.project-title`/`.subject-title`/`.period*` rules. Check: fixture screenshot; computed colours of a DFlow badge equal `--dfs-app-dflow-main` / `-dark`.
 - [x] S5 Names and ages (Q6–Q8): rows, Recent, subject labels, hover swap of age/actions, one-minute re-render (`app.js`), main header/breadcrumb/`document.title`, lightbox source line. Check: fixture screenshot at rest and with a row hovered (actions visible, age hidden, row width unchanged); header of an art pass reads e.g. "DFSorter / Icon" and "Dev elements".
-- [ ] S6 Docs: `SPEC.md` Window → "Left bar" paragraph rewritten for bands/projects/folding/colour, "Names" paragraph for display names, tag and the folder name in the tooltip, plus the ownership rules (art by app, fallback to an app folder). `README.md` first paragraph if it still says "grouped by project and subject". Check: the diff reads as those edits only.
+- [x] S6 Docs: `SPEC.md` Window → "Left bar" paragraph rewritten for bands/projects/folding/colour, "Names" paragraph for display names, tag and the folder name in the tooltip, plus the ownership rules (art by app, fallback to an app folder). `README.md` first paragraph if it still says "grouped by project and subject". Check: the diff reads as those edits only.
 
 ## Acceptance checks
-- [ ] `node --test tests/index.js` → all pass.
-- [ ] Fixture (own ports and data folder under `.scratch/2026-12-12-014-sidebar/`): a registry with passes aged 1 h–40 days across ≥ 6 projects, including:
+- [x] `node --test tests/index.js` → all pass.
+- [x] Fixture (own ports and data folder under `.scratch/2026-12-12-014-sidebar/`): a registry with passes aged 1 h–40 days across ≥ 6 projects, including:
   - art `icon-themes/dfsorter`, `app-themes/dfdesigner` and `identity` passes
   - a Projects-root `dflow` project
   - a `DFtawave/…/model-eval/runs/HHMM` pass
@@ -123,8 +123,8 @@ The left bar reads as a list of projects instead of a wall of same-weight slugs.
   - `hidden.png`: Show hidden on.
 
   Each matches the D2 board mock (structure, badge, rail, names, tags, ages) in the night theme.
-- [ ] The main pane header and lightbox source for an art pass show "DFSorter / Icon" and the display title.
-- [ ] Owner viewer on 47800/47801 untouched (same PID before and after QA); the plan says to restart it with `dfd open` after acceptance (new module `names.js`).
+- [x] The main pane header and lightbox source for an art pass show "DFSorter / Icon" and the display title.
+- [x] Owner viewer on 47800/47801 untouched (same PID before and after QA); the plan says to restart it with `dfd open` after acceptance (new module `names.js`).
 
 ## Out of scope
 - Real app icons as badges (only some apps have final 20 px icons); search or filtering; drag reordering; changing how agents name folders; the main pane layout beyond names; renaming or moving any files.
@@ -138,5 +138,21 @@ Baseline: `ae0e5558fbc36348d8a9059897fac69f77d27450`, 2026-12-12. `node --test t
 - S3: `69a12ee`. `node .scratch/2026-12-12-014-sidebar/qa.mjs s3` verified seven projects, three bands, Recent 5, subject order, chosen and starred rows, persisted folding and restored focus. Captured and inspected `s3-default.png` and `s3-opened.png`.
 - S4: `4937ace`. `node .scratch/2026-12-12-014-sidebar/qa.mjs s4` verified seven visible badges, a 2 px rail, the DFSorter selected marker and the DFlow gradient `rgb(26, 21, 20)` / `rgb(189, 66, 58)` against the computed tokens. Captured and inspected `s4-colour.png`. The vendored tokens lacked DFDesigner, DFtawave and DFDesign at baseline. Refreshed the generated DFDesign stylesheet using the existing copy convention, adding tokens without changing any existing values.
 - S5: `6874847`. `node .scratch/2026-12-12-014-sidebar/qa.mjs s5` verified that hover swapped age and actions at unchanged row and link widths, advancing the clock and invoking the registered minute callback updated the displayed age, and the art header, document title and lightbox used the display title. Captured and inspected the rest, hover, hidden and lightbox screenshots.
+- S6: `9c3d850`. `git diff 6874847..9c3d850 -- SPEC.md README.md` showed only the two Window entries and the README introduction. `git diff --check cb64ca1..9c3d850` reported no whitespace errors.
+
+Acceptance at `9c3d850`:
+
+- `node --test tests/index.js` passed 37/37 with zero failures or skips.
+- `node .scratch/2026-12-12-014-sidebar/qa.mjs final` confirmed fixture PID 16372 owned both 47930 and 47931 and its health root matched the isolated copy before seeding the registry. The fixture covered seven projects, three bands, Recent 5, pass ages from 1 h to 40 days, a five-pass subject, chosen and starred peek rows, and Show hidden with Missing and Empty badges. Fold state survived reload, and the star and hide actions persisted through both toggles. The DFlow gradient matched the tokens and hovering swapped age and actions at unchanged row and link widths.
+- The art breadcrumb was `DFSorter / Icon`, the header was `Dev elements`, and the lightbox source was `DFSorter / Icon / Dev elements`.
+- Owner PID 36512 served both 47800 and 47801 before and after each fixture QA run. The owner PID had already changed from the initial baseline before QA started. This execution made no registrations or restart requests to the owner viewer.
+
+Evidence in `.scratch/2026-12-12-014-sidebar/`: `default.png`, `opened.png`, `hover.png`, `hidden.png` and `lightbox.png` at 1100 × 1000. Compared the night sidebar structure, badges, rails, names, tags and ages against `d2-mock.png`, captured with `node .scratch/2026-12-12-014-sidebar/compare.mjs`.
+
+Follow-ups: Restart the owner viewer with `dfd open` after review acceptance.
+
+Blocked: None.
+
+Summary: The sidebar now groups passes under one foldable entry per project and uses app colours, readable labels, ordinal tags and rolling ages. App ownership also applies to recognized art and fallback folders. The generated token refresh supplied the three palettes missing from the vendored copy.
 
 ## Review
