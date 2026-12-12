@@ -22,7 +22,7 @@ Status board for this repository. One plan is `in progress` at a time. Statuses:
 | P16 | [Own taskbar group; icon keeper exits with its window](016-taskbar-identity.md) | done | 2026-12-12 | Accepted; R1-A fix sent; from DFtawave P5 R1-A/R1-C; written as 015 |
 | P17 | [External links open in the owner's main Ego](017-external-links-main-ego.md) | done | 2026-12-12 | Accepted after R1 |
 | P18 | [Sidebar: project icons, drag order, band rail](018-sidebar-icons-order-rail.md) | done | 2026-12-12 | Accepted after R2; hover fix by planner |
-| P19 | [`dfd show` glows on the taskbar instead of taking focus](019-show-glows-in-background.md) | review | 2026-12-12 | Owner request 2026-12-12 |
+| P19 | [`dfd show` glows on the taskbar instead of taking focus](019-show-glows-in-background.md) | done | 2026-12-12 | Accepted after R1; visible cases confirmed by owner |
 
 ## Ideas
 <!-- One line each, numbered F1, F2, … and never renumbered. When promoted, mark it "→ P<N>". -->

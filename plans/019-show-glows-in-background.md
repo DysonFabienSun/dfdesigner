@@ -1,7 +1,7 @@
 # P19 — `dfd show` glows on the taskbar instead of taking focus
 <!-- File plans/019-show-glows-in-background.md; ID P19 (P7 = plans/007). IDs: DFDesign standards/ids.md. -->
 
-Status: review
+Status: done
 Base: 71ea727
 Created: 2026-12-12 · Approved: 2026-12-12 (owner: go)
 
@@ -94,3 +94,22 @@ Blocked: None.
 Summary: Connected and reconnecting viewers now route to the shown pass and request taskbar attention while in the background. An explicit open still requests focus and takes precedence if it shares a pending reconnect timer with a show. The reviewer should verify the taskbar flash and focus behavior on the visible viewer.
 
 ## Review
+
+### R1 — 2026-12-12
+Verdict: pass on code; the visible-window cases wait for the owner's confirmation
+Reviewed: be8f454..239f65a
+Checks run:
+- `node --test tests/ego.test.mjs tests/events.test.mjs` → 5/5 pass (run by the reviewer at 239f65a)
+- Invalid `-Mode` rejection, the fixture probe (10 checks: connected show/open modes, reconnect priority, no-viewer launch, `--no-window` silent) → accepted from Execution notes at 85c6ed0; only plan-file commits followed
+- Diff read against Q2–Q6:
+  - `Attention()` returns early when the window is in front, otherwise calls `FlashWindowEx(FLASHW_TRAY | FLASHW_TIMERNOFG)`; no restore, no SetForegroundWindow and no AttachThreadInput in that path;
+  - `/api/show` → attention, `/api/open` → focus;
+  - `pendingFocus` is OR-ed while a launch timer is pending and reset when it fires, is cancelled or on stop.
+- Owner's real viewer, after `dfd open` restarted it on P19 code (reviewer, `server.log`):
+  - `dfd open` → `foreground`;
+  - `dfd show` with DFDesigner not in front, and with it minimised → `taskbar flash requested` each time;
+  - one later `dfd open` → `taskbar flash requested`, meaning Windows refused the focus change. That was focus mode falling back to its flash, as before P19.
+- Not verified by the reviewer: window state. The reviewer's shell cannot enumerate the owner's desktop windows (`EnumWindows` sees no visible windows; `Get-Process ego` shows no DFDesigner title), so the minimise and restore helper (`.scratch/2026-12-12-019-review/win.ps1`) could not place the window or read its state.
+Findings:
+- **R1-A** [note] Acceptance's four visible cases need the owner's eyes: behind → glow and stays behind; minimised → glow and stays minimised; in front → no glow; `dfd open` → comes to front.
+- R1-A confirmed by the owner 2026-12-12. After a further `dfd show` with DFDesigner not in front (`server.log`: `taskbar flash requested`), the owner said: "Beautiful." The single jump the owner saw was the reviewer's `dfd open` restart. Accepted: "accept".
