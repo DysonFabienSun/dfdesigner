@@ -1,7 +1,7 @@
 # P19 — `dfd show` glows on the taskbar instead of taking focus
 <!-- File plans/019-show-glows-in-background.md; ID P19 (P7 = plans/007). IDs: DFDesign standards/ids.md. -->
 
-Status: in progress
+Status: review
 Base: 71ea727
 Created: 2026-12-12 · Approved: 2026-12-12 (owner: go)
 
@@ -57,14 +57,14 @@ When an agent shows a pass while DFDesigner is open in the background, DFDesigne
   - check: `rg -n "focus" SPEC.md skills/dfdesigner/SKILL.md` reads consistently.
 
 ## Acceptance checks
-- [ ] `node --test tests/ego.test.mjs` → pass.
+- [x] `node --test tests/ego.test.mjs` → pass.
 - [ ] Reviewer, on the owner's real viewer (visible window check, DFDesigner window profile). Four cases:
   - DFDesigner behind another window: `dfd show <pass>` → the window stays behind, its taskbar button flashes and then stays highlighted, and opening it shows that pass.
   - DFDesigner minimised: same, and it stays minimised.
   - DFDesigner already in front: `dfd show` switches the pass with no flash.
   - DFDesigner behind: `dfd open` brings it to the front.
-- [ ] No viewer window: `dfd show <pass>` opens a new window on the pass.
-- [ ] `dfd show --no-window` → no activation at all; the helper is not spawned.
+- [x] No viewer window: `dfd show <pass>` opens a new window on the pass.
+- [x] `dfd show --no-window` → no activation at all; the helper is not spawned.
 
 ## Out of scope
 - Windows toast notifications, the badge count on the taskbar icon, sounds.
@@ -77,5 +77,20 @@ Baseline: `be8f454`, 2026-12-12. Clean worktree. `node --test tests/ego.test.mjs
 
 - S1: `c0c7c88`. `node --test tests/ego.test.mjs` → 3 passed. `pwsh -NoProfile -File src/activate-window.ps1 -Profile <scratch> -Mode bogus` exited 1 with `Cannot validate argument on parameter 'Mode'`. Compiled the isolated `Add-Type` block successfully without running window lookup or activation.
 - S2: `fcc5615`. `node .scratch/2026-12-12-019-show-attention/probe.mjs` → connected show/open requested attention/focus, and the viewer received the show event. Show-only reconnects requested attention, both mixed orders requested focus, and a later show-only reconnect requested attention after a pending open ran to launch. `node --test tests/events.test.mjs` → 2 passed.
+- S3: `85c6ed0`. `rg -n 'focus' SPEC.md skills/dfdesigner/SKILL.md` → 7 matches, with viewer focus described consistently. Search for the two superseded focus phrases → 0 matches.
+
+Acceptance at `85c6ed0`:
+
+- `node --test tests/ego.test.mjs` → 3 passed. `node --test tests/ego.test.mjs tests/events.test.mjs` → 5 passed. The invalid PowerShell mode again exited 1 with a parameter validation error.
+- `node .scratch/2026-12-12-019-show-attention/probe.mjs` → 10 passing fixture checks. With no viewer, `dfd show` queued one Ego launch on the requested pass and item, with zero activation calls. Headless Ego opened that launch route and rendered the pass. Connected and disconnected `dfd show --no-window` each made zero launch and activation calls. The connected case also emitted zero show events.
+- The four visible-window cases are unchecked for the reviewer. The fixture used ports 14561 and 14563 with scratch data and Ego profile paths. The owner's server and window were left alone.
+
+Evidence: `.scratch/2026-12-12-019-show-attention/` contains `probe.mjs`, `baseline.log`, `s2.log`, `final-fixture.log`, and `final-tests.log`.
+
+Follow-ups: None.
+
+Blocked: None.
+
+Summary: Connected and reconnecting viewers now route to the shown pass and request taskbar attention while in the background. An explicit open still requests focus and takes precedence if it shares a pending reconnect timer with a show. The reviewer should verify the taskbar flash and focus behavior on the visible viewer.
 
 ## Review
