@@ -1,7 +1,7 @@
 # P17 — External links open in the owner's main Ego
 <!-- File plans/017-external-links-main-ego.md; ID P17. IDs: DFDesign standards/ids.md. -->
 
-Status: ready
+Status: review
 Base: e339aa7
 Created: 2026-12-12 · Approved: 2026-12-12 (owner: go)
 
@@ -38,15 +38,15 @@ Clicking a link to an outside website in a board opens it as a tab in the owner'
 - No visible Ego window in executor checks. Headless Ego over CDP only, with its own headless profile, on fixture ports with `DFD_EGO_PROFILE` and `DFD_EXTERNAL_OPEN_LOG` set (AGENTS.md → Verification).
 
 ## Steps
-- [ ] S1 `src/external.mjs` (Q5 validation, Q6, Q7) and `tests/external.test.mjs`, registered in `tests/index.js`. Tests: `externalUrl` accepts http and https and rejects `javascript:`, `file:`, `mailto:`, a relative path, non-strings and 8193 characters. `openExternal` with a fake `spawnImpl` receives `EGO` and exactly `[href]` with `detached: true`. With `DFD_EXTERNAL_OPEN_LOG` set (in a child process or by resetting the env in the test), it appends the line and doesn't call `spawnImpl`. — check: `node --test tests/external.test.mjs` passes.
-- [ ] S2 `POST /api/open-external` in `src/server.mjs` (Q5). — check: a fixture server on its own ports with `DFD_EXTERNAL_OPEN_LOG=<scratch>/opened.txt`. `Invoke-RestMethod` POSTs `{url:'https://example.com/a?b=1'}` with `Origin: http://127.0.0.1:<fixture port>` → 200 and one line in the log. `{url:'file:///C:/x'}` → 400. A foreign `Origin` → 403. Log lines unchanged after the rejected calls.
-- [ ] S3 `inject.js` click handling (Q1–Q3) and the `app.js` forward (Q4). — check: headless Ego over CDP, fixture server as in S2, a fixture pass with one board holding: an external `target="_blank"` link, an external same-frame link, a link to another board file in the pass, a `download` link to an outside URL, an outside link inside a `[data-q][data-opt]` option, and a button whose script calls `externalLink.click()`. Click each with `Input.dispatchMouseEvent` (left), and middle-click the first link. The log holds exactly the two external URLs, the first one twice (left + middle). The internal link navigated the board. The pick still saved to `selections.yaml`. Evidence under `.scratch/2026-12-12-017-external-links/`.
-- [ ] S4 Docs: SPEC `## Window` gets one bullet ("Links to outside websites in a board open as a tab in the owner's main Ego browser, not in the DFDesigner window"). Apply the `AGENTS.md` exception (Q9). Add a README line if it describes boards or links. — check: `rg -n "open-external|main Ego" SPEC.md AGENTS.md` shows both.
+- [x] S1 `src/external.mjs` (Q5 validation, Q6, Q7) and `tests/external.test.mjs`, registered in `tests/index.js`. Tests: `externalUrl` accepts http and https and rejects `javascript:`, `file:`, `mailto:`, a relative path, non-strings and 8193 characters. `openExternal` with a fake `spawnImpl` receives `EGO` and exactly `[href]` with `detached: true`. With `DFD_EXTERNAL_OPEN_LOG` set (in a child process or by resetting the env in the test), it appends the line and doesn't call `spawnImpl`. — check: `node --test tests/external.test.mjs` passes.
+- [x] S2 `POST /api/open-external` in `src/server.mjs` (Q5). — check: a fixture server on its own ports with `DFD_EXTERNAL_OPEN_LOG=<scratch>/opened.txt`. `Invoke-RestMethod` POSTs `{url:'https://example.com/a?b=1'}` with `Origin: http://127.0.0.1:<fixture port>` → 200 and one line in the log. `{url:'file:///C:/x'}` → 400. A foreign `Origin` → 403. Log lines unchanged after the rejected calls.
+- [x] S3 `inject.js` click handling (Q1–Q3) and the `app.js` forward (Q4). — check: headless Ego over CDP, fixture server as in S2, a fixture pass with one board holding: an external `target="_blank"` link, an external same-frame link, a link to another board file in the pass, a `download` link to an outside URL, an outside link inside a `[data-q][data-opt]` option, and a button whose script calls `externalLink.click()`. Click each with `Input.dispatchMouseEvent` (left), and middle-click the first link. The log holds exactly the two external URLs, the first one twice (left + middle). The internal link navigated the board. The pick still saved to `selections.yaml`. Evidence under `.scratch/2026-12-12-017-external-links/`.
+- [x] S4 Docs: SPEC `## Window` gets one bullet ("Links to outside websites in a board open as a tab in the owner's main Ego browser, not in the DFDesigner window"). Apply the `AGENTS.md` exception (Q9). Add a README line if it describes boards or links. — check: `rg -n "open-external|main Ego" SPEC.md AGENTS.md` shows both.
 
 ## Acceptance checks
-- [ ] `node --test tests/external.test.mjs tests/ego.test.mjs` → all pass.
-- [ ] `rg -n "user-data-dir" src` → only the existing `egoLaunchArgs` and window-lookup lines. `src/external.mjs` contains no `--` flag.
-- [ ] The S2 and S3 evidence files exist and match their expected log contents.
+- [x] `node --test tests/external.test.mjs tests/ego.test.mjs` → all pass.
+- [x] `rg -n "user-data-dir" src` → only the existing `egoLaunchArgs` and window-lookup lines. `src/external.mjs` contains no `--` flag.
+- [x] The S2 and S3 evidence files exist and match their expected log contents.
 - [ ] Reviewer only, on the owner's real viewer after `dfd open` restarts the server: a board with an external `target="_blank"` link and a same-frame external link. Each click opens one new tab in the owner's main Ego (the process with no `--user-data-dir`). No new window appears in the DFDesigner profile, and the DFDesigner window keeps showing the board.
 
 ## Out of scope
@@ -55,5 +55,30 @@ Clicking a link to an outside website in a board opens it as a tab in the owner'
 - DFStation (DFtawave P7).
 
 ## Execution notes
+
+Baseline: `48ae7af`, 2026-12-12. `node --test tests/ego.test.mjs` passed 2 of 2 with the fixture profile and open log set. No `open-external` route or message exists. The code at `Base` matches HEAD.
+
+Acceptance clarification: The coordinator confirmed that the profile check allows exactly the three baseline matches (headless snapshot capture, app-window launch and window lookup), with no new matches and no flags passed by `src/external.mjs`.
+
+- S1: `1fe4f4b`. `node --test tests/external.test.mjs` passed 4 of 4, covering normalization, launch arguments, asynchronous spawn errors and log-only mode.
+
+- S2: `fef1313`. Fixture ports 47970/47971 belonged to the fixture server. Invoke-RestMethod returned 200, 400 and 403 as expected, and the rejected requests left the log at one line.
+
+Transport clarification: The coordinator confirmed that the owner and agents supply trusted board content and approved Q4 as written. An active board script can post `dfd-open-external` directly. The `isTrusted` guard applies to DOM clicks, preventing synthetic clicks from opening tabs by accident.
+
+- S3: `e7fb981`. Headless Ego over CDP on fixture ports 47972/47973 logged `new-tab`, `same-frame`, and `new-tab` in order (left, left, middle). The download, scripted click, pick and internal navigation added no entries. The pick saved `Q1: A` and the internal link loaded the second board in the same iframe.
+- S4: `a18c2cf`. `rg -n "open-external|main Ego" SPEC.md AGENTS.md` matched both files. `rg -n "main Ego" README.md` matched the board guidance.
+
+Acceptance at `a18c2cf`:
+- `node --test tests/external.test.mjs tests/ego.test.mjs` passed 6 of 6, with 0 failures and 0 skips.
+- `rg -n "user-data-dir" src` matched `src/capture.mjs:76`, `src/ego.mjs:16` and `src/window-lookup.ps1:2`. All three lines match the baseline. `rg -n -- "--" src/external.mjs` returned no matches.
+- The fixture API and CDP scripts reran successfully. The API log contains exactly `https://example.com/a?b=1`. The CDP log contains `https://example.com/new-tab`, `https://example.com/same-frame`, and `https://example.com/new-tab` in that order.
+
+Evidence in `.scratch/2026-12-12-017-external-links/`: `s2-opened.txt`, `s2-results.txt`, `s3-opened.txt`, `s3-results.txt`, `s3-selections.yaml`, `s3-board.png`, and `s3-internal.png`.
+
+Follow-ups: None. The real-profile tab-opening check is reserved for the reviewer.
+Blocked: None.
+
+Summary: Trusted external link clicks in the active board reach the viewer API, which validates HTTP(S) URLs before launching Ego with the URL as its only argument. Executor checks used the log hook, scratch profiles and fixture ports. The owner's viewer and main browser were untouched.
 
 ## Review
