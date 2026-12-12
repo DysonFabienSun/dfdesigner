@@ -1,4 +1,5 @@
 import { element, route } from './dom.js';
+import { ago } from './names.js';
 
 // Missing or empty passes are kept out of view like hidden ones, until they have files again.
 const concealed = (pass, hidden) => hidden.has(pass.id) || pass.missing || pass.empty;
@@ -37,45 +38,61 @@ function passRow(pass, context) {
 
 const DAY = 24 * 60 * 60 * 1000;
 
-// Time sections below Recent, by when a pass was last shown. Empty sections are left out.
-const periods = [
-  ['day', 'Within 24 hours', (age) => age < DAY],
-  ['week', 'Within a week', (age) => age < 7 * DAY],
-  ['month', 'This month', (age, time, now) => time.getFullYear() === now.getFullYear() && time.getMonth() === now.getMonth()],
-  ['year', 'This year', (age, time, now) => time.getFullYear() === now.getFullYear()],
-  ['earlier', 'Earlier', () => true],
+const bands = [
+  { label: 'Last 24 hours', limit: DAY },
+  { label: 'This week', limit: 7 * DAY },
+  { label: 'Earlier', limit: Infinity },
 ];
 
-function periodOf(pass, now) {
-  const time = new Date(pass.lastShownAt);
-  return periods.find(([, , fits]) => fits(now - time, time, now))[0];
-}
-
-function groupPasses(passes) {
-  const projects = new Map();
+function groupBy(passes, field) {
+  const groups = new Map();
   for (const pass of passes) {
-    if (!projects.has(pass.project)) projects.set(pass.project, new Map());
-    const subjects = projects.get(pass.project);
-    if (!subjects.has(pass.subject)) subjects.set(pass.subject, []);
-    subjects.get(pass.subject).push(pass);
+    const key = pass[field];
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(pass);
   }
-  return projects;
+  return groups;
 }
 
-function renderTree(parentBlock, passes, context) {
-  for (const [project, subjects] of groupPasses(passes)) {
-    const section = element('section', 'project');
-    section.append(element('h2', 'project-title', project));
-    for (const [subject, entries] of subjects) {
-      const parent = subject ? element('section', 'subject') : section;
-      if (subject) {
-        parent.append(element('h3', 'subject-title', subject));
-        section.append(parent);
-      }
-      parent.append(...entries.map(pass => passRow(pass, context)));
-    }
-    parentBlock.append(section);
+function renderProject(project, passes, defaultOpen, context, collapsed, expanded) {
+  const key = 'project:' + project;
+  const open = expanded.has(key) || (!collapsed.has(key) && defaultOpen);
+  const section = element('section', 'project');
+  section.classList.toggle('project-open', open);
+
+  const toggle = element('button', 'project-toggle');
+  toggle.type = 'button';
+  toggle.dataset.projectKey = key;
+  toggle.setAttribute('aria-expanded', open);
+  toggle.append(
+    element('span', 'project-name', project),
+    element('span', 'project-meta', `${passes.length} · ${ago(passes[0].lastShownAt, context.now)}`),
+  );
+  toggle.onclick = () => {
+    // A project can change bands while retaining a previous preference.
+    if (defaultOpen && expanded.has(key)) context.update('expanded', key, false);
+    if (!defaultOpen && collapsed.has(key)) context.update('collapsed', key, false);
+    context.update(defaultOpen ? 'collapsed' : 'expanded', key, defaultOpen === open);
+  };
+  section.append(toggle);
+
+  if (!open) {
+    const peek = passes.find(pass => pass.id === context.chosen) ?? passes[0];
+    const starred = passes.filter(pass => pass !== peek && context.starred.has(pass.id));
+    section.append(...[peek, ...starred].map(pass => passRow(pass, context)));
+    return section;
   }
+
+  const subjects = groupBy(passes, 'subject');
+  section.append(...(subjects.get('') ?? []).map(pass => passRow(pass, context)));
+  subjects.delete('');
+  for (const [subject, entries] of subjects) {
+    const group = element('section', 'subject');
+    group.append(element('h3', 'subject-label', subject));
+    group.append(...entries.map(pass => passRow(pass, context)));
+    section.append(group);
+  }
+  return section;
 }
 
 export function renderSidebar(passes, state, chosen, showingHidden, update) {
@@ -85,33 +102,36 @@ export function renderSidebar(passes, state, chosen, showingHidden, update) {
   const row = focused?.closest('.pass-row');
   const action = focused?.classList.contains('row-action') && (focused.classList.contains('star') ? '.star' : '.hide');
   const recentRow = Boolean(row?.closest('.recent'));
-  const periodKey = focused?.dataset.periodKey;
+  const projectKey = focused?.dataset.projectKey;
 
   const starred = new Set(state.starred);
   const hidden = new Set(state.hidden);
   const collapsed = new Set(state.collapsed ?? []);
-  const context = { chosen, starred, hidden, update };
+  const expanded = new Set(state.expanded ?? []);
+  const now = new Date();
+  const context = { chosen, starred, hidden, update, now };
   const recent = element('section', 'recent');
   recent.append(element('h2', 'section-label', 'Recent'));
-  for (const pass of passes.filter(pass => !concealed(pass, hidden)).slice(0, 10)) {
+  for (const pass of passes.filter(pass => !concealed(pass, hidden)).slice(0, 5)) {
     recent.append(passRow(pass, { ...context, recent: true }));
   }
 
   const tree = element('div', 'pass-tree');
-  const now = new Date();
   const shown = passes.filter(pass => showingHidden || !concealed(pass, hidden));
-  for (const [period, label] of periods) {
-    const inPeriod = shown.filter(pass => periodOf(pass, now) === period);
-    if (!inPeriod.length) continue;
-    const key = 'period:' + period;
-    const open = !collapsed.has(key);
-    const block = element('section', 'period');
-    const toggle = element('button', 'section-label period-toggle', label);
-    toggle.dataset.periodKey = key;
-    toggle.setAttribute('aria-expanded', open);
-    toggle.onclick = () => update('collapsed', key, open);
-    block.append(toggle);
-    if (open) renderTree(block, inPeriod, context);
+  const projectsByBand = bands.map(() => []);
+  for (const [project, entries] of groupBy(shown, 'project')) {
+    const age = now - new Date(entries[0].lastShownAt);
+    const index = bands.findIndex(({ limit }) => age < limit);
+    projectsByBand[index === -1 ? bands.length - 1 : index].push([project, entries]);
+  }
+  for (const [index, projects] of projectsByBand.entries()) {
+    if (!projects.length) continue;
+    const defaultOpen = tree.childElementCount === 0;
+    const block = element('section', defaultOpen ? 'band' : 'band later-band');
+    block.append(element('h2', 'section-label band-label', bands[index].label));
+    for (const [project, entries] of projects) {
+      block.append(renderProject(project, entries, defaultOpen, context, collapsed, expanded));
+    }
     tree.append(block);
   }
   scroller.replaceChildren(recent, tree);
@@ -120,8 +140,8 @@ export function renderSidebar(passes, state, chosen, showingHidden, update) {
     const replacement = [...scroller.querySelectorAll('.pass-row')].find(candidate =>
       candidate.dataset.passId === row.dataset.passId && Boolean(candidate.closest('.recent')) === recentRow);
     replacement?.querySelector(action || '.pass-link')?.focus({ preventScroll: true });
-  } else if (periodKey) {
-    [...scroller.querySelectorAll('.period-toggle')].find(button => button.dataset.periodKey === periodKey)
+  } else if (projectKey) {
+    [...scroller.querySelectorAll('.project-toggle')].find(button => button.dataset.projectKey === projectKey)
       ?.focus({ preventScroll: true });
   }
 }

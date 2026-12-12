@@ -90,7 +90,7 @@ The left bar reads as a list of projects instead of a wall of same-weight slugs.
   - ages 5m / 3h / 2d / `9 Dec`
 
   Check: `node --test tests/names.test.mjs` → pass.
-- [ ] S2 `src/infer.mjs` ownership (Q9) and `app` field; `src/registry.mjs` app after overrides. Update the `DFDesign art` and grandparent tests to the new rules, and add cases:
+- [x] S2 `src/infer.mjs` ownership (Q9) and `app` field; `src/registry.mjs` app after overrides. Update the `DFDesign art` and grandparent tests to the new rules, and add cases:
   - art `icon-themes/dfsorter/passes/01-x` → DFSorter / Icon / app dfsorter
   - `app-themes/dfdesigner/passes/02-x` → DFDesigner / UI
   - `icon-themes/datawave/passes/04-x` → DFtawave / Icon
@@ -134,5 +134,6 @@ The left bar reads as a list of projects instead of a wall of same-weight slugs.
 Baseline: `ae0e5558fbc36348d8a9059897fac69f77d27450`, 2026-12-12. `node --test tests/index.js` passed 32/32. The working tree was clean, and the only change since `cb64ca1` was the P14 plan and index entry. The owner viewer listened on 47800 and 47801 with PID 32924. Fixture ports 47930 and 47931 were free.
 
 - S1: `f7f8a81`. `node --test tests/names.test.mjs` passed 3/3.
+- S2: `0ae3f8a`. `node --test tests/infer.test.mjs tests/registry.test.mjs` passed 14/14.
 
 ## Review
