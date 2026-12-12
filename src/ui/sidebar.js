@@ -68,13 +68,19 @@ const bands = [
 let drag;
 let deferredRender;
 
-function markDropTarget(section, position) {
-  drag.target?.classList.remove('drop-before', 'drop-after');
-  drag.target = section;
-  section?.classList.add(position);
+function projectInsertion(sections, y) {
+  let previous;
+  for (const [index, section] of sections.entries()) {
+    const next = section.getBoundingClientRect();
+    if (y < next.top + next.height / 2) {
+      return { index, center: previous ? (previous.bottom + next.top) / 2 : next.top - 3 };
+    }
+    previous = next;
+  }
+  return { index: sections.length, center: previous.bottom + 3 };
 }
 
-function wireProjectOrder(section, projects, index, move) {
+function wireProjectOrder(section, projects, band, line, index, move) {
   const header = section.querySelector('.project-toggle');
   header.draggable = true;
   header.onkeydown = event => {
@@ -86,43 +92,49 @@ function wireProjectOrder(section, projects, index, move) {
   header.ondragstart = event => {
     event.dataTransfer.effectAllowed = 'move';
     event.dataTransfer.setData('text/plain', projects[index]);
-    drag = { projects, index };
+    drag = { band, line, index };
     section.classList.add('project-dragging');
   };
   header.ondragend = () => {
-    if (drag?.projects !== projects || drag.index !== index) return;
-    markDropTarget();
+    if (drag?.band !== band || drag.index !== index) return;
+    line.hidden = true;
     section.classList.remove('project-dragging');
     drag = undefined;
     const render = deferredRender;
     deferredRender = undefined;
     render?.();
   };
+}
 
-  const isAfter = event => {
-    const { top, height } = header.getBoundingClientRect();
-    return event.clientY >= top + height / 2;
-  };
-  const dropIndex = after => index + Number(after) - Number(drag.index < index);
-  header.ondragover = event => {
+function wireBandOrder(band, sections, projects, move) {
+  const line = element('div', 'drop-line');
+  line.hidden = true;
+  band.append(line);
+  sections.forEach((section, index) => wireProjectOrder(section, projects, band, line, index, move));
+
+  const targetIndex = index => index - Number(drag.index < index);
+  band.ondragover = event => {
     if (!drag) return;
-    const after = isAfter(event);
-    const allowed = drag.projects === projects && drag.index !== index && dropIndex(after) !== drag.index;
+    const insertion = drag.band === band ? projectInsertion(sections, event.clientY) : null;
+    const allowed = insertion && targetIndex(insertion.index) !== drag.index;
     event.dataTransfer.dropEffect = allowed ? 'move' : 'none';
     if (allowed) {
       event.preventDefault();
-      markDropTarget(section, after ? 'drop-after' : 'drop-before');
+      // Center the 2 px line between the neighboring project sections.
+      line.style.top = (insertion.center - band.getBoundingClientRect().top - 1) + 'px';
+      line.hidden = false;
     } else {
-      markDropTarget();
+      drag.line.hidden = true;
     }
   };
-  header.ondragleave = event => {
-    if (drag?.target === section && !header.contains(event.relatedTarget)) markDropTarget();
+  band.ondragleave = event => {
+    if (!band.contains(event.relatedTarget)) line.hidden = true;
   };
-  header.ondrop = event => {
-    if (drag?.projects !== projects || drag.index === index) return;
+  band.ondrop = event => {
+    if (drag?.band !== band) return;
     event.preventDefault();
-    const target = dropIndex(isAfter(event));
+    line.hidden = true;
+    const target = targetIndex(projectInsertion(sections, event.clientY).index);
     if (target !== drag.index) move(drag.index, target);
   };
 }
@@ -246,11 +258,9 @@ export function renderSidebar(passes, state, chosen, showingHidden, update, reor
       bandList.splice(to, 0, project);
       reorder([...bandList, ...order.filter(name => !bandNames.has(name))]);
     };
-    for (const [position, [project, entries]] of projects.entries()) {
-      const section = renderProject(project, entries, defaultOpen, context, collapsed, expanded);
-      wireProjectOrder(section, names, position, move);
-      block.append(section);
-    }
+    const sections = projects.map(([project, entries]) => renderProject(project, entries, defaultOpen, context, collapsed, expanded));
+    block.append(...sections);
+    wireBandOrder(block, sections, names, move);
     tree.append(block);
   }
   scroller.replaceChildren(recent, tree);

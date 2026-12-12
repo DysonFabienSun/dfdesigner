@@ -52,9 +52,45 @@ button, .pass-link { border-radius: var(--dfs-radius); }
   letter-spacing: .1em;
 }
 
-.band { margin-top: 14px; }
+.band { position: relative; margin-top: 14px; }
 .band-label { display: flex; align-items: center; gap: 6px; }
 .band-label::after { content: ''; flex: 1; height: 1px; background: var(--dfs-night-line); }
+
+.drop-line {
+  --drop-glow: 0 0 6px color-mix(in srgb, var(--dfs-lead) 55%, transparent);
+  position: absolute;
+  z-index: 1;
+  left: 16px;
+  right: 0;
+  height: 2px;
+  pointer-events: none;
+  background: var(--dfs-lead);
+  box-shadow: var(--drop-glow);
+  transform-origin: left;
+  animation: drop-line-in 90ms ease-out;
+  transition: top 90ms ease-out;
+}
+.drop-line::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 7px;
+  height: 7px;
+  box-sizing: border-box;
+  border: 2px solid var(--dfs-lead);
+  border-radius: 50%;
+  background: var(--dfs-night-c1);
+  box-shadow: var(--drop-glow);
+  transform: translate(-50%, -50%);
+}
+@keyframes drop-line-in {
+  from { opacity: 0; transform: scaleX(.6); }
+  to { opacity: 1; transform: scaleX(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .drop-line { animation: none; transition: none; }
+}
 
 .project, .recent .pass-row {
   --project-colour: initial;
@@ -104,8 +140,6 @@ button, .pass-link { border-radius: var(--dfs-radius); }
 .project-open .project-toggle::after { transform: translateY(-2px) rotate(45deg); }
 .project-toggle:hover::after { border-color: var(--dfs-night-text); }
 .project-dragging { opacity: .45; }
-.project.drop-before { box-shadow: 0 -2px 0 var(--dfs-lead); }
-.project.drop-after { box-shadow: 0 2px 0 var(--dfs-lead); }
 
 .project-icon { align-self: center; flex: none; width: 16px; height: 16px; }
 .project-initial {
