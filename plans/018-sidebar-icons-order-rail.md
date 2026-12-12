@@ -1,7 +1,7 @@
 # P18 — Sidebar: project icons, drag order, band rail
 <!-- File plans/018-sidebar-icons-order-rail.md; ID P18 (P7 = plans/007). IDs: DFDesign standards/ids.md. -->
 
-Status: in progress
+Status: review
 Base: 71ea727
 Created: 2026-12-12 · Approved: 2026-12-12 (owner: go)
 
@@ -128,20 +128,20 @@ Each project in the left bar shows its own Orca project icon, set by agents with
   - check: `rg -n "14 px badge|subject-less passes first" SPEC.md` → no matches.
 
 ## Acceptance checks
-- [ ] `node --test tests/projects.test.mjs tests/registry.test.mjs tests/state.test.mjs tests/names.test.mjs` → all pass.
-- [ ] Fixture data folder under `.scratch/2026-12-12-018-sidebar/`, fixture ports, `DFD_EGO_PROFILE` scratch. Run `dfd project DFDesigner --icon <synthetic or art/project-icons/dfdesigner.png>`. Then:
+- [x] `node --test tests/projects.test.mjs tests/registry.test.mjs tests/state.test.mjs tests/names.test.mjs` → all pass.
+- [x] Fixture data folder under `.scratch/2026-12-12-018-sidebar/`, fixture ports, `DFD_EGO_PROFILE` scratch. Run `dfd project DFDesigner --icon <synthetic or art/project-icons/dfdesigner.png>`. Then:
   - `dfd project` lists `icon: <data>\project-icons\<hash>.png`;
   - `GET /project-icons/<hash>.png` → 200 `image/png`, and `GET /project-icons/x.png` → 404;
   - `dfd project DFDesigner --no-icon` → `icon: none`, and the file is gone.
-- [ ] `dfd project DFDesigner --ground #111111` → error `Expected --color with --ground.`; `dfd project DFDesigner --color #E0A040` on an entry with an icon keeps the icon.
-- [ ] Headless capture, sidebar, dark theme, an open project with the selected pass, a folded project and a project without an icon, saved under `.scratch/2026-12-12-018-sidebar/`. Compared with D4c "c · Band" + chevron c:
+- [x] `dfd project DFDesigner --ground #111111` → error `Expected --color with --ground.`; `dfd project DFDesigner --color #E0A040` on an entry with an icon keeps the icon.
+- [x] Headless capture, sidebar, dark theme, an open project with the selected pass, a folded project and a project without an icon, saved under `.scratch/2026-12-12-018-sidebar/`. Compared with D4c "c · Band" + chevron c:
   - icon x 8–24, name x 32, pass text x 26;
   - band 3 px at x 14–17 from 26 px below the block top;
   - the selected row's 3 px marker sits exactly on the band;
   - chevron at the right edge in both states;
   - "Misc" last; 2 px above the first subject.
-- [ ] Drag and Alt+↓ reorder within a band, persist across reload (`state.json` `order`), and leave other bands untouched; live re-renders don't cancel a drag.
-- [ ] `git status` shows nothing under pass folders; `registry.json` entries have no `icon` field.
+- [x] Drag and Alt+↓ reorder within a band, persist across reload (`state.json` `order`), and leave other bands untouched; live re-renders don't cancel a drag.
+- [x] `git status` shows nothing under pass folders; `registry.json` entries have no `icon` field.
 
 ## Out of scope
 - Shipping default icons with the app, or reading DFDesign's library automatically.
@@ -157,5 +157,21 @@ Baseline: b2a3196, 2026-12-12. Projects, registry and names tests passed (13/13)
 - S2: 6075956, headless Ego capture and measured icon, text, rail, selection and chevrons matched the D4c geometry.
 - S3: c00c5cc, headless Ego showed Viewer, Artwork, then Misc, a 2 px first heading inset, and no heading for the subject-less project.
 - S4: d1dde26, `node --test tests/state.test.mjs` passed (3/3). Native CDP drag and Alt+Down changed order and survived reload. The cross-band drop was ignored, the focused header kept focus, and a redraw requested during the drag ran after dragend. The state API accepted 1,000 maximum-length names and returned 400 for invalid and oversized bodies.
+- S5: 16fe532, `rg -n '14 px badge|subject-less passes first' SPEC.md` returned zero matches.
+
+Acceptance at 16fe532:
+- `node --test tests/projects.test.mjs tests/registry.test.mjs tests/state.test.mjs tests/names.test.mjs` passed (18/18).
+- `node .scratch/2026-12-12-018-sidebar/qa.mjs final` passed. Fixture PID 42856 owned ports 8542 and 8544 before any registration. Data and both Ego profiles were under scratch. The CLI listed the absolute hashed copy, retained it when changing colour, rejected ground alone with the specified error, and printed `icon: none` after removing it. The icon returned 200 as immutable PNG, `x.png` returned 404, and the deleted copy returned 404.
+- The dark screenshot and read-only D4c c/c reference agree on icon x 8–24, name x 32, pass text x 26, band x 14–17 and rail start at y 26. The selected row marker covers the same 3 px. Both chevron states, the folded peek, the neutral initial tile, and the 2 px first subject padding were verified. Misc appeared last and the all-subject-less project had no heading.
+- Native drag saved the order Unlisted, DFDesigner, DFlow. Dropping in This week left it intact. Alt+Down saved Unlisted, DFlow, DFDesigner and kept DFDesigner focused. Reload restored the new order. A draw requested during the drag ran after dragend.
+- `git status --short` was clean and `git diff --check 71ea727..HEAD` reported no issues. The fixture registry contained no stored icon field.
+
+Evidence: `.scratch/2026-12-12-018-sidebar/sidebar-final.png`, `.scratch/2026-12-12-018-sidebar/sidebar-drag.png`, `.scratch/2026-12-12-018-sidebar/reference-d4c.png`, and `.scratch/2026-12-12-018-sidebar/final-cli.json`.
+
+Follow-ups: None from execution. Setting icons on real projects remains the planned post-acceptance step.
+
+Blocked: None.
+
+Summary: Project icons and order persist in the viewer's data folder. The sidebar uses the D4c Band rail and border chevron, and files without a subject appear under Misc when needed. No plan deviations. The owner's server, data and profile were left alone.
 
 ## Review
