@@ -1,6 +1,7 @@
-# P15 — DFDesigner gets its own taskbar group; the icon keeper exits with its window
+# P16 — DFDesigner gets its own taskbar group; the icon keeper exits with its window
 
 Status: review
+Renumbered: written as plan 015, but plan 015 was taken by "Sidebar type, project colours by command, packaged skill". This plan is P16 from 2026-12-12. Its step commits `0819a01`, `7629811`, `cc58c48` and `83236d9` say "P15-S1…S4" and belong to this plan, not the sidebar P15.
 Base: aca10e4 (the uncommitted P14 plan edits belong to another session; leave them alone)
 Created: 2026-12-12 · Approved: 2026-12-12 (owner: go)
 
@@ -74,3 +75,28 @@ Blocked: None.
 Summary: The keeper applies and checks a window-level identity and exits when DFDesigner has been absent for 10 s. The Start-menu installer applies the matching shortcut identity. The Windows taskbar checks verified separate icons, pin relaunch, and pin cleanup.
 
 ## Review
+
+### R1 — 2026-12-12
+Verdict: pass
+Reviewed: 79fde0d..83236d9. Only this plan's commits: `0819a01`, `7629811`, `cc58c48`, `83236d9`. The interleaved `90c78b1`, `e977120` and `3b062cd` belong to the sidebar P15.
+Checks run:
+- `git show 0819a01` read by the reviewer: the keeper now resets `$absentSince` only while its own window is found. It exits 10 s after the window is gone, whatever happens to `ego.exe`. The 30 s startup wait is unchanged (Q7).
+- Diff read by the reviewer for `7629811` and `cc58c48`:
+  - `shell-identity.ps1` holds the shared interop: the property keys, `VT_LPWSTR` through CoTaskMem, `PropVariantClear` and `Commit`.
+  - The keeper sets the relaunch values before the ID and re-applies them when the ID changes (Q2, Q3).
+  - `ego.mjs` passes the node path and repo root (Q5).
+  - The installer writes `System.AppUserModel.ID` (Q6).
+  - No injection and no registry edits (Q8).
+- Taskbar inspected by the reviewer, from DFtawave P6's capture `acceptance-groups.png`: separate orange DFDesigner and lime DFStation buttons.
+- Accepted from Execution notes at `cc58c48`/`83236d9`:
+  - `node --test tests/ego.test.mjs` 2/2.
+  - The property probe reads `DFS.DFDesigner` and restores it within 2 s after a forced change.
+  - UI Automation shows separate groups.
+  - The Start menu link reads `DFS.DFDesigner`.
+  - A pin relaunch, unpinned afterwards back to the original 7 pins.
+  - The keeper exits in 11.1–11.9 s while another app holds Ego.
+  - `dfd open` reuses the window, and a fixture `dfd show` registered.
+Findings:
+- **R1-A** [should] `SPEC.md` still describes the old shared Ego taskbar grouping. Update it to say DFDesigner has its own taskbar identity `DFS.DFDesigner` and shares its Ego profile with other DFS apps.
+- **R1-B** [note] The step commits say "P15-S…", which collides with the sidebar P15. They are kept as history, and the mapping is recorded above.
+- **R1-C** [note] Shared pattern with DFtawave P6. A `standards/patterns.md` row is suggested in DFtawave P6 R1-C.
