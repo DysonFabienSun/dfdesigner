@@ -9,6 +9,7 @@ import { servingRoot } from './infer.mjs';
 import { createState } from './state.mjs';
 import { createItemTimes } from './items.mjs';
 import { activateEgo, ensureIconKeeper, launchEgo } from './ego.mjs';
+import { externalUrl, openExternal } from './external.mjs';
 import { createEvents } from './events.mjs';
 import { capturePass } from './snapshots.mjs';
 import { getSelections, toggleSelection } from './selections.mjs';
@@ -190,6 +191,18 @@ async function handle(request, response, pathname) {
   const selectionPath = /^\/api\/pass\/([a-f0-9]{12})\/selections$/.exec(pathname);
   if (request.method === 'POST') {
     if (request.url === '/api/show') return show(request, response);
+    if (request.url === '/api/open-external') {
+      const body = await readBody(request);
+      const href = externalUrl(body?.url);
+      if (!href) return json(response, 400, { error: 'Expected an http(s) URL.' });
+      try {
+        await openExternal(href);
+      } catch (error) {
+        console.error('Could not open the external link:', error.code);
+        return json(response, 500, { error: 'Could not open the link.' });
+      }
+      return json(response, 200, { ok: true });
+    }
     if (pathname === '/api/projects') {
       const result = await projects.set(await readBody(request));
       if (result.error) return json(response, 400, result);
