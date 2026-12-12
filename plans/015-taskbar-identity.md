@@ -1,6 +1,6 @@
 # P15 — DFDesigner gets its own taskbar group; the icon keeper exits with its window
 
-Status: ready
+Status: in progress
 Base: aca10e4 (the uncommitted P14 plan edits belong to another session; leave them alone)
 Created: 2026-12-12 · Approved: 2026-12-12 (owner: go)
 
@@ -51,5 +51,7 @@ DFDesigner's window shows as its own taskbar button, with its icon and name, sep
 - DFStation's own change (DFtawave P6), jump lists and auto-start.
 
 ## Execution notes
+
+Baseline: `79fde0d`, 2026-12-12. `node --test tests/ego.test.mjs` passed 2/2. The DFDesigner and P15 fixture companion windows shared Ego PID 35300. After closing DFDesigner, its keeper PID 24084 was still alive after 13 s while the companion held Ego open. Stopped that stale DFDesigner keeper to free its mutex for S1. The default Start-menu shortcut was absent. Captured `baseline.png` in the evidence folder. The pre-existing changes to P14 and `plans/README.md` are another session's work. There was no runtime code drift from `aca10e4`.
 
 ## Review

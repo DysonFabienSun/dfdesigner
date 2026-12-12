@@ -88,23 +88,19 @@ public sealed class DfdWindowIcons
     while ($true) {
         if (![DfdWindow]::IsWindow($window)) {
             $browserIds = @(Get-DfdBrowserIds $profilePath)
-            if ($browserIds.Count) {
-                $absentSince = $null
-                $window = [DfdWindow]::Find([uint[]] $browserIds)
-            } else {
-                $window = [IntPtr]::Zero
-                $absentSince ??= $clock.Elapsed.TotalSeconds
-            }
+            $window = [DfdWindow]::Find([uint[]] $browserIds)
         }
 
         if ($window -ne [IntPtr]::Zero) {
+            $absentSince = $null
             # The window uses these process-owned handles until this keeper exits.
             $icons ??= [DfdWindowIcons]::new($window, $iconPath)
             $icons.Refresh($window)
         } elseif ($null -eq $icons) {
             if ($clock.Elapsed.TotalSeconds -ge 30) { return }
-        } elseif ($null -ne $absentSince -and $clock.Elapsed.TotalSeconds - $absentSince -ge 10) {
-            return
+        } else {
+            $absentSince ??= $clock.Elapsed.TotalSeconds
+            if ($clock.Elapsed.TotalSeconds - $absentSince -ge 10) { return }
         }
         Start-Sleep -Seconds 1
     }
