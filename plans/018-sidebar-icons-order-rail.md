@@ -1,7 +1,7 @@
 # P18 — Sidebar: project icons, drag order, band rail
 <!-- File plans/018-sidebar-icons-order-rail.md; ID P18 (P7 = plans/007). IDs: DFDesign standards/ids.md. -->
 
-Status: review
+Status: in progress
 Base: 71ea727
 Created: 2026-12-12 · Approved: 2026-12-12 (owner: go)
 
@@ -85,6 +85,17 @@ Each project in the left bar shows its own Orca project icon, set by agents with
   - `.subject-label` padding is 8 / 8 / 2 / 26 px, and 2 px on top when it directly follows the header (`.project-toggle + .subject .subject-label`).
   - Subject-less passes in a project that also has named subjects go last, under a subject heading with the text `Misc`.
   - A project whose passes all lack a subject lists them directly under the header, with no heading. (planner) A lone "Misc" heading would add nothing.
+- Q12 Forgiving drop (after R1; owner: "The snap can be a bit more forgiving"). This replaces the header-only target in Q6:
+  - While a project from a band is being dragged, the whole band block is the drop zone: band label, project headers, rows and the gaps between projects.
+  - Insertion point: compare the pointer's y with the vertical midpoint of each project section in the band (folded or open, measured with `getBoundingClientRect`). Insert before the first project whose midpoint is below the pointer, or at the end when there is none.
+  - A drop that would leave the order unchanged shows no line and does nothing. Outside the band, `dropEffect = 'none'` as before.
+- Q13 Drop line with flair (after R1; owner: "the highlighted cyan line could perhaps have a little flair to it"). (planner) It ties the line to the icon column, uses the identity's lead colour and glow, and adds no layout shift.
+  - One absolutely positioned `.drop-line` element per band. It replaces the `drop-before`/`drop-after` box-shadows.
+  - It is centred in the gap at the insertion point: halfway between the previous project's bottom and the next project's top, or 3 px above the first or below the last project.
+  - Line: 2 px tall, `--dfs-lead`, from x 16 (the icon centre) to the band's right edge, with `box-shadow: 0 0 6px color-mix(in srgb, var(--dfs-lead) 55%, transparent)`.
+  - At its left end, a 7 × 7 px ring centred on x 16: 2 px `--dfs-lead` border, `--dfs-night-c1` fill, the same glow.
+  - It appears with a 90 ms fade and `scaleX` from 0.6 to 1 (origin left). When the insertion point changes it moves with a 90 ms `top` transition. Both are off under `prefers-reduced-motion: reduce`.
+  - It is hidden on dragend, on drop and when the pointer leaves the band.
 
 ## Constraints
 - Viewer-only rules stay: nothing is written to pass folders. Icons live in the data folder, and the order lives in `state.json`.
@@ -194,3 +205,7 @@ Checks run:
 Findings:
 - **R1-A** [note] Drop targets are the project headers only (`wireProjectOrder` binds `dragover`/`drop` on `.project-toggle`), so dropping onto an open project's rows does nothing. This matches "the target's header" in Q6. If it feels fiddly in use, widen the target to the whole section in a later plan.
 - **R1-B** [note] `src/ui/sidebar.js` is now 278 lines. If the sidebar grows again, drag ordering (`wireProjectOrder`, `markDropTarget`) is a natural module to split out.
+
+Owner feedback after R1 (2026-12-12): "The snap can be a bit more forgiving, and the highlighted cyan line could perhaps have a little flair to it (the snapping line)." Recorded as Decisions Q12 and Q13.
+- **R1-A** [must] Raised by the owner: drop only onto headers is too strict. Fix per Q12.
+- **R1-C** [must] Drop line flair per Q13.
