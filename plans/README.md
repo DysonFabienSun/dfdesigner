@@ -18,7 +18,7 @@ Status board for this repository. One plan is `in progress` at a time. Statuses:
 | P12 | [An updated DFDesigner never runs on a stale server](012-stale-server.md) | done | 2026-12-12 | Accepted after R1; R1-B → P13 |
 | P13 | [Only `dfd open` restarts an out-of-date server](013-restart-on-open-only.md) | done | 2026-12-12 | Accepted after R1 |
 | P14 | [Sidebar hierarchy: projects first, app colours, readable names](014-sidebar-hierarchy.md) | done | 2026-12-12 | Accepted on function after R1; type and colour follow-ups → P15 |
-| P15 | [Sidebar type, project colours by command, packaged skill](015-sidebar-type-and-project-colours.md) | review | 2026-12-12 | R1-A fixed, ready for re-review |
+| P15 | [Sidebar type, project colours by command, packaged skill](015-sidebar-type-and-project-colours.md) | done | 2026-12-12 | Accepted after R2; R1-B..E fixed by planner |
 | P16 | [Own taskbar group; icon keeper exits with its window](016-taskbar-identity.md) | done | 2026-12-12 | Accepted; R1-A fix sent; from DFtawave P5 R1-A/R1-C; written as 015 |
 
 ## Ideas

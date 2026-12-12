@@ -1,7 +1,7 @@
 # P15 — Sidebar type, project colours by command, packaged skill
 <!-- File plans/015-sidebar-type-and-project-colours.md; ID P15 (P7 = plans/007). IDs: DFDesign standards/ids.md. -->
 
-Status: review
+Status: done
 Base: aca10e4
 Created: 2026-12-12 · Approved: 2026-12-12
 
@@ -171,6 +171,14 @@ Summary: Matched the D3 typography, added persistent project colours and aliases
 
 - R1-A [must] fixed in `7062142`. Atomic rename now makes up to five attempts on `EPERM`, `EACCES` or `EBUSY`, with 10, 20, 30 and 40 ms between attempts. The concurrent-read test was retained. Before the fix, `node --test tests/index.js` reproduced `EPERM` in 3 of 20 runs. After the fix, the same command passed 41/41 in 30 consecutive runs with zero failures. A Windows file-handle probe (`node .scratch/2026-12-12-015-sidebar-type/r1-a-lock.mjs`) confirmed success after lock release and verified that a persistent lock preserves the original contents and leaves no temporary file. Logs are `r1-a-baseline.log` and `r1-a-fixed-confirmation.log` in the evidence directory. `git diff --check` passed.
 
+### Response to R1-B..E (planner, at the owner's request) — 2026-12-12
+
+- R1-B fixed in `f9745ef`: `dfd project` lists built-ins as hex values read from `src/ui/tokens.css` (e.g. `DFlow  #BD423A  #1A1514`). The served CSS still uses the tokens. Test added in `tests/projects.test.mjs`; listing in `.scratch/2026-12-12-015-r1-fixes/list.log`.
+- R1-C fixed in `f9745ef`: without `--alias`, a stored entry keeps its stored aliases, or else the built-in ones (`DFtawave` keeps `datawave`). Test added; SPEC and skill updated.
+- R1-D adopted in `1ecc798`: AGENTS.md Verification has the reworded fixture `DFD_EGO_PROFILE` rule.
+- R1-E: history left as is. DFDesign branch `std/plan-number` (`80e7a44`, worktree `DFDesign-wt/std-plan-number`, unmerged) makes `dfs-plan` re-check the next plan number right before committing.
+- `node --test tests/index.js` × 10 at `1ecc798` → 42/42 every run.
+
 ## Review
 
 ### R1 — 2026-12-12
@@ -201,3 +209,16 @@ Findings:
 - **R1-C** [note] Following Q7, a stored entry for a built-in replaces its aliases. `dfd project DFtawave --color …` without `--alias` drops `datawave`, so `icon-themes/datawave` art moves to DFDesign. Keeping built-in aliases unless `--alias` is given would be friendlier; for the index Ideas.
 - **R1-D** [note] Proposed AGENTS.md rule (fixtures set `DFD_EGO_PROFILE` to a scratch profile, because connecting a fixture viewer starts its icon keeper): recommend adopting it, reworded under Verification, e.g. "Fixture servers also set `DFD_EGO_PROFILE` to a scratch profile; a connected fixture viewer starts an icon keeper with that profile."
 - **R1-E** [note] Commits `7629811`, `cc58c48` and `83236d9` belong to the taskbar plan (now P16) but are labelled `P15-S2/S3/S4`, because both plans were first numbered 015. Leave history as is; plans written concurrently should check `plans/README.md` for the next number right before committing.
+
+### R2 — 2026-12-12
+Verdict: pass
+Reviewed: 0326795..7396d57
+Checks run:
+- `git show 7062142` (run by the reviewer): `writeAtomic` retries `rename` up to 5 times on `EPERM`/`EACCES`/`EBUSY` with 10–40 ms backoff. Other errors still throw, and the temp file is still removed in `finally`. The concurrent-read test is unchanged.
+- `node --test tests/index.js` × 20 (run by the reviewer at 7396d57) → 41/41 every run, 0 failures (before the fix: 3 failures in ~45 runs).
+- Baseline reproduction (3/20), the 30-run confirmation and the persistent-lock probe are accepted from the Response to R1 (logs in `.scratch/2026-12-12-015-sidebar-type/`).
+Earlier findings:
+- R1-A [must] fixed (7062142), verified by the 20-run loop above.
+- R1-B [should] fixed by the planner (f9745ef), see the Response.
+- R1-C [note] fixed (f9745ef); R1-D adopted (1ecc798); R1-E handled outside the repo (DFDesign `std/plan-number`, awaiting merge approval).
+Findings: none new.
