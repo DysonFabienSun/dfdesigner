@@ -1,7 +1,7 @@
 # P17 — External links open in the owner's main Ego
 <!-- File plans/017-external-links-main-ego.md; ID P17. IDs: DFDesign standards/ids.md. -->
 
-Status: review
+Status: done
 Base: e339aa7
 Created: 2026-12-12 · Approved: 2026-12-12 (owner: go)
 
@@ -94,3 +94,5 @@ Checks run:
 - Owner click check: board `.scratch/2026-12-12-017-link-review/board.html` shown in the real viewer (outside `_blank`, outside same-frame, in-board anchor); awaiting the owner's confirmation.
 Findings:
 - **R1-A** [note] An active board script can post `dfd-open-external` itself; `isTrusted` guards DOM clicks only. Accepted by the planner during execution (boards are owner/agent content).
+
+Accepted by the owner 2026-12-12 after the click check.
