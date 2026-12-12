@@ -20,6 +20,7 @@ Status board for this repository. One plan is `in progress` at a time. Statuses:
 | P14 | [Sidebar hierarchy: projects first, app colours, readable names](014-sidebar-hierarchy.md) | done | 2026-12-12 | Accepted on function after R1; type and colour follow-ups → P15 |
 | P15 | [Sidebar type, project colours by command, packaged skill](015-sidebar-type-and-project-colours.md) | done | 2026-12-12 | Accepted after R2; R1-B..E fixed by planner |
 | P16 | [Own taskbar group; icon keeper exits with its window](016-taskbar-identity.md) | done | 2026-12-12 | Accepted; R1-A fix sent; from DFtawave P5 R1-A/R1-C; written as 015 |
+| P17 | [External links open in the owner's main Ego](017-external-links-main-ego.md) | ready | 2026-12-12 | Mirror of DFtawave P7 |
 
 ## Ideas
 <!-- One line each, numbered F1, F2, … and never renumbered. When promoted, mark it "→ P<N>". -->
