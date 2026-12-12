@@ -1,6 +1,6 @@
 # DFDesigner
 
-DFDesigner opens design passes in a dedicated Ego Lite window. A pass is a folder containing an HTML board, images, GIFs, or video. The sidebar keeps previously shown passes grouped by project and subject.
+DFDesigner opens design passes in a dedicated Ego Lite window. A pass is a folder containing an HTML board, images, GIFs, or video. The sidebar lists five recent passes and groups previously shown passes under foldable projects ordered by latest activity.
 
 ## Run
 
