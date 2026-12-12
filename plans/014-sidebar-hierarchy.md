@@ -1,7 +1,7 @@
 # P14 — Sidebar hierarchy: projects first, app colours, readable names
 <!-- File plans/014-sidebar-hierarchy.md; ID P14 (P7 = plans/007). IDs: DFDesign standards/ids.md. -->
 
-Status: review
+Status: done
 Base: cb64ca1
 Created: 2026-12-12 · Approved: 2026-12-12
 
@@ -156,3 +156,35 @@ Blocked: None.
 Summary: The sidebar now groups passes under one foldable entry per project and uses app colours, readable labels, ordinal tags and rolling ages. App ownership also applies to recognized art and fallback folders. The generated token refresh supplied the three palettes missing from the vendored copy.
 
 ## Review
+
+### R1 — 2026-12-12
+Verdict: pass
+Reviewed: cb64ca1..aca10e4
+Checks run:
+- `git diff cb64ca1..aca10e4` read in full for `src/` and `tests/` (run by the reviewer):
+  - Q1–Q4 in `sidebar.js`: bands, one entry per project, `project:<name>` keys in `collapsed`/`expanded` with stale-key cleanup, peek = chosen or newest plus starred, Recent 5, project-toggle focus restore.
+  - Q5 badge/rail/marker via `--dfs-app-<key>-*`.
+  - Q6–Q8 `names.js` used by sidebar, header, `document.title` and lightbox.
+  - Q9 ownership in `infer.mjs` with `root` untouched, and `app` after overrides in `registry.mjs`.
+  - Removed test lines are rewritten expectations (new `app` field, app spelling), not weakened checks.
+  - No scratch committed, no new dependency.
+- `node --test tests/index.js` → 37 passed, 0 failed (run by the reviewer at aca10e4; the diff touches tests).
+- `node .scratch/2026-12-12-014-sidebar/real-groups.mjs` (run by the reviewer, read-only) lists the owner's real registry through the new grouping and names. Results:
+  - Art icons and UI land under DFSorter, DFDesigner and DFtawave.
+  - model-eval runs land under DFtawave / Model eval.
+  - Identity and admin icons land under DFDesign.
+  - The dflow passes read as "Pre release tidy 013" and similar.
+- Screenshots `default.png` and `hover.png` in `.scratch/2026-12-12-014-sidebar/` (inspected by the reviewer):
+  - One block per project in three bands, with app-colour badges and rails.
+  - The selected marker is in DFSorter blue.
+  - Folded projects show count · age with a peek row and the starred row.
+  - On hover, star/hide replace the age at the same row width.
+  - All match the D2 mock. `opened.png`, `hidden.png` and `lightbox.png` are accepted from Execution notes at 9c3d850 (plan-only commit after).
+- Fixture isolation and the owner PID (36512, unchanged during QA) are accepted from Execution notes. The PID had already changed from the 32924 baseline before QA began; nothing in this execution restarted it.
+Findings:
+- **R1-A** [note] `src/ui/names.js` `APPS` is a hand-kept list. New apps are not in it, so their art falls under DFDesign with raw names:
+  - dfstation art shows as DFDesign / "Icon themes / Dfstation".
+  - dfhud stays grey.
+  Later: add apps as their tokens land, or derive the table from DFDesign `tokens.json`.
+- **R1-B** [note] Art inside a DFDesign worktree (`DFDesign-wt/<branch>/art/...`) takes the worktree rule, not the art rule, so it reads "Art / Icon themes / DFtawave / Passes" under DFDesign (seen on a Missing pass). Same behaviour as before P14 apart from the casing.
+- **R1-C** [note] The plan's Context wrongly said `src/ui/tokens.css` already held every app palette. The executor found three missing and refreshed the vendored copy with additions only. Correct handling; recorded so the next plan checks vendored tokens.

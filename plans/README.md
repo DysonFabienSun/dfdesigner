@@ -17,7 +17,8 @@ Status board for this repository. One plan is `in progress` at a time. Statuses:
 | P11 | [Media grid keeps its tiles; small images stay crisp](011-media-grid-fit.md) | done | 2026-12-12 | Accepted after R1 |
 | P12 | [An updated DFDesigner never runs on a stale server](012-stale-server.md) | done | 2026-12-12 | Accepted after R1; R1-B → P13 |
 | P13 | [Only `dfd open` restarts an out-of-date server](013-restart-on-open-only.md) | done | 2026-12-12 | Accepted after R1 |
-| P14 | [Sidebar hierarchy: projects first, app colours, readable names](014-sidebar-hierarchy.md) | review | 2026-12-12 | From DFDesign D2 picks |
+| P14 | [Sidebar hierarchy: projects first, app colours, readable names](014-sidebar-hierarchy.md) | done | 2026-12-12 | Accepted on function after R1; type and colour follow-ups → P15 |
+| P15 | [Sidebar type, project colours by command, packaged skill](015-sidebar-type-and-project-colours.md) | ready | 2026-12-12 | From DFDesign D3 picks; R1-A of P14 |
 
 ## Ideas
 <!-- One line each, numbered F1, F2, … and never renumbered. When promoted, mark it "→ P<N>". -->
@@ -29,3 +30,4 @@ Status board for this repository. One plan is `in progress` at a time. Statuses:
 - F6 Media grid with many items (2026-12-12, 37 files from DFDesign `art/icon-themes/admin/final/`, evidence `.scratch/2026-12-12-tile-grid-squash/`): tiles render about 4:1 instead of 16:10, filename titles disappear, and 16–48 px frames are stretched to fill the tile and blur. Expected: tiles keep their aspect and titles and the grid scrolls; small images show at an integer scale with hard pixels on a neutral ground. Owner: "looks more like a vault in a casino than something I can click on". Agents now show results as a `sheet.html` instead of a build folder (DFDesign `design/passes.md` → Sheets). → P11
 - F7 Lightbox fit enlarges small raster images to a whole-number scale with hard pixels, as tiles do (P11-R1-A).
 - F8 A server started before an update keeps its startup route table (`uiFiles` in `src/server.mjs`) but serves the new UI files from disk, so a plan that adds a UI module breaks the running viewer: 2026-12-12 after P11 the window showed only the header, because `/pixel-scale.js` returned 404 to the new `viewer.js` (fixed by `dfd stop` + `dfd open`). Options: serve any file under `src/ui/` by name, and/or have `dfd open`/`show` restart a server whose source changed since it started. Until then, a plan that adds a served file says "restart the server" in its acceptance. → P12
+- F9 Art inside a DFDesign worktree (`DFDesign-wt/<branch>/art/...`) takes the worktree rule, not the art rule, so it groups as DFDesign / "Art / Icon themes / … / Passes" (P14-R1-B).
