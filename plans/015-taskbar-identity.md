@@ -1,6 +1,6 @@
 # P15 — DFDesigner gets its own taskbar group; the icon keeper exits with its window
 
-Status: in progress
+Status: review
 Base: aca10e4 (the uncommitted P14 plan edits belong to another session; leave them alone)
 Created: 2026-12-12 · Approved: 2026-12-12 (owner: go)
 
@@ -38,14 +38,14 @@ DFDesigner's window shows as its own taskbar button, with its icon and name, sep
 - [x] S1 Keeper exit on window absence (Q7). Check: open DFDesigner with another app window open in the same profile (for example DFStation, or a test `--app=about:blank` window titled differently). Close DFDesigner, and its keeper `pwsh` exits within about 12 s while `ego.exe` stays.
 - [x] S2 AUMID and relaunch properties in the keeper (Q2–Q5). Check: `PKEY_AppUserModel_ID` reads back `DFS.DFDesigner`. A taskbar screenshot (`Graphics.CopyFromScreen` of the taskbar strip) under `.scratch/YYYY-MM-DD-015-taskbar/` shows DFDesigner as its own button.
 - [x] S3 Shortcut AUMID (Q6) and re-run the installer. Check: the `.lnk` property store reads `DFS.DFDesigner`.
-- [ ] S4 Pin test: pin, close, click the pin, and DFDesigner opens. Unpin afterwards unless the owner keeps it. Check: screenshots.
+- [x] S4 Pin test: pin, close, click the pin, and DFDesigner opens. Unpin afterwards unless the owner keeps it. Check: screenshots.
 
 ## Acceptance checks
-- [ ] With DFDesigner and DFStation open, the taskbar shows two separate buttons with their own icons, and neither is "ego (lite)". If DFStation's P6 isn't done yet, DFDesigner alone is separated from the Ego group.
-- [ ] The window and shortcut AUMIDs are both `DFS.DFDesigner`.
-- [ ] A pinned DFDesigner button relaunches DFDesigner.
-- [ ] Closing DFDesigner while another app holds `ego.exe` ends its keeper within about 12 s.
-- [ ] `dfd show` and `dfd open` behave as before (smallest relevant tests per AGENTS.md).
+- [x] With DFDesigner and DFStation open, the taskbar shows two separate buttons with their own icons, and neither is "ego (lite)". If DFStation's P6 isn't done yet, DFDesigner alone is separated from the Ego group.
+- [x] The window and shortcut AUMIDs are both `DFS.DFDesigner`.
+- [x] A pinned DFDesigner button relaunches DFDesigner.
+- [x] Closing DFDesigner while another app holds `ego.exe` ends its keeper within about 12 s.
+- [x] `dfd show` and `dfd open` behave as before (smallest relevant tests per AGENTS.md).
 
 ## Out of scope
 - DFStation's own change (DFtawave P6), jump lists and auto-start.
@@ -56,6 +56,21 @@ Baseline: `79fde0d`, 2026-12-12. `node --test tests/ego.test.mjs` passed 2/2. Th
 
 - S1 (`0819a01`). `node bin/dfd.mjs open` restarted the server and opened DFDesigner. WM_CLOSE removed its window and the new keeper PID 14420 exited in 11.11 s while the companion remained in Ego PID 35300. `node --test tests/ego.test.mjs` passed 2/2.
 - S2 (`7629811`). `node bin/dfd.mjs open` restarted the server. The window property-store probe returned `DFS.DFDesigner`, the quoted conhost/node/CLI relaunch command, `DFDesigner`, and `dfdesigner.ico,0`. After the probe changed only the ID to `DFS.P15Probe`, all four values matched the original readout again within 2 s. Taskbar UI Automation listed separate `DFS.DFDesigner` and `DFS.DFStation` buttons and the secondary-monitor screenshot shows both icons. `node --test tests/ego.test.mjs` passed 2/2. `InitPropVariantFromString` is inline in the Windows SDK, so the shared interop code implements its string allocation using COM memory and calls `PropVariantClear`.
-- S3. Ran `scripts/install-shortcut.ps1` for a scratch link and for the actual Start-menu link. Explorer's property store returned `DFS.DFDesigner` for both. Both links retained the conhost target, node/CLI arguments, repository working directory, and `dfdesigner.ico,0`.
+- S3 (`cc58c48`). Ran `scripts/install-shortcut.ps1` for a scratch link and for the actual Start-menu link. Explorer's property store returned `DFS.DFDesigner` for both. Both links retained the conhost target, node/CLI arguments, repository working directory, and `dfdesigner.ico,0`.
+- S4. Used the DFDesigner taskbar context menu to pin the running window, sent WM_CLOSE to its HWND, and clicked the remaining pin. The new window HWND 2295176 read back `DFS.DFDesigner` in the same Ego process (PID 35300). The keeper for the closed window (PID 15204) exited in 11.91 s while the fixture companion held Ego open. Unpinned DFDesigner and verified the taskbar returned to its original seven pinned links.
+
+Final acceptance ran with the completed taskbar code (`cc58c48`) on shared checkout HEAD `e977120`.
+- Grouping. Taskbar UI Automation enumerated `DFS.DFDesigner` and `DFS.DFStation` as separate named buttons. The secondary-monitor taskbar screenshot records their distinct icons while both were running.
+- Identity. `property-probe.ps1` read `DFS.DFDesigner` on the relaunched HWND and Explorer's `ExtendedProperty('System.AppUserModel.ID')` returned the same value on the installed Start-menu link.
+- Relaunch and keeper exit. `check-pin.ps1` recorded the closed pin, new HWND, and 11.91 s keeper exit with the fixture still open. The fixture companion was closed after the checks.
+- CLI. `node --test tests/ego.test.mjs` passed 2/2. `node bin/dfd.mjs open` reused HWND 2295176, and a scratch copy of `node bin/dfd.mjs show <fixture>/board.html --project 'P15 Fixture' --title 'P15 show' --no-window` returned pass ID `8ed65ac3d59a`, verified in the fixture registry. Fixture server PID 9076 held both loopback ports (47970 and 47971) before registration and stopped via `dfd stop`. `git diff --check` passed for the plan's changes.
+
+Evidence: `.scratch/2026-12-12-015-taskbar/` contains `separate-taskbar.png`, `pinned-running.png`, `pinned-closed.png`, `pinned-relaunched.png`, and `unpinned.png`. The captures use the secondary monitor's unobstructed taskbar.
+
+Follow-ups: Reconcile the two P15 entries with the coordinator before editing `plans/README.md`. The dispatch reserves that file for the sidebar session. Update the taskbar-grouping description in `SPEC.md` separately.
+
+Blocked: None.
+
+Summary: The keeper applies and checks a window-level identity and exits when DFDesigner has been absent for 10 s. The Start-menu installer applies the matching shortcut identity. The Windows taskbar checks verified separate icons, pin relaunch, and pin cleanup.
 
 ## Review
