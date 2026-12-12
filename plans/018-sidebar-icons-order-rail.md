@@ -1,7 +1,7 @@
 # P18 — Sidebar: project icons, drag order, band rail
 <!-- File plans/018-sidebar-icons-order-rail.md; ID P18 (P7 = plans/007). IDs: DFDesign standards/ids.md. -->
 
-Status: in progress
+Status: review
 Base: 71ea727
 Created: 2026-12-12 · Approved: 2026-12-12 (owner: go)
 
@@ -184,6 +184,13 @@ Follow-ups: None from execution. Setting icons on real projects remains the plan
 Blocked: None.
 
 Summary: Project icons and order persist in the viewer's data folder. The sidebar uses the D4c Band rail and border chevron, and files without a subject appear under Misc when needed. No plan deviations. The owner's server, data and profile were left alone.
+
+### Response to R1 — 2026-12-12
+
+- R1-A [must] fixed in f3cbe11. The whole band accepts drag targets and chooses insertion by project section midpoints. Headless CDP verified drops on open rows and between projects, insertion above the first project from the band label, no-op and cross-band rejection, reload persistence, and Alt+Down focus.
+- R1-C [must] fixed in f3cbe11. Headless CDP verified one line per band, exact gap centering, 2 px thickness, the 7 px ring, matching glow, and no layout shift. It also verified the 90 ms animation and transition, reduced-motion behavior, and cleanup on leave, drop and cancel.
+- Checks passed with `node .scratch/2026-12-12-018-sidebar/qa.mjs r1` and `node --test tests/projects.test.mjs tests/registry.test.mjs tests/state.test.mjs tests/names.test.mjs` (18/18). Fixture PID 7544 owned ports 1428 and 1429. Both profiles and the data folder were under scratch.
+- Evidence: `.scratch/2026-12-12-018-sidebar/r1-drop-open-rows.png` and `.scratch/2026-12-12-018-sidebar/r1-drop-gap.png`.
 
 ## Review
 
