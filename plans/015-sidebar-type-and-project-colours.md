@@ -1,7 +1,7 @@
 # P15 — Sidebar type, project colours by command, packaged skill
 <!-- File plans/015-sidebar-type-and-project-colours.md; ID P15 (P7 = plans/007). IDs: DFDesign standards/ids.md. -->
 
-Status: in progress
+Status: review
 Base: aca10e4
 Created: 2026-12-12 · Approved: 2026-12-12
 
@@ -166,6 +166,10 @@ Proposed AGENTS.md rules: Point `DFD_EGO_PROFILE` at the fixture's headless prof
 Blocked: None.
 
 Summary: Matched the D3 typography, added persistent project colours and aliases with live regrouping, and installed the portable agent skill. P16 commits landed concurrently on the shared branch and are included in the plan-base range. All P15 acceptance checks passed against the isolated final fixture.
+
+### Response to R1 — 2026-12-12
+
+- R1-A [must] fixed in `7062142`. Atomic rename now makes up to five attempts on `EPERM`, `EACCES` or `EBUSY`, with 10, 20, 30 and 40 ms between attempts. The concurrent-read test was retained. Before the fix, `node --test tests/index.js` reproduced `EPERM` in 3 of 20 runs. After the fix, the same command passed 41/41 in 30 consecutive runs with zero failures. A Windows file-handle probe (`node .scratch/2026-12-12-015-sidebar-type/r1-a-lock.mjs`) confirmed success after lock release and verified that a persistent lock preserves the original contents and leaves no temporary file. Logs are `r1-a-baseline.log` and `r1-a-fixed-confirmation.log` in the evidence directory. `git diff --check` passed.
 
 ## Review
 
