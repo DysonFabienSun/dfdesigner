@@ -1,5 +1,5 @@
 param(
-    [string] $Path = (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\DFDesigner.lnk')
+    [string] $Path = (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\DFSuite\DFDesigner.lnk')
 )
 
 $ErrorActionPreference = 'Stop'
