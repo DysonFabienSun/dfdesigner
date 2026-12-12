@@ -107,8 +107,10 @@ button, .pass-link { border-radius: var(--dfs-radius); }
   content: '';
   position: absolute;
   inset: 26px auto 6px 14px;
+  z-index: 1;
   width: 3px;
   background: color-mix(in srgb, var(--project-colour, var(--dfs-night-muted)) 30%, transparent);
+  pointer-events: none;
 }
 
 .project-toggle {
@@ -200,7 +202,8 @@ button, .pass-link { border-radius: var(--dfs-radius); }
   margin-inline-start: 14px;
   border-radius: 0 var(--dfs-radius) var(--dfs-radius) 0;
 }
-.project .pass-row.active::before { inset: 0 auto 0 0; width: 3px; }
+/* The band paints above row hover backgrounds; the selected marker paints above the band. */
+.project .pass-row.active::before { z-index: 2; inset: 0 auto 0 0; width: 3px; }
 .project .pass-link { padding-inline-start: 12px; }
 
 .pass-link {
