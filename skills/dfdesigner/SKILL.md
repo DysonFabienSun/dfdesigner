@@ -1,6 +1,6 @@
 ---
 name: dfdesigner
-description: Show HTML boards, images, GIFs, and videos to the owner in DFDesigner. Use for design passes, interpreting a reply of "picks", or setting a project's sidebar colour.
+description: Show HTML boards, images, GIFs, and videos to the owner in DFDesigner. Use for design passes, interpreting a reply of "picks", or setting a project's sidebar colour or icon.
 ---
 
 # DFDesigner
@@ -22,5 +22,7 @@ Mark each board option with `data-q="Q1"` and `data-opt="a"`. Add `data-rec` to 
 ## Set a project colour
 
 Set a sidebar colour for a project's first pass or when the owner asks. Run `dfd project` to list colours, `dfd project <name> --color "#RRGGBB" [--ground <hex>] [--alias <folder>]...` to set one, and `dfd project <name> --clear` to remove the stored entry. A three-digit hex colour also works. Omitting `--ground` uses an automatic ground. Repeat `--alias` to replace the alias list with one or more folder names; without it, existing aliases are kept. The listing shows each project's colour as hex, so a new colour can avoid existing ones. Aliases group matching art folders and stray folders under the project.
+
+Set the app's Orca project icon with `dfd project <Name> --icon "D:/1. Workflow/2. Resources (for Projects)/DFS/DFDesign/art/project-icons/<app>.png"`. Use `dfd project <Name> --no-icon` to remove the icon. When no icon is set, the sidebar shows the project's initial in a tile.
 
 The viewer never edits pass files. Its only writes in a pass folder are `selections.yaml` and the HTML snapshots.

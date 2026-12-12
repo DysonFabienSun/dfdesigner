@@ -121,7 +121,7 @@ Each project in the left bar shows its own Orca project icon, set by agents with
   - `src/ui/app.js`: reorder → optimistic state, then save.
   - New `tests/state.test.mjs`: order validation, dedupe, default `[]`, and that set fields still work.
   - check: `node --test tests/state.test.mjs` passes; in a headless fixture viewer, a CDP-simulated drag (or Alt+↓) moves a project within its band, the order survives a reload, and a drop into another band changes nothing.
-- [ ] S5 Docs.
+- [x] S5 Docs.
   - `SPEC.md` → Window: icons, initial tile, drag order, chevron, rail, Misc; replace the "14 px badge" and "subject-less passes first" sentences.
   - `SPEC.md` → Data folder: `projects.json` icons, `project-icons/`, `state.json` order.
   - `skills/dfdesigner/SKILL.md`: under project colours, add that an app's project should get its Orca project icon with `dfd project <Name> --icon "D:/1. Workflow/2. Resources (for Projects)/DFS/DFDesign/art/project-icons/<app>.png"`, and when no icon exists the initial tile shows. Mention `--no-icon`.
@@ -156,5 +156,6 @@ Baseline: b2a3196, 2026-12-12. Projects, registry and names tests passed (13/13)
 - S1: d9725ad, `node --test tests/projects.test.mjs tests/registry.test.mjs` passed (12/12).
 - S2: 6075956, headless Ego capture and measured icon, text, rail, selection and chevrons matched the D4c geometry.
 - S3: c00c5cc, headless Ego showed Viewer, Artwork, then Misc, a 2 px first heading inset, and no heading for the subject-less project.
+- S4: d1dde26, `node --test tests/state.test.mjs` passed (3/3). Native CDP drag and Alt+Down changed order and survived reload. The cross-band drop was ignored, the focused header kept focus, and a redraw requested during the drag ran after dragend. The state API accepted 1,000 maximum-length names and returned 400 for invalid and oversized bodies.
 
 ## Review
