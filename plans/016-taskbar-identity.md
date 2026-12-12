@@ -74,6 +74,10 @@ Blocked: None.
 
 Summary: The keeper applies and checks a window-level identity and exits when DFDesigner has been absent for 10 s. The Start-menu installer applies the matching shortcut identity. The Windows taskbar checks verified separate icons, pin relaunch, and pin cleanup.
 
+### Response to R1
+
+- R1-A [should] fixed in `12e075d` on 2026-12-12. `SPEC.md` now describes the shared Ego profile, title-based window lookup, the `DFS.DFDesigner` identity on the window and Start menu shortcut, and relaunch from the taskbar pin. `git diff --check -- SPEC.md` passed, and `git show --numstat 12e075d -- SPEC.md` confirmed the edit replaced only the three requested lines. The owner had already accepted P16.
+
 ## Review
 
 ### R1 — 2026-12-12
