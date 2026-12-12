@@ -1,7 +1,7 @@
 # P15 — Sidebar type, project colours by command, packaged skill
 <!-- File plans/015-sidebar-type-and-project-colours.md; ID P15 (P7 = plans/007). IDs: DFDesign standards/ids.md. -->
 
-Status: review
+Status: in progress
 Base: aca10e4
 Created: 2026-12-12 · Approved: 2026-12-12
 
@@ -168,3 +168,32 @@ Blocked: None.
 Summary: Matched the D3 typography, added persistent project colours and aliases with live regrouping, and installed the portable agent skill. P16 commits landed concurrently on the shared branch and are included in the plan-base range. All P15 acceptance checks passed against the isolated final fixture.
 
 ## Review
+
+### R1 — 2026-12-12
+Verdict: fix needed
+Reviewed: 90c78b1..00c69f6, P15 commits only: e977120, 3b062cd, 1ac39df, d8aea9d, e9659fd, 9a10680, 00c69f6. The range also holds P16 commits from another session; those were reviewed under P16.
+Checks run:
+- Full diffs of the seven P15 commits (run by the reviewer):
+  - S1 CSS matches Q1–Q4. `--project-colour: initial` plus `var()` fallbacks give the white subject fallback for projects without a colour.
+  - S2: the effective table is passed through `classify`/`resolvePasses`, and `servingRoot` is unchanged.
+  - S3: the API sits behind the existing Origin check; there is a `projects` event; hex is validated before reaching `setProperty`.
+  - S4: CLI flags and errors are as specified.
+  - S5: the skill and the README install section.
+  - S6: the SPEC edits.
+  - No scratch committed, no new dependency.
+- `node --test tests/index.js`, repeated (run by the reviewer at 00c69f6; the diff adds tests). Results: 40/41 on runs 1, 9 and 11 of the batches, 41/41 otherwise. The failure is always `tests/projects.test.mjs:45` (see R1-A). Log: `.scratch/2026-12-12-015-sidebar-type/review-run.log`.
+- `cli.log` read (run by the reviewer): list, set with ground and two aliases, set with auto ground keeping aliases, clear of a built-in, DFStation set, and the error cases, as specified.
+- `ls -la ~/.claude/skills` (run by the reviewer): `dfdesigner` links to `<repo>/skills/dfdesigner`. The Codex junction and `rg` for machine paths are accepted from Execution notes.
+- Screenshots `default.png` and `recoloured.png` (inspected by the reviewer):
+  - They match D3 After (1b/2c/3b): 14 px badges, subject labels in the project colour, the white fallback on "Unlisted", tags in one column.
+  - DFStation regroups from DFDesign / "Icon themes / Dfstation" to DFStation / Icon in amber.
+  - The blue/orange fringes on the tags are ClearType subpixel anti-aliasing in the capture. The CSS is still `--dfs-night-muted`.
+- Ink baselines (0 px) and the hover state are accepted from Execution notes and `metrics.json`. The owner viewer PID is accepted from Execution notes.
+Findings:
+- **R1-A** [must] `tests/projects.test.mjs:45` is flaky on Windows: about 1 in 10 runs fails with `EPERM` on `rename` in `src/storage.mjs:18` `writeAtomic`. The test reads `projects.json` while writes are queued. Windows refuses to rename over a file that another handle has open.
+  - This is a real race: `GET /api/passes` reads `projects.json` (`readApps`) while a `POST /api/projects` writes it, so `dfd project` can fail intermittently. `state.json` and `registry.json` share `writeAtomic` and the same exposure.
+  - Expected: `writeAtomic` retries the rename a few times on `EPERM`/`EACCES`/`EBUSY` with a short backoff (e.g. 5 tries, 10–50 ms) before failing. Keep the concurrent-read test, and run the suite ≥ 20 times with 0 failures.
+- **R1-B** [should] `dfd project` lists built-ins as `var(--dfs-app-dflow-main)` / `var(--dfs-app-dflow-dark)` rather than colours. An agent choosing a colour for a new project cannot see the existing ones to avoid a clash. Suggest printing the built-in hex values (from `tokens.css`, or listed in `APPS`); the served CSS can keep using the tokens.
+- **R1-C** [note] Following Q7, a stored entry for a built-in replaces its aliases. `dfd project DFtawave --color …` without `--alias` drops `datawave`, so `icon-themes/datawave` art moves to DFDesign. Keeping built-in aliases unless `--alias` is given would be friendlier; for the index Ideas.
+- **R1-D** [note] Proposed AGENTS.md rule (fixtures set `DFD_EGO_PROFILE` to a scratch profile, because connecting a fixture viewer starts its icon keeper): recommend adopting it, reworded under Verification, e.g. "Fixture servers also set `DFD_EGO_PROFILE` to a scratch profile; a connected fixture viewer starts an icon keeper with that profile."
+- **R1-E** [note] Commits `7629811`, `cc58c48` and `83236d9` belong to the taskbar plan (now P16) but are labelled `P15-S2/S3/S4`, because both plans were first numbered 015. Leave history as is; plans written concurrently should check `plans/README.md` for the next number right before committing.
