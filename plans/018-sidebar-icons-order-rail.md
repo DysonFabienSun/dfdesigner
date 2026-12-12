@@ -175,3 +175,22 @@ Blocked: None.
 Summary: Project icons and order persist in the viewer's data folder. The sidebar uses the D4c Band rail and border chevron, and files without a subject appear under Misc when needed. No plan deviations. The owner's server, data and profile were left alone.
 
 ## Review
+
+### R1 — 2026-12-12
+Verdict: pass
+Reviewed: 71ea727..d082fd9
+Checks run:
+- `node --test tests/projects.test.mjs tests/registry.test.mjs tests/state.test.mjs tests/names.test.mjs` → 18/18 pass (run by the reviewer at d082fd9)
+- Fixture CLI and HTTP checks (icon copy and listing, colour change keeps the icon, `--ground` alone rejected, `--no-icon` removes the copy, `/project-icons/` 200 immutable PNG, `x.png` 404) → accepted from Execution notes at 16fe532; only plan-file commits followed
+- Native drag, Alt+Down, reload, cross-band drop ignored, render deferral → accepted from Execution notes at 16fe532
+- Visual: `.scratch/2026-12-12-018-sidebar/sidebar-final.png` inspected by the reviewer against D4c "c · Band" + chevron c: the icon leads at x 8; the 3 px band at 30 % runs under the icon from below the header; the selected row's 3 px full-colour marker sits on the band; pass and subject text share one edge; the drawn chevron is right-aligned in both states (folded DFtawave points right); the neutral and colour initial tiles show for projects without icons; "Misc" is last; the subject-less-only project has no heading; no gap above the first subject.
+- Diff read against Q1–Q11:
+  - per-field merge in `set`: `--color` keeps the icon, and colour and ground are reset together;
+  - content-hashed copy plus unreferenced-file cleanup;
+  - `storedPass` strips `icon`;
+  - order sort is stable, so never-dragged projects come first in activity order;
+  - the `move` merge rule matches Q6;
+  - Recent's selection bar is unchanged (rule scoped to `.project`).
+Findings:
+- **R1-A** [note] Drop targets are the project headers only (`wireProjectOrder` binds `dragover`/`drop` on `.project-toggle`), so dropping onto an open project's rows does nothing. This matches "the target's header" in Q6. If it feels fiddly in use, widen the target to the whole section in a later plan.
+- **R1-B** [note] `src/ui/sidebar.js` is now 278 lines. If the sidebar grows again, drag ordering (`wireProjectOrder`, `markDropTarget`) is a natural module to split out.
