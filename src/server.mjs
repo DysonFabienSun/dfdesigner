@@ -33,6 +33,7 @@ const waitingForWindow = new Set();
 let pendingShow;
 let launching;
 let launchTimer;
+let pendingFocus = false;
 let watchVersion = 0;
 const WINDOW_RECONNECT_MS = 650;
 
@@ -120,17 +121,20 @@ function scheduleSnapshots(pass, ready) {
   }
 }
 
-function showWindow(show) {
+function showWindow(show, { focus = false } = {}) {
   if (events.connected) {
     if (show) pendingShow = events.send('show', show) ? undefined : show;
-    activateEgo();
+    activateEgo(focus ? 'focus' : 'attention');
     return;
   }
   if (show) pendingShow = show;
-  if (launching || launchTimer) return;
+  if (launching) return;
+  pendingFocus ||= focus;
+  if (launchTimer) return;
   // An open viewer can reconnect shortly after the server restarts.
   launchTimer = setTimeout(() => {
     launchTimer = undefined;
+    pendingFocus = false;
     const child = launchEgo(pendingShow);
     launching = child;
     function clearLaunch() {
@@ -214,7 +218,7 @@ async function handle(request, response, pathname) {
       return json(response, 200, result);
     }
     if (request.url === '/api/open') {
-      showWindow();
+      showWindow(undefined, { focus: true });
       return json(response, 200, { ok: true });
     }
     if (selectionPath) return selections(request, response, selectionPath[1]);
@@ -228,6 +232,8 @@ async function handle(request, response, pathname) {
     if (request.url === '/api/stop') {
       json(response, 200, { ok: true });
       clearTimeout(launchTimer);
+      launchTimer = undefined;
+      pendingFocus = false;
       shutdown.abort();
       watcher.close();
       events.close();
@@ -253,7 +259,9 @@ async function handle(request, response, pathname) {
       if (launchTimer) {
         clearTimeout(launchTimer);
         launchTimer = undefined;
-        activateEgo();
+        const mode = pendingFocus ? 'focus' : 'attention';
+        pendingFocus = false;
+        activateEgo(mode);
       }
       if (events.connect(response, request.headers['last-event-id'], pendingShow)) pendingShow = undefined;
       ensureIconKeeper();
