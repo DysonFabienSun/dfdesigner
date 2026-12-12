@@ -82,3 +82,15 @@ Blocked: None.
 Summary: Trusted external link clicks in the active board reach the viewer API, which validates HTTP(S) URLs before launching Ego with the URL as its only argument. Executor checks used the log hook, scratch profiles and fixture ports. The owner's viewer and main browser were untouched.
 
 ## Review
+
+### R1 — 2026-12-12
+Verdict: pass
+Reviewed: e339aa7..be70261
+Checks run:
+- `git diff e339aa7..be70261` read by the reviewer: Q1–Q7 and Q9 as written; no change to the sandbox, shell CSP, `egoLaunchArgs`, `EGO_PROFILE` or the icon keeper; no new dependency.
+- `node --test tests/external.test.mjs tests/ego.test.mjs` → 6 pass, accepted from Execution notes at a18c2cf (only plan-file commits follow).
+- `rg -n user-data-dir src` → the three baseline lines; `src/external.mjs` passes no flag; accepted from Execution notes, matches the diff.
+- Real viewer (run by the reviewer): `dfd open` → "Restarted DFDesigner: code changed" (version a4dad6fe3298). `POST /api/open-external` with `Origin: http://127.0.0.1:47800` and `https://example.org/…` → 200 `{"ok":true}`; ego.exe processes unchanged (main PID 30448 without `--user-data-dir`, app window PID 35300); no new window in the DFDesigner profile.
+- Owner click check: board `.scratch/2026-12-12-017-link-review/board.html` shown in the real viewer (outside `_blank`, outside same-frame, in-board anchor); awaiting the owner's confirmation.
+Findings:
+- **R1-A** [note] An active board script can post `dfd-open-external` itself; `isTrusted` guards DOM clicks only. Accepted by the planner during execution (boards are owner/agent content).
