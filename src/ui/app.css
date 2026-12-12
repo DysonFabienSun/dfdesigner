@@ -143,6 +143,7 @@ button, .pass-link { border-radius: var(--dfs-radius); }
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
+  gap: 6px;
   flex: 1;
   min-width: 0;
   padding: 5px 8px;
@@ -155,7 +156,6 @@ button, .pass-link { border-radius: var(--dfs-radius); }
   flex: none;
   width: 7px;
   height: 7px;
-  margin-inline-end: 6px;
   background: var(--project-colour);
 }
 
@@ -166,35 +166,35 @@ button, .pass-link { border-radius: var(--dfs-radius); }
   white-space: nowrap;
 }
 
-.recent-project, .missing-label { color: var(--dfs-night-muted); font-size: 11px; }
-
-.recent-project {
-  /* Use space left after the pass name and badge, including the leading space. */
-  flex: 1 0 0;
-  max-width: max-content;
-  text-indent: 8px;
-}
+.recent-project, .missing-label, .pass-tag, .pass-age { color: var(--dfs-night-muted); font-size: 11px; }
+.pass-tag { flex: none; font-family: var(--dfs-font-mono); }
+.recent .pass-tag { margin-inline-start: auto; }
 
 .missing-label {
   flex: none;
-  margin-inline-start: 8px;
   border: 1px solid var(--dfs-night-line2);
   border-radius: var(--dfs-radius);
   padding: 0 4px;
   white-space: nowrap;
 }
 
+.row-slot { display: grid; flex: 0 0 48px; }
+.row-meta, .row-actions { grid-area: 1 / 1; display: flex; }
+.row-meta { align-items: center; justify-content: flex-end; gap: 4px; padding-inline-end: 4px; }
+.pass-age { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.row-starred { color: var(--dfs-lead); font-size: 11px; }
+.row-actions { opacity: 0; pointer-events: none; }
+.pass-row:hover .row-meta, .pass-row:focus-within .row-meta { visibility: hidden; }
+.pass-row:hover .row-actions, .pass-row:focus-within .row-actions { opacity: 1; pointer-events: auto; }
+
 .row-action {
   width: 24px;
   padding: 0;
-  opacity: 0;
   background: transparent;
   border: 1px solid transparent;
   color: var(--dfs-night-muted);
 }
 .row-action:hover { background: var(--dfs-night-c3); color: var(--dfs-night-text); }
-.pass-row:hover .row-action, .pass-row:focus-within .row-action,
-.hidden-pass .hide, .star[aria-pressed="true"] { opacity: 1; }
 .star[aria-pressed="true"] { color: var(--dfs-lead); }
 
 .sidebar-footer { padding: 12px 20px; border-top: 1px solid var(--dfs-night-line); color: var(--dfs-night-text2); }

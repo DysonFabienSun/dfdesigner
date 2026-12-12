@@ -1,5 +1,6 @@
 import { element, isRasterImage, itemTime, route } from './dom.js';
 import { closeLightbox, openLightbox } from './lightbox.js';
+import { displayName, subjectName } from './names.js';
 import { pixelScale } from './pixel-scale.js';
 
 const pane = document.querySelector('#pass');
@@ -58,8 +59,8 @@ function media(pass, item, miniature = false) {
 function header(pass, backLabel, shown) {
   const heading = element('header', 'pass-header');
   const labels = element('div', 'pass-labels');
-  labels.append(element('div', 'breadcrumb', [pass.project, pass.subject].filter(Boolean).join(' / ')));
-  labels.append(element('h1', '', pass.title));
+  labels.append(element('div', 'breadcrumb', [pass.project, subjectName(pass.subject)].filter(Boolean).join(' / ')));
+  labels.append(element('h1', '', displayName(pass.title).text));
   const copy = element('button', 'pass-path', pass.path);
   copy.title = 'Copy folder path';
   copy.onclick = async () => {
@@ -124,7 +125,7 @@ export function displayPass(pass, itemName) {
   closeLightbox();
   thumbnailObserver.disconnect();
   activeFrame = undefined;
-  document.title = 'DFDesigner — ' + pass.title;
+  document.title = 'DFDesigner — ' + displayName(pass.title).text;
   const boards = pass.items.filter(item => item.kind === 'html');
   const board = boards.length === 1 ? boards[0] : undefined;
   const requested = pass.items.find(item => item.file.toLowerCase() === itemName?.toLowerCase());

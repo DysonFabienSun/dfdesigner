@@ -1,4 +1,5 @@
 import { element, isRasterImage, itemTime, route } from './dom.js';
+import { displayName, subjectName } from './names.js';
 
 const maxZoom = 16; // Largest zoom, relative to the image's natural size.
 const zoomStep = 1.25;
@@ -68,7 +69,8 @@ export function openLightbox(pass, item) {
   const size = element('span', 'lightbox-size');
   let time = element('span');
   details.append(name, size, time);
-  const source = element('div', 'lightbox-source', [pass.project, pass.subject, pass.title].filter(Boolean).join(' / '));
+  const source = element('div', 'lightbox-source',
+    [pass.project, subjectName(pass.subject), displayName(pass.title).text].filter(Boolean).join(' / '));
   footer.append(controls, details, source);
   root.append(stage, footer);
 

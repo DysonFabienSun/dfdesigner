@@ -96,6 +96,7 @@ try {
 }
 
 const events = new EventSource('/api/events');
+setInterval(drawSidebar, 60_000);
 let serverVersion;
 events.addEventListener('hello', event => {
   const { version } = JSON.parse(event.data);

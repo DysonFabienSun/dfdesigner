@@ -1,5 +1,5 @@
 import { element, route } from './dom.js';
-import { ago } from './names.js';
+import { ago, displayName, subjectName } from './names.js';
 
 // Missing or empty passes are kept out of view like hidden ones, until they have files again.
 const concealed = (pass, hidden) => hidden.has(pass.id) || pass.missing || pass.empty;
@@ -11,7 +11,7 @@ function setProjectColours(node, app) {
 }
 
 function passRow(pass, context) {
-  const { chosen, starred, hidden, update, recent } = context;
+  const { chosen, starred, hidden, update, recent, now } = context;
   const isStarred = starred.has(pass.id);
   const isHidden = hidden.has(pass.id);
   const row = element('div', 'pass-row');
@@ -21,16 +21,17 @@ function passRow(pass, context) {
   row.dataset.passId = pass.id;
   const link = element('a', 'pass-link');
   link.href = route(pass.id);
-  link.title = recent ? `${pass.title} · ${pass.project}` : pass.title;
+  link.title = `${pass.path.split(/[\\/]/).at(-1) || pass.title} · ${pass.project}`;
   if (chosen === pass.id) link.setAttribute('aria-current', 'page');
   if (recent) {
     setProjectColours(row, pass.app);
     link.append(element('span', 'recent-square'));
   }
-  const title = element('span', 'pass-name', pass.title);
-  link.append(title);
+  const { text, tag } = displayName(pass.title);
+  link.append(element('span', 'pass-name', text));
   if (recent) link.append(element('span', 'recent-project', pass.project));
   if (pass.missing || pass.empty) link.append(element('span', 'missing-label', pass.missing ? 'Missing' : 'Empty'));
+  if (tag) link.append(element('span', 'pass-tag', tag));
 
   const star = element('button', 'row-action star', isStarred ? '★' : '☆');
   star.title = isStarred ? 'Unstar pass' : 'Star pass';
@@ -42,7 +43,18 @@ function passRow(pass, context) {
   hide.title = isHidden ? 'Unhide pass' : 'Hide pass';
   hide.setAttribute('aria-label', hide.title);
   hide.onclick = () => update('hidden', pass.id, !isHidden);
-  row.append(link, star, hide);
+  const slot = element('div', 'row-slot');
+  const metadata = element('span', 'row-meta');
+  if (isStarred) {
+    const mark = element('span', 'row-starred', '★');
+    mark.setAttribute('aria-hidden', 'true');
+    metadata.append(mark);
+  }
+  if (!recent) metadata.append(element('span', 'pass-age', ago(pass.lastShownAt, now)));
+  const actions = element('div', 'row-actions');
+  actions.append(star, hide);
+  slot.append(metadata, actions);
+  row.append(link, slot);
   return row;
 }
 
@@ -100,7 +112,7 @@ function renderProject(project, passes, defaultOpen, context, collapsed, expande
   subjects.delete('');
   for (const [subject, entries] of subjects) {
     const group = element('section', 'subject');
-    group.append(element('h3', 'subject-label', subject));
+    group.append(element('h3', 'subject-label', subjectName(subject)));
     group.append(...entries.map(pass => passRow(pass, context)));
     section.append(group);
   }
