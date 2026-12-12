@@ -23,11 +23,12 @@ export function launchEgo(show) {
   return child;
 }
 
-export function activateEgo() {
+export function activateEgo(mode = 'focus') {
   const child = spawn('pwsh', [
     '-NoProfile', '-NonInteractive', '-File',
     fileURLToPath(new URL('./activate-window.ps1', import.meta.url)),
     '-Profile', EGO_PROFILE,
+    '-Mode', mode,
   ], { windowsHide: true, stdio: ['ignore', 'inherit', 'inherit'] });
   child.on('error', error => console.error('Could not activate Ego:', error.message));
 }

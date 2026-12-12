@@ -36,6 +36,30 @@ test('Ego window launch arguments use a profile independent of the data folder',
   ]);
 });
 
+test('Ego activation passes the requested mode and defaults to focus', () => {
+  const script = `
+    import assert from 'node:assert/strict';
+    import childProcess from 'node:child_process';
+    import { EventEmitter } from 'node:events';
+    import { syncBuiltinESMExports } from 'node:module';
+    const argsByCall = [];
+    childProcess.spawn = (command, args) => {
+      assert.equal(command, 'pwsh');
+      assert.match(args[3], /activate-window\\.ps1$/);
+      argsByCall.push(args.slice(6));
+      return new EventEmitter();
+    };
+    syncBuiltinESMExports();
+    const { activateEgo } = await import(${JSON.stringify(egoModule.href)});
+
+    activateEgo('attention');
+    activateEgo('focus');
+    activateEgo();
+    assert.deepEqual(argsByCall, [['-Mode', 'attention'], ['-Mode', 'focus'], ['-Mode', 'focus']]);
+  `;
+  execFileSync(process.execPath, ['--input-type=module', '--eval', script], { windowsHide: true });
+});
+
 test('Ego icon keeper starts once and can be replaced after exit or spawn failure', () => {
   const script = `
     import assert from 'node:assert/strict';

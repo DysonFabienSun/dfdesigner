@@ -1,6 +1,8 @@
 param(
     [Parameter(Mandatory)]
-    [string] $Profile
+    [string] $Profile,
+    [ValidateSet('focus','attention')]
+    [string] $Mode = 'focus'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -19,6 +21,7 @@ using System.Threading;
 public static class DfdActivation
 {
     private const int SW_RESTORE = 9;
+    private const uint FLASHW_TRAY = 2;
     private const uint FLASHW_ALL = 3;
     private const uint FLASHW_TIMERNOFG = 12;
 
@@ -41,6 +44,12 @@ public static class DfdActivation
     [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr window);
     [DllImport("user32.dll")] private static extern bool BringWindowToTop(IntPtr window);
     [DllImport("user32.dll")] private static extern bool FlashWindowEx(ref FlashInfo flash);
+
+    public static string Attention(IntPtr target)
+    {
+        if (GetForegroundWindow() == target) return "foreground";
+        return Flash(target, FLASHW_TRAY);
+    }
 
     public static string Activate(IntPtr target)
     {
@@ -70,11 +79,16 @@ public static class DfdActivation
         }
         if (GetForegroundWindow() == target) return "foreground";
 
+        return Flash(target, FLASHW_ALL);
+    }
+
+    private static string Flash(IntPtr target, uint flags)
+    {
         var flash = new FlashInfo
         {
             Size = (uint)Marshal.SizeOf<FlashInfo>(),
             Window = target,
-            Flags = FLASHW_ALL | FLASHW_TIMERNOFG
+            Flags = flags | FLASHW_TIMERNOFG
         };
         FlashWindowEx(ref flash);
         return "taskbar flash requested";
@@ -82,5 +96,9 @@ public static class DfdActivation
 }
 '@
 
-$result = [DfdActivation]::Activate($target)
+$result = if ($Mode -eq 'attention') {
+    [DfdActivation]::Attention($target)
+} else {
+    [DfdActivation]::Activate($target)
+}
 Write-Output "Window activation: $result"

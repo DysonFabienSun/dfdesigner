@@ -1,7 +1,7 @@
 # P19 — `dfd show` glows on the taskbar instead of taking focus
 <!-- File plans/019-show-glows-in-background.md; ID P19 (P7 = plans/007). IDs: DFDesign standards/ids.md. -->
 
-Status: ready
+Status: in progress
 Base: 71ea727
 Created: 2026-12-12 · Approved: 2026-12-12 (owner: go)
 
@@ -47,7 +47,7 @@ When an agent shows a pass while DFDesigner is open in the background, DFDesigne
 - No new dependencies; stay with the existing PowerShell + inline C# helper.
 
 ## Steps
-- [ ] S1 Helper. Add `-Mode` and `DfdActivation.Attention` (Q2, Q6) to `src/activate-window.ps1`. Add `activateEgo(mode)` to `src/ego.mjs` and a unit test in `tests/ego.test.mjs` that the spawned arguments include `-Mode attention` / `-Mode focus` (inject or stub `spawn` the way existing ego tests do, or export an args builder like `egoLaunchArgs`).
+- [x] S1 Helper. Add `-Mode` and `DfdActivation.Attention` (Q2, Q6) to `src/activate-window.ps1`. Add `activateEgo(mode)` to `src/ego.mjs` and a unit test in `tests/ego.test.mjs` that the spawned arguments include `-Mode attention` / `-Mode focus` (inject or stub `spawn` the way existing ego tests do, or export an args builder like `egoLaunchArgs`).
   - check: `node --test tests/ego.test.mjs` passes; `pwsh -NoProfile -File src/activate-window.ps1 -Profile <x> -Mode bogus` fails parameter validation.
 - [ ] S2 Server. Thread the mode through `showWindow`, `/api/show`, `/api/open` and the reconnect path (Q2–Q5).
   - check: with a fixture server whose viewer is connected (headless is fine), stub or log `activateEgo` calls: `dfd show` → `attention`, `dfd open` → `focus`.
@@ -72,5 +72,7 @@ When an agent shows a pass while DFDesigner is open in the background, DFDesigne
 - Other DFS apps (DFStation etc.). If they want the same, record it in DFDesign `standards/patterns.md` after acceptance.
 
 ## Execution notes
+
+Baseline: `be8f454`, 2026-12-12. Clean worktree. `node --test tests/ego.test.mjs` → 2 passed. The stubbed fixture CLI probe (`probe.mjs --baseline`) delivered show events, launched Ego on the pass with no viewer, and spawned no activation or launch for `--no-window`. Connected show/open and each reconnect all used implicit focus, so show-only requests did not meet Q2 or Q5. P18 landed after the declared base `71ea727`; the activation paths still matched P19's assumptions.
 
 ## Review
