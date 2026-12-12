@@ -1,0 +1,76 @@
+# P19 — `dfd show` glows on the taskbar instead of taking focus
+<!-- File plans/019-show-glows-in-background.md; ID P19 (P7 = plans/007). IDs: DFDesign standards/ids.md. -->
+
+Status: ready
+Base: 71ea727
+Created: 2026-12-12 · Approved: 2026-12-12 (owner: go)
+
+> **Executor:** read this whole file and `AGENTS.md` first. The Decisions are settled; don't relitigate them. Work the Steps in order, one commit per step where practical, and tick each box as it lands. Record baseline, results, deviations and follow-ups under Execution notes only. Stop and ask if a step conflicts with the code. Set Status to `review` when every step is done.
+
+## Goal
+When an agent shows a pass while DFDesigner is open in the background, DFDesigner switches to the pass quietly and its taskbar button glows until the owner opens it. It never jumps in front of what the owner is doing. Opening DFDesigner on purpose (Start menu, `dfd open`) still brings it to the front.
+
+## Context
+- `src/activate-window.ps1`:
+  - `DfdActivation.Activate` restores a minimised window (`ShowWindow(SW_RESTORE)`), then forces it to the front (`AttachThreadInput` + `SetForegroundWindow` + `BringWindowToTop`).
+  - It flashes the taskbar (`FlashWindowEx`, `FLASHW_ALL | FLASHW_TIMERNOFG`) only when Windows refuses the focus change.
+  - It returns `foreground` or `taskbar flash requested`, and finds the window with `window-lookup.ps1`.
+- `src/ego.mjs` `activateEgo()` spawns that script with `-Profile`.
+- `src/server.mjs`, the three `activateEgo()` call sites:
+  - `showWindow(show)` when the viewer is connected. This is reached from `POST /api/show` (unless `noWindow`) and from `POST /api/open` (`showWindow()` with no show).
+  - `GET /api/events` when a pending `launchTimer` is cancelled because a viewer reconnected.
+- When no viewer is connected, `showWindow` launches a new Ego window after `WINDOW_RECONNECT_MS`. A new window appears in front, which is expected.
+- `src/ui/app.js` handles the `show` SSE event by routing to the pass; it never calls `window.focus()`.
+- Spec: `SPEC.md` line 17 (`dfd open` opens or focuses the viewer). `skills/dfdesigner/SKILL.md` lines 15–16 say `dfd show` opens or focuses.
+- Owner request (2026-12-12): "if DFDesigner receives updates, do not just pop it out. Go thru the windows notifications system and make it glow instead, just stay in the background unless it was already in the foreground in the first place."
+
+## Decisions
+- Q1 Meaning of "glow": the taskbar attention flash (`FlashWindowEx`). (planner) It is how Windows lets an app ask for attention without focus. On Windows 11 the button pulses, then stays highlighted until the window is activated. No toast notification.
+- Q2 `dfd show` with a connected viewer: activation mode `attention`.
+  - If the DFDesigner window is already the foreground window, do nothing ("foreground").
+  - Otherwise call `FlashWindowEx` with `FLASHW_TRAY | FLASHW_TIMERNOFG` (flags `2 | 12`, count 0, timeout 0) and return `taskbar flash requested`.
+  - Never `ShowWindow`, `SetForegroundWindow`, `BringWindowToTop` or `AttachThreadInput` in this mode. A minimised window stays minimised.
+  - The viewer still switches to the shown pass through the `show` event, as today. (owner)
+- Q3 `dfd open` and the Start menu shortcut: activation mode `focus`, which is today's behaviour unchanged (restore, force foreground, flash only if refused). (owner: "unless it was already in the foreground", applied to agent shows; opening the app is the owner's own action)
+- Q4 No window yet: `dfd show` launches a new window as today. (owner: a) There is nothing to glow yet.
+- Q5 Reconnect path: when `GET /api/events` cancels a pending `launchTimer`, activate with the mode of the pending requests: `focus` if any pending request since the timer started was an open, else `attention`. (planner) An agent's show during a server restart must not steal focus either.
+- Q6 Plumbing:
+  - `activate-window.ps1` gains `[ValidateSet('focus','attention')] [string] $Mode = 'focus'`, and `DfdActivation` gains `Attention(IntPtr)` next to `Activate`.
+  - `activateEgo(mode = 'focus')` passes `-Mode`.
+  - `showWindow(show, { focus = false } = {})`: `/api/show` calls it without focus, `/api/open` with `{ focus: true }`.
+  - The pending-mode flag for Q5 is a module variable reset when the timer fires or is cancelled.
+  - The script still prints `Window activation: <result>`.
+
+## Constraints
+- Window lookup, the Ego profile, launch arguments, the icon keeper and the AppUserModelID are unchanged.
+- `--no-window` is unchanged (no activation at all).
+- No new dependencies; stay with the existing PowerShell + inline C# helper.
+
+## Steps
+- [ ] S1 Helper. Add `-Mode` and `DfdActivation.Attention` (Q2, Q6) to `src/activate-window.ps1`. Add `activateEgo(mode)` to `src/ego.mjs` and a unit test in `tests/ego.test.mjs` that the spawned arguments include `-Mode attention` / `-Mode focus` (inject or stub `spawn` the way existing ego tests do, or export an args builder like `egoLaunchArgs`).
+  - check: `node --test tests/ego.test.mjs` passes; `pwsh -NoProfile -File src/activate-window.ps1 -Profile <x> -Mode bogus` fails parameter validation.
+- [ ] S2 Server. Thread the mode through `showWindow`, `/api/show`, `/api/open` and the reconnect path (Q2–Q5).
+  - check: with a fixture server whose viewer is connected (headless is fine), stub or log `activateEgo` calls: `dfd show` → `attention`, `dfd open` → `focus`.
+- [ ] S3 Docs.
+  - `SPEC.md` → Window: "`dfd show` switches an open viewer to the pass without taking focus; if the window is not in front, its taskbar button flashes until it is opened. `dfd open` and the Start menu shortcut bring it to the front."
+  - `skills/dfdesigner/SKILL.md` line 15: `dfd show` opens the pass and makes the taskbar button glow if the window is in the background. Line 16: `dfd open` opens or focuses the viewer.
+  - check: `rg -n "focus" SPEC.md skills/dfdesigner/SKILL.md` reads consistently.
+
+## Acceptance checks
+- [ ] `node --test tests/ego.test.mjs` → pass.
+- [ ] Reviewer, on the owner's real viewer (visible window check, DFDesigner window profile). Four cases:
+  - DFDesigner behind another window: `dfd show <pass>` → the window stays behind, its taskbar button flashes and then stays highlighted, and opening it shows that pass.
+  - DFDesigner minimised: same, and it stays minimised.
+  - DFDesigner already in front: `dfd show` switches the pass with no flash.
+  - DFDesigner behind: `dfd open` brings it to the front.
+- [ ] No viewer window: `dfd show <pass>` opens a new window on the pass.
+- [ ] `dfd show --no-window` → no activation at all; the helper is not spawned.
+
+## Out of scope
+- Windows toast notifications, the badge count on the taskbar icon, sounds.
+- Changing how a new window launches (start minimised).
+- Other DFS apps (DFStation etc.). If they want the same, record it in DFDesign `standards/patterns.md` after acceptance.
+
+## Execution notes
+
+## Review
