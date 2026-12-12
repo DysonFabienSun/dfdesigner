@@ -107,7 +107,7 @@ Each project in the left bar shows its own Orca project icon, set by agents with
     - non-PNG and oversize files are rejected;
     - `--icon` + `--no-icon` and `--ground` alone are rejected.
   - check: `node --test tests/projects.test.mjs tests/registry.test.mjs` passes.
-- [ ] S2 Header, icon and rail (Q1, Q8–Q10).
+- [x] S2 Header, icon and rail (Q1, Q8–Q10).
   - `sidebar.js` renders `img.project-icon` (`alt=""`, `draggable=false`, 16 × 16) or `span.project-icon.project-initial` (`aria-hidden`) in place of the badge.
   - `app.css` gets the header, chevron, rail, row and selection rules exactly as in the Decisions, and the later-band dimming moves to `.project-icon`. Remove `.project-badge` rules.
   - check: headless capture of a fixture viewer (AGENTS.md → Verification) matches the D4c "c · Band" sidebar with the Q2 c chevron.
@@ -153,5 +153,6 @@ Each project in the left bar shows its own Orca project icon, set by agents with
 ## Execution notes
 
 Baseline: b2a3196, 2026-12-12. Projects, registry and names tests passed (13/13). The only commit since 71ea727 added plans 018 and 019. The fixture must copy the app into scratch and change its hard-coded ports there.
+- S1: d9725ad, `node --test tests/projects.test.mjs tests/registry.test.mjs` passed (12/12).
 
 ## Review

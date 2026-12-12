@@ -86,8 +86,20 @@ function renderProject(project, passes, defaultOpen, context, collapsed, expande
   toggle.type = 'button';
   toggle.dataset.projectKey = key;
   toggle.setAttribute('aria-expanded', open);
+  const icon = passes[0].icon
+    ? element('img', 'project-icon')
+    : element('span', 'project-icon project-initial', [...project][0]?.toUpperCase());
+  if (passes[0].icon) {
+    icon.src = passes[0].icon;
+    icon.alt = '';
+    icon.draggable = false;
+    icon.width = 16;
+    icon.height = 16;
+  } else {
+    icon.setAttribute('aria-hidden', 'true');
+  }
   toggle.append(
-    element('span', 'project-badge'),
+    icon,
     element('span', 'project-name', project),
     element('span', 'project-meta', `${passes.length} · ${ago(passes[0].lastShownAt, context.now)}`),
   );
