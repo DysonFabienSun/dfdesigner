@@ -13,7 +13,7 @@ One place to see what agents make for review: HTML boards, images, GIFs and vide
 - Old passes are kept as folders. The app never stores history in git and never creates worktrees.
 
 ## Showing
-- Agents run `dfd show <folder or file>`. It registers the pass, starts the server and window if needed, and brings the window forward with that pass open. A folder with no viewable files is refused and not registered.
+- Agents run `dfd show <folder or file>`. It registers the pass, starts the server and viewer if needed, and opens the pass in the viewer. A folder with no viewable files is refused and not registered.
 - `dfd open` starts the server if needed and opens or focuses the viewer. A new viewer opens the newest pass in Recent or shows the empty state. The optional Start menu shortcut runs `dfd open`.
 - `dfd project` lists built-in and stored sidebar colours. `dfd project <name> --color <hex> [--ground <hex>] [--alias <folder>]...` sets a colour and optional ground and aliases. Omitting ground derives it from the colour. Supplying aliases replaces the alias list; without `--alias` a project keeps its stored or built-in aliases. The listing shows colours as hex values. `dfd project <name> --clear` removes the stored entry and restores any built-in colour. Changes update an open viewer in place.
 - After code changes, `dfd open` restarts an out-of-date server from the same checkout, and the open viewer reloads itself at its current route; `dfd show` uses the running server and says so.
@@ -21,6 +21,7 @@ One place to see what agents make for review: HTML boards, images, GIFs and vide
 - On show, the app saves a PNG snapshot of each HTML item, so the pass keeps a record of what the owner saw even if shared files (tokens, generators) change later. Copying shared files into a pass to freeze it is optional and done by the agent that writes the board, not by the app.
 
 ## Window
+- `dfd show` switches an open viewer to the pass without taking focus. If the window is not in front, its taskbar button flashes until it is opened. `dfd open` and the Start menu shortcut bring it to the front.
 - A dedicated Ego Lite app window (`--app`) uses a profile shared with other DFS apps that open Ego windows, such as DFStation. The profile is separate from the owner's browsing.
 - Every DFDesigner window uses this profile regardless of the server's data folder. Each app finds its own window by its title.
 - Links to outside websites in a board open as tabs in the owner's main Ego browser.
