@@ -129,13 +129,14 @@ button, .pass-link { border-radius: var(--dfs-radius); }
 .later-band .project-icon { opacity: .7; }
 .subject-label {
   margin: 0;
-  padding: 9px 8px 2px 32px;
+  padding: 8px 8px 2px 26px;
   color: var(--subject-colour, var(--dfs-night-text));
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0;
   overflow-wrap: anywhere;
 }
+.project-toggle + .subject .subject-label { padding-top: 2px; }
 
 .pass-row {
   display: flex;

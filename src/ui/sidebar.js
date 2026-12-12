@@ -119,11 +119,16 @@ function renderProject(project, passes, defaultOpen, context, collapsed, expande
   }
 
   const subjects = groupBy(passes, 'subject');
-  section.append(...(subjects.get('') ?? []).map(pass => passRow(pass, context)));
+  const misc = subjects.get('');
+  if (misc && subjects.size === 1) {
+    section.append(...misc.map(pass => passRow(pass, context)));
+    return section;
+  }
   subjects.delete('');
+  if (misc) subjects.set('', misc);
   for (const [subject, entries] of subjects) {
     const group = element('section', 'subject');
-    group.append(element('h3', 'subject-label', subjectName(subject)));
+    group.append(element('h3', 'subject-label', subject ? subjectName(subject) : 'Misc'));
     group.append(...entries.map(pass => passRow(pass, context)));
     section.append(group);
   }
