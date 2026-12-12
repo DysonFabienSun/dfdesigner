@@ -1,7 +1,7 @@
 # P15 — Sidebar type, project colours by command, packaged skill
 <!-- File plans/015-sidebar-type-and-project-colours.md; ID P15 (P7 = plans/007). IDs: DFDesign standards/ids.md. -->
 
-Status: ready
+Status: in progress
 Base: aca10e4
 Created: 2026-12-12 · Approved: 2026-12-12
 
@@ -139,5 +139,7 @@ Agents can give any project a sidebar colour themselves with `dfd project`, and 
 - Worktree art paths (P14-R1-B).
 
 ## Execution notes
+
+Baseline: `90c78b1`, 2026-12-12. Clean worktree; `node --test tests/index.js` passed 37/37. Changes since `aca10e4` cover taskbar identity and plan records; the sidebar and project command code still match the plan context. The owner’s listeners on 47800 and 47801 both belonged to PID 25312.
 
 ## Review

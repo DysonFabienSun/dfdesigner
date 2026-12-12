@@ -18,7 +18,7 @@ Status board for this repository. One plan is `in progress` at a time. Statuses:
 | P12 | [An updated DFDesigner never runs on a stale server](012-stale-server.md) | done | 2026-12-12 | Accepted after R1; R1-B → P13 |
 | P13 | [Only `dfd open` restarts an out-of-date server](013-restart-on-open-only.md) | done | 2026-12-12 | Accepted after R1 |
 | P14 | [Sidebar hierarchy: projects first, app colours, readable names](014-sidebar-hierarchy.md) | done | 2026-12-12 | Accepted on function after R1; type and colour follow-ups → P15 |
-| P15 | [Sidebar type, project colours by command, packaged skill](015-sidebar-type-and-project-colours.md) | ready | 2026-12-12 | From DFDesign D3 picks; R1-A of P14 |
+| P15 | [Sidebar type, project colours by command, packaged skill](015-sidebar-type-and-project-colours.md) | in progress | 2026-12-12 | From DFDesign D3 picks; R1-A of P14 |
 
 ## Ideas
 <!-- One line each, numbered F1, F2, … and never renumbered. When promoted, mark it "→ P<N>". -->
