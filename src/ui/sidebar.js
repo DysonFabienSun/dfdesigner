@@ -65,6 +65,68 @@ const bands = [
   { label: 'Earlier', limit: Infinity },
 ];
 
+let drag;
+let deferredRender;
+
+function markDropTarget(section, position) {
+  drag.target?.classList.remove('drop-before', 'drop-after');
+  drag.target = section;
+  section?.classList.add(position);
+}
+
+function wireProjectOrder(section, projects, index, move) {
+  const header = section.querySelector('.project-toggle');
+  header.draggable = true;
+  header.onkeydown = event => {
+    if (!event.altKey || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return;
+    event.preventDefault();
+    const target = index + (event.key === 'ArrowUp' ? -1 : 1);
+    if (target >= 0 && target < projects.length) move(index, target);
+  };
+  header.ondragstart = event => {
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/plain', projects[index]);
+    drag = { projects, index };
+    section.classList.add('project-dragging');
+  };
+  header.ondragend = () => {
+    if (drag?.projects !== projects || drag.index !== index) return;
+    markDropTarget();
+    section.classList.remove('project-dragging');
+    drag = undefined;
+    const render = deferredRender;
+    deferredRender = undefined;
+    render?.();
+  };
+
+  const isAfter = event => {
+    const { top, height } = header.getBoundingClientRect();
+    return event.clientY >= top + height / 2;
+  };
+  const dropIndex = after => index + Number(after) - Number(drag.index < index);
+  header.ondragover = event => {
+    if (!drag) return;
+    const after = isAfter(event);
+    const allowed = drag.projects === projects && drag.index !== index && dropIndex(after) !== drag.index;
+    event.dataTransfer.dropEffect = allowed ? 'move' : 'none';
+    if (allowed) {
+      event.preventDefault();
+      markDropTarget(section, after ? 'drop-after' : 'drop-before');
+    } else {
+      markDropTarget();
+    }
+  };
+  header.ondragleave = event => {
+    if (drag?.target === section && !header.contains(event.relatedTarget)) markDropTarget();
+  };
+  header.ondrop = event => {
+    if (drag?.projects !== projects || drag.index === index) return;
+    event.preventDefault();
+    const target = dropIndex(isAfter(event));
+    if (target !== drag.index) move(drag.index, target);
+  };
+}
+
 function groupBy(passes, field) {
   const groups = new Map();
   for (const pass of passes) {
@@ -135,7 +197,11 @@ function renderProject(project, passes, defaultOpen, context, collapsed, expande
   return section;
 }
 
-export function renderSidebar(passes, state, chosen, showingHidden, update) {
+export function renderSidebar(passes, state, chosen, showingHidden, update, reorder) {
+  if (drag) {
+    deferredRender = () => renderSidebar(passes, state, chosen, showingHidden, update, reorder);
+    return;
+  }
   const scroller = document.querySelector('#pass-navigation');
   const previousScroll = scroller.scrollTop;
   const focused = scroller.contains(document.activeElement) ? document.activeElement : null;
@@ -148,6 +214,8 @@ export function renderSidebar(passes, state, chosen, showingHidden, update) {
   const hidden = new Set(state.hidden);
   const collapsed = new Set(state.collapsed ?? []);
   const expanded = new Set(state.expanded ?? []);
+  const order = state.order ?? [];
+  const orderIndex = new Map(order.map((name, index) => [name, index]));
   const now = new Date();
   const context = { chosen, starred, hidden, update, now };
   const recent = element('section', 'recent');
@@ -169,8 +237,19 @@ export function renderSidebar(passes, state, chosen, showingHidden, update) {
     const defaultOpen = tree.childElementCount === 0;
     const block = element('section', defaultOpen ? 'band' : 'band later-band');
     block.append(element('h2', 'section-label band-label', bands[index].label));
-    for (const [project, entries] of projects) {
-      block.append(renderProject(project, entries, defaultOpen, context, collapsed, expanded));
+    projects.sort(([a], [b]) => (orderIndex.get(a) ?? -1) - (orderIndex.get(b) ?? -1));
+    const names = projects.map(([name]) => name);
+    const bandNames = new Set(names);
+    const move = (from, to) => {
+      const bandList = [...names];
+      const [project] = bandList.splice(from, 1);
+      bandList.splice(to, 0, project);
+      reorder([...bandList, ...order.filter(name => !bandNames.has(name))]);
+    };
+    for (const [position, [project, entries]] of projects.entries()) {
+      const section = renderProject(project, entries, defaultOpen, context, collapsed, expanded);
+      wireProjectOrder(section, names, position, move);
+      block.append(section);
     }
     tree.append(block);
   }

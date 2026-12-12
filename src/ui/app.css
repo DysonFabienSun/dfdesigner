@@ -85,6 +85,7 @@ button, .pass-link { border-radius: var(--dfs-radius); }
   padding: 4px 8px;
   border: 0;
   background: transparent;
+  cursor: grab;
   text-align: start;
 }
 
@@ -102,6 +103,9 @@ button, .pass-link { border-radius: var(--dfs-radius); }
 }
 .project-open .project-toggle::after { transform: translateY(-2px) rotate(45deg); }
 .project-toggle:hover::after { border-color: var(--dfs-night-text); }
+.project-dragging { opacity: .45; }
+.project.drop-before { box-shadow: 0 -2px 0 var(--dfs-lead); }
+.project.drop-after { box-shadow: 0 2px 0 var(--dfs-lead); }
 
 .project-icon { align-self: center; flex: none; width: 16px; height: 16px; }
 .project-initial {

@@ -67,13 +67,16 @@ function json(response, status, value) {
   response.end(JSON.stringify(value));
 }
 
-async function readBody(request) {
+async function readBody(request, limit = 32768) {
   if (request.headers['content-type']?.split(';')[0] !== 'application/json') return null;
   let body = '';
   request.setEncoding('utf8');
-  for await (const chunk of request) {
+  for await (const chunk of request.iterator({ destroyOnReturn: false })) {
     body += chunk;
-    if (body.length > 32768) return null;
+    if (body.length > limit) {
+      request.resume();
+      return null;
+    }
   }
   try {
     const parsed = JSON.parse(body);
@@ -233,8 +236,11 @@ async function handle(request, response, pathname) {
       return;
     }
     if (request.url === '/api/state') {
-      const body = await readBody(request);
-      const saved = body && await state.set(body.field, body.key, body.enabled);
+      // A 1,000-name order can contain 200 UTF-16 code units per name, escaped as six characters each.
+      const body = await readBody(request, 1_205_000);
+      const saved = body && await (body.field === 'order'
+        ? state.setOrder(body.value)
+        : state.set(body.field, body.key, body.enabled));
       return saved ? json(response, 200, saved) : json(response, 400, { error: 'Invalid sidebar state change.' });
     }
   }

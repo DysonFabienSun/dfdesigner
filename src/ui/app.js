@@ -5,7 +5,7 @@ import { boardFrame, displayMessage, displayPass } from './viewer.js';
 const showHidden = document.querySelector('#show-hidden');
 const sidebarStatus = document.querySelector('#sidebar-status');
 let passes = [];
-let state = { starred: [], hidden: [], expanded: [] };
+let state = { starred: [], hidden: [], expanded: [], order: [] };
 let routeVersion = 0;
 let passesVersion = 0;
 let stateQueue = Promise.resolve();
@@ -24,17 +24,28 @@ function setPasses(records) {
 }
 
 function drawSidebar() {
-  renderSidebar(passes, state, currentRoute().id, showHidden.checked, updateState);
+  renderSidebar(passes, state, currentRoute().id, showHidden.checked, updateState, reorderProjects);
 }
 
-function updateState(field, key, enabled) {
+function saveState(change) {
   stateQueue = stateQueue.then(async () => {
-    state = await api('/api/state', { field, key, enabled });
+    const saved = await api('/api/state', change);
+    // A reorder made while this request was pending is already visible.
+    state = { ...saved, order: state.order };
     sidebarStatus.textContent = '';
     drawSidebar();
   }).catch(() => { sidebarStatus.textContent = 'Could not save sidebar state.'; });
 }
 
+function updateState(field, key, enabled) {
+  saveState({ field, key, enabled });
+}
+
+function reorderProjects(value) {
+  state = { ...state, order: value };
+  drawSidebar();
+  saveState({ field: 'order', value });
+}
 async function openRoute(updateWatch = true) {
   const version = ++routeVersion;
   if (!location.hash) {

@@ -3,24 +3,41 @@ import { createQueue, readJson, writeAtomic } from './storage.mjs';
 
 const fields = ['starred', 'hidden', 'expanded', 'collapsed'];
 
+function validName(name) {
+  if (typeof name !== 'string' || /[\p{Cc}\u2028\u2029]/u.test(name)) return false;
+  const length = name.trim().length;
+  return length > 0 && length <= 200;
+}
+
 export function createState(dataDir) {
   const file = path.join(dataDir, 'state.json');
-  const read = () => readJson(file, { starred: [], hidden: [], expanded: [], collapsed: [] });
+  const read = async () => ({
+    starred: [], hidden: [], expanded: [], collapsed: [], order: [],
+    ...await readJson(file, {}),
+  });
   const enqueue = createQueue();
+  const save = mutate => enqueue(async () => {
+    const state = await read();
+    mutate(state);
+    await writeAtomic(file, JSON.stringify(state, null, 2) + '\n');
+    return state;
+  });
 
   return {
     read,
     set(field, key, enabled) {
-      return enqueue(async () => {
-        const state = await read();
-        if (!fields.includes(field) || typeof key !== 'string' || typeof enabled !== 'boolean') return null;
+      if (!fields.includes(field) || typeof key !== 'string' || typeof enabled !== 'boolean') return Promise.resolve(null);
+      return save(state => {
         const keys = new Set(state[field]);
         if (enabled) keys.add(key);
         else keys.delete(key);
         state[field] = [...keys];
-        await writeAtomic(file, JSON.stringify(state, null, 2) + '\n');
-        return state;
       });
+    },
+    setOrder(value) {
+      if (!Array.isArray(value) || value.length > 1000 || !Array.from(value).every(validName)) return Promise.resolve(null);
+      const order = [...new Set(value.map(name => name.trim()))];
+      return save(state => { state.order = order; });
     },
   };
 }

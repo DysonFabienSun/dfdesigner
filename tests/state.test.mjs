@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import test from 'node:test';
+import { createState } from '../src/state.mjs';
+
+async function fixture(t) {
+  const scratch = path.resolve('.scratch/2026-12-12-018-sidebar');
+  await mkdir(scratch, { recursive: true });
+  const data = await mkdtemp(path.join(scratch, 'state-'));
+  t.after(() => rm(data, { force: true, recursive: true }));
+  return { state: createState(data), file: path.join(data, 'state.json') };
+}
+
+test('new and legacy sidebar state default to an empty order', async t => {
+  const { state, file } = await fixture(t);
+  const empty = { starred: [], hidden: [], expanded: [], collapsed: [], order: [] };
+  assert.deepEqual(await state.read(), empty);
+  await writeFile(file, JSON.stringify({ starred: ['p1'], hidden: [], expanded: [], collapsed: ['project:One'] }));
+  assert.deepEqual(await state.read(), { ...empty, starred: ['p1'], collapsed: ['project:One'] });
+});
+
+test('validates order size, names and control characters', async t => {
+  const { state, file } = await fixture(t);
+  for (const invalid of [undefined, 'One', {}, [''], [' '], [4], ['a'.repeat(201)], ['a\n'], ['b\u0085c'],
+    ['a\u2028b'], Array(1), Array(1001).fill('One')]) {
+    assert.equal(await state.setOrder(invalid), null);
+  }
+  await assert.rejects(readFile(file), { code: 'ENOENT' });
+  const maximum = Array.from({ length: 1000 }, (_, index) => String(index).padStart(200, 'a'));
+  assert.deepEqual((await state.setOrder(maximum)).order, maximum);
+});
+
+test('trims and deduplicates order while set fields still persist', async t => {
+  const { state, file } = await fixture(t);
+  await Promise.all([
+    state.set('starred', 'p1', true),
+    state.set('hidden', 'p2', true),
+    state.setOrder([' Two ', 'One', 'Two', 'one']),
+    state.set('expanded', 'project:One', true),
+    state.set('collapsed', 'project:Two', true),
+    state.set('hidden', 'p2', false),
+  ]);
+  assert.equal(await state.set('order', 'Two', true), null);
+  const saved = { starred: ['p1'], hidden: [], expanded: ['project:One'], collapsed: ['project:Two'], order: ['Two', 'One', 'one'] };
+  assert.deepEqual(JSON.parse(await readFile(file, 'utf8')), saved);
+  assert.deepEqual(await state.read(), saved);
+});
