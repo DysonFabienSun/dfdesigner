@@ -2,12 +2,15 @@ param(
     [Parameter(Mandatory)]
     [string] $Profile,
     [Parameter(Mandatory)]
-    [string] $Icon,
+    [string] $NodePath,
+    [Parameter(Mandatory)]
+    [string] $RepoRoot,
+    [Parameter(Mandatory)]
+    [string] $LogFile,
     [switch] $Launch
 )
 
 $ErrorActionPreference = 'Stop'
-$iconPath = (Resolve-Path -LiteralPath $Icon).ProviderPath
 $profilePath = [IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetFullPath($Profile))
 
 if ($Launch) {
@@ -15,7 +18,8 @@ if ($Launch) {
     $profileArgument = '"' + ($profilePath -replace '\\+$', '$&$&') + '"'
     $keeper = Start-Process -FilePath (Join-Path $PSHOME 'pwsh.exe') -WindowStyle Hidden -PassThru `
         -ArgumentList '-NoProfile', '-NonInteractive', '-File', ('"' + $PSCommandPath + '"'), `
-            '-Profile', $profileArgument, '-Icon', ('"' + $iconPath + '"')
+            '-Profile', $profileArgument, '-NodePath', ('"' + $NodePath + '"'), `
+            '-RepoRoot', ('"' + $RepoRoot + '"'), '-LogFile', ('"' + $LogFile + '"')
     $keeper.WaitForExit()
     exit $keeper.ExitCode
 }
@@ -23,8 +27,11 @@ if ($Launch) {
 function Keep-WindowIcons {
     $clock = [System.Diagnostics.Stopwatch]::StartNew()
     . (Join-Path $PSScriptRoot 'window-lookup.ps1')
+    . (Join-Path $PSScriptRoot 'shell-identity.ps1')
+    $shellIdentity = Get-DfdShellIdentity $NodePath $RepoRoot
+    $iconPath = (Resolve-Path -LiteralPath $shellIdentity.Icon).ProviderPath
 
-    Add-Type -TypeDefinition @'
+    $windowSource = @'
 using System;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
@@ -80,15 +87,41 @@ public sealed class DfdWindowIcons
             SendIconMessage(window, WM_SETICON, ICON_BIG, big, out _);
     }
 }
+
+public static class DfdWindowIdentity
+{
+    [DllImport("shell32.dll", ExactSpelling = true, PreserveSig = false)]
+    private static extern void SHGetPropertyStoreForWindow(IntPtr window, ref Guid iid,
+        [MarshalAs(UnmanagedType.Interface)] out IDfdPropertyStore store);
+
+    public static void Refresh(IntPtr window, bool first, string id, string command, string name, string icon)
+    {
+        var iid = typeof(IDfdPropertyStore).GUID;
+        SHGetPropertyStoreForWindow(window, ref iid, out var store);
+        try
+        {
+            if (!first && DfdAppProperties.Read(store, DfdAppProperties.AppId) == id) return;
+            DfdAppProperties.Write(store, 2, command);
+            DfdAppProperties.Write(store, 4, name);
+            DfdAppProperties.Write(store, 3, icon);
+            DfdAppProperties.Write(store, DfdAppProperties.AppId, id);
+        }
+        finally { Marshal.ReleaseComObject(store); }
+    }
+}
 '@
+    Add-Type -TypeDefinition ($windowSource + "`n" + $dfdPropertyStoreSource)
 
     $window = [IntPtr]::Zero
     $icons = $null
     $absentSince = $null
+    $identitySet = $false
+    $identityFailureLogged = $false
     while ($true) {
         if (![DfdWindow]::IsWindow($window)) {
             $browserIds = @(Get-DfdBrowserIds $profilePath)
             $window = [DfdWindow]::Find([uint[]] $browserIds)
+            $identitySet = $false
         }
 
         if ($window -ne [IntPtr]::Zero) {
@@ -96,6 +129,21 @@ public sealed class DfdWindowIcons
             # The window uses these process-owned handles until this keeper exits.
             $icons ??= [DfdWindowIcons]::new($window, $iconPath)
             $icons.Refresh($window)
+            try {
+                [DfdWindowIdentity]::Refresh($window, !$identitySet, $shellIdentity.Id,
+                    $shellIdentity.Command, $shellIdentity.Name, $shellIdentity.IconResource)
+                $identitySet = $true
+            } catch {
+                if (!$identityFailureLogged) {
+                    $identityFailureLogged = $true
+                    $message = "$(Get-Date -Format o) Could not set DFDesigner taskbar identity. $($_.Exception.Message)"
+                    try {
+                        [IO.File]::AppendAllText($LogFile, $message + [Environment]::NewLine)
+                    } catch {
+                        Write-Warning $message
+                    }
+                }
+            }
         } elseif ($null -eq $icons) {
             if ($clock.Elapsed.TotalSeconds -ge 30) { return }
         } else {

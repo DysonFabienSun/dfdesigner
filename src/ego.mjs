@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { EGO_PROFILE, URL_BASE } from './config.mjs';
+import { DATA_DIR, EGO_PROFILE, URL_BASE } from './config.mjs';
 
 export const EGO = 'C:/Program Files/Citro Labs/ego lite/Application/ego.exe';
 let iconKeeper;
@@ -39,7 +40,9 @@ export function ensureIconKeeper() {
     '-NoProfile', '-NonInteractive', '-File',
     fileURLToPath(new URL('./icon-keeper.ps1', import.meta.url)),
     '-Profile', EGO_PROFILE,
-    '-Icon', fileURLToPath(new URL('../assets/icon/dfdesigner.ico', import.meta.url)),
+    '-NodePath', process.execPath,
+    '-RepoRoot', path.resolve(fileURLToPath(new URL('..', import.meta.url))),
+    '-LogFile', path.join(DATA_DIR, 'icon-keeper.log'),
     '-Launch',
   ], { windowsHide: true, stdio: 'ignore' });
   iconKeeper = child;
