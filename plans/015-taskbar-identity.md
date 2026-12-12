@@ -37,7 +37,7 @@ DFDesigner's window shows as its own taskbar button, with its icon and name, sep
 ## Steps
 - [x] S1 Keeper exit on window absence (Q7). Check: open DFDesigner with another app window open in the same profile (for example DFStation, or a test `--app=about:blank` window titled differently). Close DFDesigner, and its keeper `pwsh` exits within about 12 s while `ego.exe` stays.
 - [x] S2 AUMID and relaunch properties in the keeper (Q2–Q5). Check: `PKEY_AppUserModel_ID` reads back `DFS.DFDesigner`. A taskbar screenshot (`Graphics.CopyFromScreen` of the taskbar strip) under `.scratch/YYYY-MM-DD-015-taskbar/` shows DFDesigner as its own button.
-- [ ] S3 Shortcut AUMID (Q6) and re-run the installer. Check: the `.lnk` property store reads `DFS.DFDesigner`.
+- [x] S3 Shortcut AUMID (Q6) and re-run the installer. Check: the `.lnk` property store reads `DFS.DFDesigner`.
 - [ ] S4 Pin test: pin, close, click the pin, and DFDesigner opens. Unpin afterwards unless the owner keeps it. Check: screenshots.
 
 ## Acceptance checks
@@ -55,6 +55,7 @@ DFDesigner's window shows as its own taskbar button, with its icon and name, sep
 Baseline: `79fde0d`, 2026-12-12. `node --test tests/ego.test.mjs` passed 2/2. The DFDesigner and P15 fixture companion windows shared Ego PID 35300. After closing DFDesigner, its keeper PID 24084 was still alive after 13 s while the companion held Ego open. Stopped that stale DFDesigner keeper to free its mutex for S1. The default Start-menu shortcut was absent. The pre-existing changes to P14 and `plans/README.md` are another session's work. There was no runtime code drift from `aca10e4`.
 
 - S1 (`0819a01`). `node bin/dfd.mjs open` restarted the server and opened DFDesigner. WM_CLOSE removed its window and the new keeper PID 14420 exited in 11.11 s while the companion remained in Ego PID 35300. `node --test tests/ego.test.mjs` passed 2/2.
-- S2. `node bin/dfd.mjs open` restarted the server. The window property-store probe returned `DFS.DFDesigner`, the quoted conhost/node/CLI relaunch command, `DFDesigner`, and `dfdesigner.ico,0`. After the probe changed only the ID to `DFS.P15Probe`, all four values matched the original readout again within 2 s. Taskbar UI Automation listed separate `DFS.DFDesigner` and `DFS.DFStation` buttons and the secondary-monitor screenshot shows both icons. `node --test tests/ego.test.mjs` passed 2/2. `InitPropVariantFromString` is inline in the Windows SDK, so the shared interop code implements its string allocation using COM memory and calls `PropVariantClear`.
+- S2 (`7629811`). `node bin/dfd.mjs open` restarted the server. The window property-store probe returned `DFS.DFDesigner`, the quoted conhost/node/CLI relaunch command, `DFDesigner`, and `dfdesigner.ico,0`. After the probe changed only the ID to `DFS.P15Probe`, all four values matched the original readout again within 2 s. Taskbar UI Automation listed separate `DFS.DFDesigner` and `DFS.DFStation` buttons and the secondary-monitor screenshot shows both icons. `node --test tests/ego.test.mjs` passed 2/2. `InitPropVariantFromString` is inline in the Windows SDK, so the shared interop code implements its string allocation using COM memory and calls `PropVariantClear`.
+- S3. Ran `scripts/install-shortcut.ps1` for a scratch link and for the actual Start-menu link. Explorer's property store returned `DFS.DFDesigner` for both. Both links retained the conhost target, node/CLI arguments, repository working directory, and `dfdesigner.ico,0`.
 
 ## Review

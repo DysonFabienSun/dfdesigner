@@ -6,15 +6,42 @@ $ErrorActionPreference = 'Stop'
 $shortcutPath = [IO.Path]::GetFullPath($Path, $PWD.Path)
 $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $node = (Get-Command node).Source
-$cli = Join-Path $repo 'bin\dfd.mjs'
-$icon = Join-Path $repo 'assets\icon\dfdesigner.ico'
+. (Join-Path $repo 'src\shell-identity.ps1')
+$shellIdentity = Get-DfdShellIdentity $node $repo
+
+$shortcutSource = @'
+using System;
+using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.ComTypes;
+
+public static class DfdShortcutIdentity
+{
+    public static void Write(string path, string id)
+    {
+        // The shell link exposes both its file persistence and its property store.
+        var shellLinkType = Type.GetTypeFromCLSID(new Guid("00021401-0000-0000-C000-000000000046"));
+        var link = Activator.CreateInstance(shellLinkType);
+        try
+        {
+            var file = (IPersistFile)link;
+            const int STGM_READWRITE = 2;
+            file.Load(path, STGM_READWRITE);
+            DfdAppProperties.Write((IDfdPropertyStore)link, DfdAppProperties.AppId, id);
+            file.Save(path, true);
+        }
+        finally { Marshal.ReleaseComObject(link); }
+    }
+}
+'@
+Add-Type -TypeDefinition ($shortcutSource + "`n" + $dfdPropertyStoreSource)
 
 [void] [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($shortcutPath))
 $shell = New-Object -ComObject WScript.Shell
 $shortcut = $shell.CreateShortcut($shortcutPath)
-$shortcut.TargetPath = 'C:\Windows\System32\conhost.exe'
-$shortcut.Arguments = "--headless `"$node`" `"$cli`" open"
+$shortcut.TargetPath = $shellIdentity.Launcher
+$shortcut.Arguments = $shellIdentity.Arguments
 $shortcut.WorkingDirectory = $repo
-$shortcut.IconLocation = "$icon,0"
-$shortcut.Description = 'DFDesigner'
+$shortcut.IconLocation = $shellIdentity.IconResource
+$shortcut.Description = $shellIdentity.Name
 $shortcut.Save()
+[DfdShortcutIdentity]::Write($shortcutPath, $shellIdentity.Id)
