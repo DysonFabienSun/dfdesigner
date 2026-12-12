@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { createQueue, readJson, writeAtomic } from './storage.mjs';
 import { APPS } from './ui/names.js';
@@ -8,6 +9,9 @@ const appKey = name => builtInKeys.get(name) ?? name;
 const isHex = value => typeof value === 'string' && /^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(value);
 const isLabel = value => typeof value === 'string' && value.trim() !== '' && !/[\x00-\x1f\x7f\u2028\u2029]/u.test(value);
 const readProjects = file => readJson(file, { projects: {} });
+// Hex values of the built-in app tokens, so listings show real colours.
+const tokenHex = new Map([...readFileSync(new URL('./ui/tokens.css', import.meta.url), 'utf8')
+  .matchAll(/--dfs-app-([\w-]+)-(main|dark):\s*(#[\da-f]{3,6})/gi)].map(([, key, kind, hex]) => [`${key}-${kind}`, hex]));
 
 export function projectError(change) {
   if (!isLabel(change?.name)) return 'Expected a project name.';
@@ -43,9 +47,10 @@ export function projectColours(key, app) {
 }
 
 function listEntry(key, app) {
+  if (app.color) return { name: app.name, color: app.color, ground: app.ground ?? 'auto', aliases: app.aliases ?? [], source: 'set' };
   const { colour, ground } = projectColours(key, app);
-  return { name: app.name, color: colour, ground: app.color ? app.ground ?? 'auto' : ground,
-    aliases: app.aliases ?? [], source: app.color ? 'set' : 'built-in' };
+  return { name: app.name, color: tokenHex.get(`${key}-main`) ?? colour, ground: tokenHex.get(`${key}-dark`) ?? ground,
+    aliases: app.aliases ?? [], source: 'built-in' };
 }
 
 export function createProjects(dataDir) {
@@ -73,7 +78,8 @@ export function createProjects(dataDir) {
         }
         let project = Object.hasOwn(APPS, key) ? APPS[key] : null;
         if (!change.clear) {
-          const { color, ground, aliases = previous?.aliases ?? [] } = change;
+          // Without --alias, keep the stored aliases, else the built-in ones.
+          const { color, ground, aliases = previous?.aliases ?? APPS[key]?.aliases ?? [] } = change;
           project = { name, color, ground, aliases: aliases.map(alias => alias.trim()) };
           stored.set(name.toLowerCase(), project);
         }

@@ -16,6 +16,7 @@ test('creates, replaces and clears a case-insensitive stored project', async t =
   const { store, file } = await fixture(t);
   const builtIn = (await store.list()).find(project => project.name === 'DFlow');
   assert.equal(builtIn.source, 'built-in');
+  assert.deepEqual([builtIn.color, builtIn.ground], ['#BD423A', '#1A1514']);
   assert.deepEqual(await store.set({ name: 'DFlow', color: '#abcdef', ground: '#123', aliases: ['one', 'two'] }), {
     project: { name: 'DFlow', color: '#abcdef', ground: '#123', aliases: ['one', 'two'], source: 'set' },
   });
@@ -59,4 +60,10 @@ test('serializes concurrent writes and leaves a complete projects file', async t
     third: { name: 'Third', color: '#def', aliases: [] },
   } });
   assert.deepEqual(await readdir(data), ['projects.json']);
+});
+
+test('keeps built-in aliases unless aliases are given', async t => {
+  const { store } = await fixture(t);
+  assert.deepEqual((await store.set({ name: 'DFtawave', color: '#123' })).project.aliases, ['datawave']);
+  assert.deepEqual((await store.set({ name: 'DFtawave', color: '#123', aliases: ['other'] })).project.aliases, ['other']);
 });
