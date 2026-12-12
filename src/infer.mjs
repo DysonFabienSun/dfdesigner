@@ -25,12 +25,11 @@ function projectSubject(segments) {
   return segments.slice(segments[0]?.toLowerCase() === '.scratch' ? 1 : 0, -1).join('/');
 }
 
-function folderApp(name) {
-  const app = appFor(name);
-  return app === 'video' ? '' : app;
-}
-
-function classify(folder, roots) {
+function classify(folder, roots, apps) {
+  const folderApp = name => {
+    const app = appFor(name, apps);
+    return app === 'video' ? '' : app;
+  };
   const absolute = normalizePath(folder);
   const parts = absolute.split('/');
   const title = stripDatePrefix(parts.at(-1) || parts.at(-2) || 'Pass');
@@ -87,16 +86,16 @@ function classify(folder, roots) {
   }
 
   return {
-    root: normalizePath(root), project: APPS[app]?.name ?? project,
+    root: normalizePath(root), project: apps[app]?.name ?? project,
     subject: subject.split('/').map(stripDatePrefix).join('/'), title, app,
   };
 }
 
-export function inferGrouping(folder, roots) {
-  const { root, ...grouping } = classify(folder, roots);
+export function inferGrouping(folder, roots, apps = APPS) {
+  const { root, ...grouping } = classify(folder, roots, apps);
   return grouping;
 }
 
 export function servingRoot(folder, roots) {
-  return classify(folder, roots).root;
+  return classify(folder, roots, APPS).root;
 }

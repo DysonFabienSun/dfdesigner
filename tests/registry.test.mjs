@@ -81,3 +81,24 @@ test('assigns app colour from the final project after explicit overrides', async
     assert.equal(pass.app, app);
   }
 });
+
+test('resolves stored projects for existing passes and preserves built-in keys', async t => {
+  const { registry, file } = await fixture(t);
+  const icon = await registry.register('D:/Art/icon-themes/DFSTATION/passes/01-x', roots);
+  const station = await registry.register('D:/Projects/2026-12-12, Project, dfstation mk1/02-x', roots);
+  const flow = await registry.register('D:/Projects/dflow/03-x', roots);
+  const alias = await registry.register('D:/Stray/Station-sketches/passes/04-x', roots);
+  assert.equal(icon.project, 'DFDesign');
+  await writeFile(path.join(path.dirname(file), 'projects.json'), JSON.stringify({ projects: {
+    dfstation: { name: 'DFStation', color: '#e0a040', aliases: ['dfstation', 'station-sketches'] },
+    dflow: { name: 'DFlow', color: '#abc', aliases: ['flow'] },
+  } }));
+  const passes = new Map((await registry.list(roots)).map(pass => [pass.id, pass]));
+  for (const pass of [icon, station, alias]) {
+    assert.equal(passes.get(pass.id).project, 'DFStation');
+    assert.equal(passes.get(pass.id).app, 'dfstation');
+  }
+  assert.equal(passes.get(icon.id).subject, 'Icon');
+  assert.equal(passes.get(flow.id).app, 'dflow');
+  assert.deepEqual(await registry.get(icon.id, roots), passes.get(icon.id));
+});

@@ -10,11 +10,13 @@ export const APPS = {
   video: { name: 'Video tool' },
 };
 
-const appKeys = new Map(Object.entries(APPS).flatMap(([key, { aliases = [] }]) =>
-  [key, ...aliases].map(name => [name, key])));
-
-export function appFor(name) {
-  return appKeys.get(name.toLowerCase()) ?? '';
+export function appFor(name, apps = APPS) {
+  const lower = name.toLowerCase();
+  if (Object.hasOwn(apps, lower)) return lower;
+  const entries = Object.entries(apps);
+  return entries.find(([, app]) => app.name.toLowerCase() === lower)?.[0]
+    ?? entries.find(([, app]) => app.aliases?.some(alias => alias.toLowerCase() === lower))?.[0]
+    ?? '';
 }
 
 function words(name) {

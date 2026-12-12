@@ -92,7 +92,7 @@ Agents can give any project a sidebar colour themselves with `dfd project`, and 
 - QA on a fixture copy with its own ports (e.g. 47950/47951) and data folder under `.scratch/2026-12-12-015-sidebar-type/`. Confirm the fixture owns the ports before any `dfd` call against it. The owner's viewer is not restarted, registered into, or given projects.
 
 ## Steps
-- [ ] S1 Sidebar type (Q1–Q4) in `src/ui/app.css`; also Q3's no-colour fallback.
+- [x] S1 Sidebar type (Q1–Q4) in `src/ui/app.css`; also Q3's no-colour fallback.
   - Check: fixture screenshot of the default state, compared side by side with the D3 board's After panel (D3 picks: 1b, 2c, 3b).
   - Ink measurements on the fixture screenshot (as `D3` did) for ≥ 4 tree rows, one Recent row and one project header: name, tag and age bottoms equal, within ±0 px on rows without descenders; tag right edges within 1 px; rows 28–30 px. Record them.
   - Hover screenshot: actions shown, age hidden, row height unchanged.
@@ -141,5 +141,7 @@ Agents can give any project a sidebar colour themselves with `dfd project`, and 
 ## Execution notes
 
 Baseline: `90c78b1`, 2026-12-12. Clean worktree; `node --test tests/index.js` passed 37/37. Changes since `aca10e4` cover taskbar identity and plan records; the sidebar and project command code still match the plan context. The owner’s listeners on 47800 and 47801 both belonged to PID 25312.
+
+- S1 `e977120`. Headless Ego fixture at 1100×1000, night theme, 1×; compared visually with D3 After (1b/2c/3b). Menu, Rail, Card and Tile each measured 29 px high. Their name, tag and age ink bottoms were respectively `356/356/356`, `385/385/385`, `414/414/414` and `443/443/443` px. Their tag right edges were `210, 210, 209, 209` px. Recent Menu name/tag ink bottoms were `109/109` px (29 px row) and the DFlow header name/count-age bottoms were `298/298` px (30 px header). The first tree row stayed 29 px on hover, with hidden age and visible star/hide buttons. The 14×14 px badge, 13 px/600 project name, 12 px/600 coloured subject and neutral subject fallback matched computed styles.
 
 ## Review

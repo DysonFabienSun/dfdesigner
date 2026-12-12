@@ -1,11 +1,8 @@
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { inferGrouping, normalizePath } from './infer.mjs';
+import { readApps } from './projects.mjs';
 import { createQueue, readJson, writeAtomic } from './storage.mjs';
-import { APPS } from './ui/names.js';
-
-const projectApps = new Map(Object.entries(APPS).flatMap(([key, { name }]) =>
-  [[key, key], [name.toLowerCase(), key]]));
 
 export function passId(folder) {
   return createHash('sha1').update(normalizePath(folder).toLowerCase()).digest('hex').slice(0, 12);
@@ -15,11 +12,13 @@ function storedPass({ project, subject, title, app, overrides = {}, ...pass }) {
   return { ...pass, overrides };
 }
 
-function resolvePasses(passes, roots) {
+function resolvePasses(passes, roots, apps) {
+  const projectApps = new Map(Object.entries(apps).flatMap(([key, { name }]) =>
+    [[key, key], [name.toLowerCase(), key]]));
   const inferredProjects = new Map();
   const entries = passes.map(entry => {
     const { overrides, ...pass } = storedPass(entry);
-    const grouping = inferGrouping(pass.path, roots);
+    const grouping = inferGrouping(pass.path, roots, apps);
     const key = grouping.project.toLowerCase();
     const first = inferredProjects.get(key);
     if (first) first.hasPeer = true;
@@ -41,14 +40,17 @@ export function createRegistry(dataDir) {
   const read = () => readJson(file, { passes: [] });
   const enqueue = createQueue();
 
-  const list = async roots => resolvePasses((await read()).passes, roots);
+  const list = async roots => {
+    const [{ passes }, apps] = await Promise.all([read(), readApps(dataDir)]);
+    return resolvePasses(passes, roots, apps);
+  };
 
   return {
     list,
     async get(id, roots) { return (await list(roots)).find(pass => pass.id === id); },
     register(folder, roots, overrides = {}, now = new Date()) {
       return enqueue(async () => {
-        const registry = await read();
+        const [registry, apps] = await Promise.all([read(), readApps(dataDir)]);
         registry.passes = registry.passes.map(storedPass);
         const absolute = normalizePath(folder);
         const id = passId(absolute);
@@ -65,7 +67,7 @@ export function createRegistry(dataDir) {
         if (existing) Object.assign(existing, pass);
         else registry.passes.push(pass);
         await writeAtomic(file, JSON.stringify(registry, null, 2) + '\n');
-        return resolvePasses(registry.passes, roots).find(entry => entry.id === id);
+        return resolvePasses(registry.passes, roots, apps).find(entry => entry.id === id);
       });
     },
   };
