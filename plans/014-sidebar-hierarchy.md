@@ -101,7 +101,7 @@ The left bar reads as a list of projects instead of a wall of same-weight slugs.
   - an override `--project Fixture` → app `''`
 
   Assert `servingRoot` unchanged for the art and fallback cases. Check: `node --test tests/infer.test.mjs tests/registry.test.mjs` → pass.
-- [ ] S3 `src/ui/sidebar.js` structure (Q1–Q4): bands, project once, folding with persisted keys, peek and starred rows, Recent 5, focus restoration for project toggles (`data-project-key`). Remove the period code. Check: fixture QA screenshot of the default state plus one with a later-band project opened (state key written, survives reload).
+- [x] S3 `src/ui/sidebar.js` structure (Q1–Q4): bands, project once, folding with persisted keys, peek and starred rows, Recent 5, focus restoration for project toggles (`data-project-key`). Remove the period code. Check: fixture QA screenshot of the default state plus one with a later-band project opened (state key written, survives reload).
 - [ ] S4 Colour (Q5) in `sidebar.js` + `app.css`: badge, rail, older-band weight, selected marker, Recent squares. Remove now-unused `.project-title`/`.subject-title`/`.period*` rules. Check: fixture screenshot; computed colours of a DFlow badge equal `--dfs-app-dflow-main` / `-dark`.
 - [ ] S5 Names and ages (Q6–Q8): rows, Recent, subject labels, hover swap of age/actions, one-minute re-render (`app.js`), main header/breadcrumb/`document.title`, lightbox source line. Check: fixture screenshot at rest and with a row hovered (actions visible, age hidden, row width unchanged); header of an art pass reads e.g. "DFSorter / Icon" and "Dev elements".
 - [ ] S6 Docs: `SPEC.md` Window → "Left bar" paragraph rewritten for bands/projects/folding/colour, "Names" paragraph for display names, tag and the folder name in the tooltip, plus the ownership rules (art by app, fallback to an app folder). `README.md` first paragraph if it still says "grouped by project and subject". Check: the diff reads as those edits only.
@@ -135,5 +135,6 @@ Baseline: `ae0e5558fbc36348d8a9059897fac69f77d27450`, 2026-12-12. `node --test t
 
 - S1: `f7f8a81`. `node --test tests/names.test.mjs` passed 3/3.
 - S2: `0ae3f8a`. `node --test tests/infer.test.mjs tests/registry.test.mjs` passed 14/14.
+- S3: `69a12ee`. `node .scratch/2026-12-12-014-sidebar/qa.mjs s3` verified seven projects, three bands, Recent 5, subject order, chosen and starred rows, persisted folding and restored focus. Captured and inspected `s3-default.png` and `s3-opened.png`.
 
 ## Review
