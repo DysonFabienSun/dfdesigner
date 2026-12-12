@@ -1,7 +1,7 @@
 # P18 — Sidebar: project icons, drag order, band rail
 <!-- File plans/018-sidebar-icons-order-rail.md; ID P18 (P7 = plans/007). IDs: DFDesign standards/ids.md. -->
 
-Status: review
+Status: done
 Base: 71ea727
 Created: 2026-12-12 · Approved: 2026-12-12 (owner: go)
 
@@ -216,3 +216,29 @@ Findings:
 Owner feedback after R1 (2026-12-12): "The snap can be a bit more forgiving, and the highlighted cyan line could perhaps have a little flair to it (the snapping line)." Recorded as Decisions Q12 and Q13.
 - **R1-A** [must] Raised by the owner: drop only onto headers is too strict. Fix per Q12.
 - **R1-C** [must] Drop line flair per Q13.
+
+### R2 — 2026-12-12
+Verdict: pass
+Reviewed: ea48ede..6e8799e
+Checks run:
+- `node --test tests/projects.test.mjs tests/registry.test.mjs tests/state.test.mjs tests/names.test.mjs` → 18/18 and `node .scratch/2026-12-12-018-sidebar/qa.mjs r1` → pass; both accepted from the Response to R1 at f3cbe11 (only plan-file commits followed; the diff touches no tests)
+- Visual (by the reviewer): `r1-drop-open-rows.png` and `r1-drop-gap.png`. The line sits centred in the gap between projects, with the ring on the icon column (x 16) and a soft glow. The dragged project is dimmed. Pointing at DFDesigner's rows inserts it after Unlisted, per the Q12 midpoint rule. Nothing shifts.
+- Diff read against Q12–Q13:
+  - `wireBandOrder` binds dragover/drop/dragleave on the band block;
+  - `projectInsertion` uses section midpoints and gap centres (±3 px at the ends);
+  - a no-op drop shows no line, and a cross-band drag gets `dropEffect` none;
+  - one `.drop-line` per band, absolutely positioned, `hidden` toggled;
+  - the 90 ms `scaleX`/fade keyframes replay on each show, the `top` transition is 90 ms, and both are off under reduced motion;
+  - the old `drop-before`/`drop-after` rules are removed.
+Earlier findings:
+- R1-A [must] fixed (f3cbe11), verified by the diff and `r1-drop-open-rows.png`
+- R1-C [must] fixed (f3cbe11), verified by the diff and both captures
+- R1-B [note] still open: `sidebar.js` is now 290 lines; drag ordering is the module to split out if it grows
+Findings: none new.
+
+Owner feedback after R2 (2026-12-12): "if my mouse hovers over a board (pass), it currently erases the lines to the left of it". The row hover background painted over the band.
+- Planner fix in 84131b1: `.project-open::before` gets `z-index: 1; pointer-events: none`, and the selected marker `z-index: 2`. A headless fixture run (`.scratch/2026-12-12-018-sidebar/hover.mjs`, which reuses the `qa.mjs` geometry assertions) passed: icon 8–24, name 32, pass 26, band 14 px / 3 px from 26 px, marker on the band. `hover-fix.png` shows the band continuing past the hovered row.
+- Owner's real projects now have their Orca icons, set with `dfd project <Name> --icon art/project-icons/<app>.png`: DFSorter, DFVox, DFReel, DFlow, DFlow Dictation, DFDesigner, DFtawave, DFDesign, Video tool and GP. Scratchpad and Fixture keep their initial tiles.
+- **R2-A** [note] `listEntry` reports a stored non-built-in project with no colour (GP) as `(built-in)` with blank colour and ground (`GP      aliases:   (built-in)`). It should read `(set)` with `none` for the colours. Cosmetic, CLI only.
+
+Accepted by the owner 2026-12-12 ("accept"). Notes R1-B and R2-A → plans/README.md Ideas F10, F11.

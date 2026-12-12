@@ -21,7 +21,7 @@ Status board for this repository. One plan is `in progress` at a time. Statuses:
 | P15 | [Sidebar type, project colours by command, packaged skill](015-sidebar-type-and-project-colours.md) | done | 2026-12-12 | Accepted after R2; R1-B..E fixed by planner |
 | P16 | [Own taskbar group; icon keeper exits with its window](016-taskbar-identity.md) | done | 2026-12-12 | Accepted; R1-A fix sent; from DFtawave P5 R1-A/R1-C; written as 015 |
 | P17 | [External links open in the owner's main Ego](017-external-links-main-ego.md) | done | 2026-12-12 | Accepted after R1 |
-| P18 | [Sidebar: project icons, drag order, band rail](018-sidebar-icons-order-rail.md) | review | 2026-12-12 | R1-A and R1-C ready for re-review |
+| P18 | [Sidebar: project icons, drag order, band rail](018-sidebar-icons-order-rail.md) | done | 2026-12-12 | Accepted after R2; hover fix by planner |
 | P19 | [`dfd show` glows on the taskbar instead of taking focus](019-show-glows-in-background.md) | ready | 2026-12-12 | Owner request 2026-12-12 |
 
 ## Ideas
@@ -35,3 +35,5 @@ Status board for this repository. One plan is `in progress` at a time. Statuses:
 - F7 Lightbox fit enlarges small raster images to a whole-number scale with hard pixels, as tiles do (P11-R1-A).
 - F8 A server started before an update keeps its startup route table (`uiFiles` in `src/server.mjs`) but serves the new UI files from disk, so a plan that adds a UI module breaks the running viewer: 2026-12-12 after P11 the window showed only the header, because `/pixel-scale.js` returned 404 to the new `viewer.js` (fixed by `dfd stop` + `dfd open`). Options: serve any file under `src/ui/` by name, and/or have `dfd open`/`show` restart a server whose source changed since it started. Until then, a plan that adds a served file says "restart the server" in its acceptance. → P12
 - F9 Art inside a DFDesign worktree (`DFDesign-wt/<branch>/art/...`) takes the worktree rule, not the art rule, so it groups as DFDesign / "Art / Icon themes / … / Passes" (P14-R1-B).
+- F10 Split drag ordering (`wireProjectOrder`, `wireBandOrder`, `projectInsertion`) out of `src/ui/sidebar.js` if the sidebar grows again (P18-R1-B; 290 lines at acceptance).
+- F11 `dfd project` lists a stored non-built-in project without a colour (GP) as `(built-in)` with blank colours; should read `(set)` with `none` (P18-R2-A).
