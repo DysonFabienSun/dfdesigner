@@ -1,6 +1,6 @@
 # P16 — DFDesigner gets its own taskbar group; the icon keeper exits with its window
 
-Status: review
+Status: done
 Renumbered: written as plan 015, but plan 015 was taken by "Sidebar type, project colours by command, packaged skill". This plan is P16 from 2026-12-12. Its step commits `0819a01`, `7629811`, `cc58c48` and `83236d9` say "P15-S1…S4" and belong to this plan, not the sidebar P15.
 Base: aca10e4 (the uncommitted P14 plan edits belong to another session; leave them alone)
 Created: 2026-12-12 · Approved: 2026-12-12 (owner: go)
@@ -100,3 +100,5 @@ Findings:
 - **R1-A** [should] `SPEC.md` still describes the old shared Ego taskbar grouping. Update it to say DFDesigner has its own taskbar identity `DFS.DFDesigner` and shares its Ego profile with other DFS apps.
 - **R1-B** [note] The step commits say "P15-S…", which collides with the sidebar P15. They are kept as history, and the mapping is recorded above.
 - **R1-C** [note] Shared pattern with DFtawave P6. A `standards/patterns.md` row is suggested in DFtawave P6 R1-C.
+
+Owner, 2026-12-12: "accept p6 p16 fix p16 r1-A". P16 accepted. The R1-A fix was sent to the executor as a follow-up.
