@@ -1,0 +1,55 @@
+# P15 — DFDesigner gets its own taskbar group; the icon keeper exits with its window
+
+Status: ready
+Base: aca10e4 (the uncommitted P14 plan edits belong to another session; leave them alone)
+Created: 2026-12-12 · Approved: 2026-12-12 (owner: go)
+
+> **Executor:** Read this whole file and `AGENTS.md` first. The Decisions are settled, so don't relitigate them. Work the Steps in order, one commit per step where practical, and tick each box as it lands. Record baseline, results, deviations and follow-ups only under Execution notes. Stop and ask if a step conflicts with the code. Set Status to `review` when every step is done.
+
+## Goal
+
+DFDesigner's window shows as its own taskbar button, with its icon and name, separate from DFStation and Ego, even though the two apps share DFDesigner's Ego profile. Pinning the button and clicking the pin reopens DFDesigner. DFDesigner's icon keeper also stops when its own window is gone, instead of waiting for the shared `ego.exe` to exit.
+
+## Context
+- **Shared profile.** Since 2026-12-12 the owner's DFS apps share one Ego profile (`D:/1. Workflow/2. Resources (for Projects)/DFS/DFDesigner/ego-profile`), so no new first-run wizard appears. The new DFStation app (`D:\2. Library\DFtawave\Station`, its plan P5) opens its window in the same `ego.exe` and is found by its "DFStation" title.
+- **Taskbar grouping (DFtawave P5 review R1-A).** Windows groups both apps' windows under one "ego (lite)" taskbar group, because Chromium gives every window of a profile the same AppUserModelID (AUMID).
+- **Window AUMID.** A helper can set a window-level AUMID on another process's window through the documented `SHGetPropertyStoreForWindow` → `IPropertyStore::SetValue(PKEY_AppUserModel_ID)`. The open-source tool xixka/taskbar-grouping does this. Microsoft's sample `AppUserModelIDWindowProperty.cpp` says to set `RelaunchCommand`, `RelaunchDisplayNameResource` and `RelaunchIconResource` before the ID.
+- **Icon keeper lingering (DFtawave P5 review R1-C).** In `src/icon-keeper.ps1` `Keep-WindowIcons`, once the DFDesigner window is gone but the Ego process still runs, which is the case while DFStation is open, `$absentSince` is never set. The keeper then polls forever.
+- **Relevant code.** `src/icon-keeper.ps1` sets `WM_SETICON` through the `DfdWindowIcons` class and finds the window through `window-lookup.ps1` (`DfdWindow.Find`, title prefix "DFDesigner"). `src/ego.mjs` (`ensureIconKeeper`) spawns the keeper. `scripts/install-shortcut.ps1` writes `DFDesigner.lnk` without an AUMID.
+- **Mirror plan.** DFStation makes the mirror change in its own plan, DFtawave P6 (AUMID `DFS.DFStation`). The two plans don't depend on each other.
+
+## Decisions
+- Q1 The AUMID is **`DFS.DFDesigner`**.
+- Q2 The keeper sets the window properties once per window handle when it first finds the DFDesigner window, in this order:
+  1. `PKEY_AppUserModel_RelaunchCommand`: the shortcut's command line, `"C:\Windows\System32\conhost.exe" --headless "<node>" "<repo>\bin\dfd.mjs" open`.
+  2. `PKEY_AppUserModel_RelaunchDisplayNameResource`: `DFDesigner`.
+  3. `PKEY_AppUserModel_RelaunchIconResource`: `<repo>\assets\icon\dfdesigner.ico,0`.
+  4. `PKEY_AppUserModel_ID`: `DFS.DFDesigner`.
+
+  Each `SetValue` is followed by `Commit()`.
+- Q3 Re-apply: on each 1 s tick, read the ID back. If it has changed, set all four again. Never clear them.
+- Q4 Implementation: inline C# in the existing `Add-Type`. It needs `SHGetPropertyStoreForWindow`, a minimal `IPropertyStore` interface, the `PROPERTYKEY` format ID `9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3` (PID 5 = ID, 2 = RelaunchCommand, 4 = RelaunchDisplayNameResource, 3 = RelaunchIconResource), and `InitPropVariantFromString` and `PropVariantClear`. A failure is logged once and never stops the icon refresh.
+- Q5 Paths: `ego.mjs` passes the node path and the repo root to the keeper as parameters, the same values `install-shortcut.ps1` uses. Nothing is hard-coded twice.
+- Q6 Shortcut: `install-shortcut.ps1` also writes `System.AppUserModel.ID = DFS.DFDesigner` on `DFDesigner.lnk`. The executor re-runs it once.
+- Q7 Keeper exit (R1-C): track the absence of the **DFDesigner window**, not the Ego process. Once the keeper has found the window at least once, it exits after no "DFDesigner" window has been seen for 10 s, even while `ego.exe` keeps running. The existing 30 s startup wait stays.
+- Q8 Don't touch DFStation, its windows, the shared profile's settings or `ego.exe`. Don't use injection, shell patching or registry edits.
+
+## Steps
+- [ ] S1 Keeper exit on window absence (Q7). Check: open DFDesigner with another app window open in the same profile (for example DFStation, or a test `--app=about:blank` window titled differently). Close DFDesigner, and its keeper `pwsh` exits within about 12 s while `ego.exe` stays.
+- [ ] S2 AUMID and relaunch properties in the keeper (Q2–Q5). Check: `PKEY_AppUserModel_ID` reads back `DFS.DFDesigner`. A taskbar screenshot (`Graphics.CopyFromScreen` of the taskbar strip) under `.scratch/YYYY-MM-DD-015-taskbar/` shows DFDesigner as its own button.
+- [ ] S3 Shortcut AUMID (Q6) and re-run the installer. Check: the `.lnk` property store reads `DFS.DFDesigner`.
+- [ ] S4 Pin test: pin, close, click the pin, and DFDesigner opens. Unpin afterwards unless the owner keeps it. Check: screenshots.
+
+## Acceptance checks
+- [ ] With DFDesigner and DFStation open, the taskbar shows two separate buttons with their own icons, and neither is "ego (lite)". If DFStation's P6 isn't done yet, DFDesigner alone is separated from the Ego group.
+- [ ] The window and shortcut AUMIDs are both `DFS.DFDesigner`.
+- [ ] A pinned DFDesigner button relaunches DFDesigner.
+- [ ] Closing DFDesigner while another app holds `ego.exe` ends its keeper within about 12 s.
+- [ ] `dfd show` and `dfd open` behave as before (smallest relevant tests per AGENTS.md).
+
+## Out of scope
+- DFStation's own change (DFtawave P6), jump lists and auto-start.
+
+## Execution notes
+
+## Review
