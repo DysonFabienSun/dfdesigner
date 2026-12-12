@@ -75,8 +75,12 @@ window.addEventListener('keydown', event => {
 window.addEventListener('message', event => {
   const board = boardFrame();
   if (!board || event.origin !== boardOrigin || event.source !== board.frame.contentWindow) return;
-  const { type, question, option } = event.data ?? {};
+  const { type, question, option, url } = event.data ?? {};
   if (type === 'dfd-escape') return backToPass();
+  if (type === 'dfd-open-external') {
+    api('/api/open-external', { url }).catch(error => console.error('Could not open the external link:', error));
+    return;
+  }
   if (type !== 'dfd-restore' && type !== 'dfd-select') return;
   selectionQueue = selectionQueue.then(async () => {
     const url = '/api/pass/' + board.id + '/selections';

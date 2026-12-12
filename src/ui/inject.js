@@ -10,6 +10,19 @@
   const optionSelector = '[data-q][data-opt]';
   let selections = {};
 
+  function openExternal(event) {
+    if (!event.isTrusted || event.defaultPrevented) return;
+    if (event.type === 'auxclick' && event.button !== 1) return;
+    if (!(event.target instanceof Element) || event.target.closest(optionSelector)) return;
+    const link = event.target.closest('a[href], area[href]');
+    if (!link || link.hasAttribute('download')) return;
+    const url = URL.parse(link.getAttribute('href'), link.baseURI);
+    if (!url || (url.protocol !== 'http:' && url.protocol !== 'https:')) return;
+    if (url.origin === location.origin || url.origin === viewerOrigin) return;
+    event.preventDefault();
+    send('dfd-open-external', { url: url.href });
+  }
+
   function applySelections() {
     const options = document.querySelectorAll(optionSelector);
     const selected = new Map();
@@ -71,6 +84,8 @@
     }
     document.addEventListener('click', pick);
     document.addEventListener('contextmenu', pick);
+    window.addEventListener('click', openExternal);
+    window.addEventListener('auxclick', openExternal);
     applySelections();
     send('dfd-restore');
   }
