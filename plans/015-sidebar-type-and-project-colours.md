@@ -110,7 +110,7 @@ Agents can give any project a sidebar colour themselves with `dfd project`, and 
   - Check on the fixture:
     - list, set (`--color`, `--ground`, two `--alias`), set without `--ground` (auto), `--clear` of a built-in override, and the three error cases.
     - Each prints the specified line and exit code. Log under `.scratch/…/cli.log`.
-- [ ] S5 Skill and install (Q10, Q11): `skills/dfdesigner/SKILL.md`, README "Agent skill" section, and both junctions created.
+- [x] S5 Skill and install (Q10, Q11): `skills/dfdesigner/SKILL.md`, README "Agent skill" section, and both junctions created.
   - Check: `rg -n "E:/|D:/|C:/|DFS1|Qisheng" skills/dfdesigner` → no matches. Listing the two skills folders shows `dfdesigner` resolving to the repo folder.
 - [ ] S6 Docs: `SPEC.md`:
   - Window → Left bar: the type rules in brief.
@@ -146,5 +146,6 @@ Baseline: `90c78b1`, 2026-12-12. Clean worktree; `node --test tests/index.js` pa
 - S2 `3b062cd`. `node --test tests/infer.test.mjs tests/registry.test.mjs tests/names.test.mjs` passed 18/18, including registry re-inference for DFStation art, a projects-root folder and a stray alias, plus preserved DFlow key matching. Existing tests passed unchanged with absent `projects.json`.
 - S3 `1ac39df`. `node --test tests/projects.test.mjs tests/registry.test.mjs` passed 9/9. `node qa.mjs s3` confirmed both listeners belonged to the isolated fixture process, live regrouping to DFStation / Icon with `#E0A040` without navigation, and matching `colour`/`ground` from both pass APIs. Inspected before and API-recoloured captures.
 - S4 `d8aea9d`. `node qa.mjs final` passed the fixture CLI checks. Nine built-ins were listed with their CSS colour tokens. Set with ground and two aliases, set with auto ground and retained aliases, built-in clear, and listing the added DFStation all exited 0. Bad hex, missing `--color` or `--clear`, and `--clear` with an alias each printed one line and exited 1. The log contains the commands, output and codes.
+- S5 `e9659fd`. `rg -n 'E:/|D:/|C:/|DFS1|Qisheng' skills/dfdesigner` returned no matches (exit 1). `Get-Item` reported both the Claude and Codex `dfdesigner` links as junctions targeting this checkout's `skills/dfdesigner` directory.
 
 ## Review
