@@ -96,7 +96,7 @@ Agents can give any project a sidebar colour themselves with `dfd project`, and 
   - Check: fixture screenshot of the default state, compared side by side with the D3 board's After panel (D3 picks: 1b, 2c, 3b).
   - Ink measurements on the fixture screenshot (as `D3` did) for ≥ 4 tree rows, one Recent row and one project header: name, tag and age bottoms equal, within ±0 px on rows without descenders; tag right edges within 1 px; rows 28–30 px. Record them.
   - Hover screenshot: actions shown, age hidden, row height unchanged.
-- [ ] S2 Effective app table (Q7) through `names.js`, `infer.mjs` and `registry.mjs`; a `projects.json` reader (`src/projects.mjs`).
+- [x] S2 Effective app table (Q7) through `names.js`, `infer.mjs` and `registry.mjs`; a `projects.json` reader (`src/projects.mjs`).
   - Tests:
     - A stored `DFStation` with alias `dfstation` groups `art/icon-themes/dfstation/passes/01-x` as DFStation / Icon.
     - A projects-root `…, Project, dfstation mk1` gives project DFStation.
@@ -143,5 +143,6 @@ Agents can give any project a sidebar colour themselves with `dfd project`, and 
 Baseline: `90c78b1`, 2026-12-12. Clean worktree; `node --test tests/index.js` passed 37/37. Changes since `aca10e4` cover taskbar identity and plan records; the sidebar and project command code still match the plan context. The owner’s listeners on 47800 and 47801 both belonged to PID 25312.
 
 - S1 `e977120`. Headless Ego fixture at 1100×1000, night theme, 1×; compared visually with D3 After (1b/2c/3b). Menu, Rail, Card and Tile each measured 29 px high. Their name, tag and age ink bottoms were respectively `356/356/356`, `385/385/385`, `414/414/414` and `443/443/443` px. Their tag right edges were `210, 210, 209, 209` px. Recent Menu name/tag ink bottoms were `109/109` px (29 px row) and the DFlow header name/count-age bottoms were `298/298` px (30 px header). The first tree row stayed 29 px on hover, with hidden age and visible star/hide buttons. The 14×14 px badge, 13 px/600 project name, 12 px/600 coloured subject and neutral subject fallback matched computed styles.
+- S2 `3b062cd`. `node --test tests/infer.test.mjs tests/registry.test.mjs tests/names.test.mjs` passed 18/18, including registry re-inference for DFStation art, a projects-root folder and a stray alias, plus preserved DFlow key matching. Existing tests passed unchanged with absent `projects.json`.
 
 ## Review

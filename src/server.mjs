@@ -3,6 +3,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { BOARD_PORT, BOARD_URL, DATA_DIR, ensureDataDir, HOST, PORT, readRoots, URL_BASE } from './config.mjs';
 import { createRegistry } from './registry.mjs';
+import { createProjects } from './projects.mjs';
 import { inspectPass, itemKind, passFileUrl, safePassFile, servePassFile } from './pass.mjs';
 import { servingRoot } from './infer.mjs';
 import { createState } from './state.mjs';
@@ -17,6 +18,7 @@ import { sourceVersion } from './version.mjs';
 const root = fileURLToPath(new URL('./', import.meta.url));
 const version = sourceVersion(root);
 const registry = createRegistry(DATA_DIR);
+const projects = createProjects(DATA_DIR);
 const state = createState(DATA_DIR);
 const itemTimes = createItemTimes(DATA_DIR);
 const events = createEvents(version, () => {
@@ -188,6 +190,12 @@ async function handle(request, response, pathname) {
   const selectionPath = /^\/api\/pass\/([a-f0-9]{12})\/selections$/.exec(pathname);
   if (request.method === 'POST') {
     if (request.url === '/api/show') return show(request, response);
+    if (pathname === '/api/projects') {
+      const result = await projects.set(await readBody(request));
+      if (result.error) return json(response, 400, result);
+      events.send('projects', {});
+      return json(response, 200, result);
+    }
     if (request.url === '/api/open') {
       showWindow();
       return json(response, 200, { ok: true });
@@ -234,6 +242,7 @@ async function handle(request, response, pathname) {
       return;
     }
     if (pathname === '/api/state') return json(response, 200, await state.read());
+    if (pathname === '/api/projects') return json(response, 200, { projects: await projects.list() });
     if (pathname === '/api/passes') {
       const passes = await Promise.all((await registry.list(await readRoots())).map(async pass => {
         const { missing, items } = await inspectPass(pass.path).catch(() => ({ missing: true, items: [] }));

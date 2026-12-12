@@ -1,14 +1,14 @@
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { inferGrouping, normalizePath } from './infer.mjs';
-import { readApps } from './projects.mjs';
+import { projectColours, readApps } from './projects.mjs';
 import { createQueue, readJson, writeAtomic } from './storage.mjs';
 
 export function passId(folder) {
   return createHash('sha1').update(normalizePath(folder).toLowerCase()).digest('hex').slice(0, 12);
 }
 
-function storedPass({ project, subject, title, app, overrides = {}, ...pass }) {
+function storedPass({ project, subject, title, app, colour, ground, overrides = {}, ...pass }) {
   return { ...pass, overrides };
 }
 
@@ -31,7 +31,7 @@ function resolvePasses(passes, roots, apps) {
     const match = inferredProjects.get(key);
     if (match && (match.id !== pass.id || match.hasPeer)) pass.project = match.project;
     pass.app = projectApps.get(key) ?? (projectOverridden ? '' : pass.app);
-    return pass;
+    return { ...pass, ...projectColours(pass.app, Object.hasOwn(apps, pass.app) ? apps[pass.app] : undefined) };
   });
 }
 

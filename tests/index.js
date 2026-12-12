@@ -1,6 +1,7 @@
 import './infer.test.mjs';
 import './names.test.mjs';
 import './registry.test.mjs';
+import './projects.test.mjs';
 import './pass.test.mjs';
 import './selections.test.mjs';
 import './ego.test.mjs';

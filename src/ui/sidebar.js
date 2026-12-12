@@ -4,10 +4,9 @@ import { ago, displayName, subjectName } from './names.js';
 // Missing or empty passes are kept out of view like hidden ones, until they have files again.
 const concealed = (pass, hidden) => hidden.has(pass.id) || pass.missing || pass.empty;
 
-function setProjectColours(node, app) {
-  if (!app) return;
-  node.style.setProperty('--project-colour', `var(--dfs-app-${app}-main)`);
-  node.style.setProperty('--project-ground', `var(--dfs-app-${app}-dark)`);
+function setProjectColours(node, { colour, ground }) {
+  if (colour) node.style.setProperty('--project-colour', colour);
+  if (ground) node.style.setProperty('--project-ground', ground);
 }
 
 function passRow(pass, context) {
@@ -24,7 +23,7 @@ function passRow(pass, context) {
   link.title = `${pass.path.split(/[\\/]/).at(-1) || pass.title} · ${pass.project}`;
   if (chosen === pass.id) link.setAttribute('aria-current', 'page');
   if (recent) {
-    setProjectColours(row, pass.app);
+    setProjectColours(row, pass);
     link.append(element('span', 'recent-square'));
   }
   const { text, tag } = displayName(pass.title);
@@ -81,7 +80,7 @@ function renderProject(project, passes, defaultOpen, context, collapsed, expande
   const open = expanded.has(key) || (!collapsed.has(key) && defaultOpen);
   const section = element('section', 'project');
   section.classList.toggle('project-open', open);
-  setProjectColours(section, passes[0].app);
+  setProjectColours(section, passes[0]);
 
   const toggle = element('button', 'project-toggle');
   toggle.type = 'button';

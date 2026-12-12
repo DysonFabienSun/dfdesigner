@@ -61,7 +61,11 @@ button, .pass-link { border-radius: var(--dfs-radius); }
   --project-ground: var(--dfs-night-c3);
 }
 
-.project { position: relative; margin-top: 6px; }
+.project {
+  --subject-colour: color-mix(in srgb, var(--project-colour) 80%, var(--dfs-night-text));
+  position: relative;
+  margin-top: 6px;
+}
 .project-open { padding-inline-start: 6px; }
 .project-open::before {
   content: '';
@@ -111,7 +115,7 @@ button, .pass-link { border-radius: var(--dfs-radius); }
 .subject-label {
   margin: 0;
   padding: 9px 8px 2px 32px;
-  color: color-mix(in srgb, var(--project-colour, var(--dfs-night-text)) 80%, var(--dfs-night-text));
+  color: var(--subject-colour, var(--dfs-night-text));
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0;

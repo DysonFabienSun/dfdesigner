@@ -7,6 +7,7 @@ const sidebarStatus = document.querySelector('#sidebar-status');
 let passes = [];
 let state = { starred: [], hidden: [], expanded: [] };
 let routeVersion = 0;
+let passesVersion = 0;
 let stateQueue = Promise.resolve();
 let selectionQueue = Promise.resolve();
 const boardOrigin = 'http://127.0.0.1:47801';
@@ -115,15 +116,23 @@ events.addEventListener('reload', event => {
 events.addEventListener('snapshot', event => {
   if (currentRoute().id === JSON.parse(event.data).id && document.querySelector('.item-grid')) openRoute(false);
 });
-events.addEventListener('show', async event => {
+events.addEventListener('show', event => {
   const { id, item } = JSON.parse(event.data);
   const target = route(id, item);
   if (location.hash === target) openRoute();
   else location.hash = target;
+  refreshPasses();
+});
+events.addEventListener('projects', refreshPasses);
+
+async function refreshPasses() {
+  const version = ++passesVersion;
   try {
-    setPasses((await api('/api/passes')).passes);
+    const result = await api('/api/passes');
+    if (version !== passesVersion) return;
+    setPasses(result.passes);
     drawSidebar();
   } catch (error) {
-    sidebarStatus.textContent = error.message;
+    if (version === passesVersion) sidebarStatus.textContent = error.message;
   }
-});
+}

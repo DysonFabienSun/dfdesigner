@@ -46,7 +46,7 @@ test('re-infers legacy grouping and removes legacy fields on the next write', as
   const legacy = { ...metadata, project: 'Legacy', subject: 'QA', title: 'Previous title' };
   await writeFile(file, JSON.stringify({ passes: [legacy] }));
   assert.deepEqual(await registry.get(metadata.id, roots), {
-    ...metadata, project: 'Example', subject: '', title: 'Board', app: '',
+    ...metadata, project: 'Example', subject: '', title: 'Board', app: '', colour: '', ground: '',
   });
   assert.equal((await registry.list({ ...roots, gp: 'D:/Projects/Example', projects: 'D:/Elsewhere' }))[0].project, 'GP');
   assert.deepEqual(JSON.parse(await readFile(file, 'utf8')).passes, [legacy]);
@@ -99,6 +99,8 @@ test('resolves stored projects for existing passes and preserves built-in keys',
     assert.equal(passes.get(pass.id).app, 'dfstation');
   }
   assert.equal(passes.get(icon.id).subject, 'Icon');
+  assert.equal(passes.get(icon.id).colour, '#e0a040');
+  assert.equal(passes.get(icon.id).ground, 'color-mix(in srgb, #e0a040 22%, var(--dfs-night-c0))');
   assert.equal(passes.get(flow.id).app, 'dflow');
   assert.deepEqual(await registry.get(icon.id, roots), passes.get(icon.id));
 });
