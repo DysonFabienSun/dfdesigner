@@ -102,3 +102,17 @@ $result = if ($Mode -eq 'attention') {
     [DfdActivation]::Activate($target)
 }
 Write-Output "Window activation: $result"
+
+if ($Mode -eq 'attention') {
+    # Orca's notification sound when installed, else a generic system sound.
+    $sound = Join-Path $env:LOCALAPPDATA 'Programs/orca/resources/app.asar.unpacked/resources/notification-sounds/ding.mp3'
+    try {
+        if (!(Test-Path $sound)) { throw 'no sound file' }
+        Add-Type -Namespace Dfd -Name Mci -MemberDefinition '[DllImport("winmm.dll", CharSet=CharSet.Unicode)] public static extern int mciSendString(string cmd, System.Text.StringBuilder ret, int len, IntPtr cb);'
+        [void][Dfd.Mci]::mciSendString("open `"$sound`" type mpegvideo alias dfdding", $null, 0, [IntPtr]::Zero)
+        [void][Dfd.Mci]::mciSendString('play dfdding wait', $null, 0, [IntPtr]::Zero)
+        [void][Dfd.Mci]::mciSendString('close dfdding', $null, 0, [IntPtr]::Zero)
+    } catch {
+        [System.Media.SystemSounds]::Asterisk.Play()
+    }
+}
