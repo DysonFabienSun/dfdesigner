@@ -1,11 +1,10 @@
 # DFDesigner
 
-DFDesigner opens design passes in a dedicated Ego Lite window. A pass is a folder containing an HTML board, images, GIFs, or video. The sidebar lists five recent passes and groups previously shown passes under foldable projects ordered by latest activity.
+DFDesigner opens design passes in a native DFShell window. A pass is a folder containing an HTML board, images, GIFs, or video. The sidebar lists five recent passes and groups previously shown passes under foldable projects ordered by latest activity.
 
 ## Run
 
-Use PowerShell 7 with Node.js 24 and Ego Lite installed at
-`C:\Program Files\Citro Labs\ego lite\Application\ego.exe`.
+Use PowerShell 7, Node.js 24, Windows 11 with the WebView2 Evergreen Runtime, and DFShell 0.1.0 (release `2c50a9f`). Ego Lite at `C:\Program Files\Citro Labs\ego lite\Application\ego.exe` supplies headless snapshots and opens external board links.
 
 ```powershell
 npm ci
@@ -16,9 +15,11 @@ node bin/dfd.mjs stop
 
 For the shorter `dfd show` and `dfd stop` commands, run `npm link` once from this checkout. Showing a folder opens its single HTML board or a grid of items. Showing a file opens its pass and focuses that item. Use `--project`, `--subject`, and `--title` to override inferred labels. Use `--no-window` to register a pass and capture its snapshots without opening a window.
 
-The first window on a new DFDesigner profile opens Ego Lite's one-time setup wizard. Complete it to use that profile. DFDesigner uses its own profile and keeps data at
-`D:/1. Workflow/2. Resources (for Projects)/DFS/DFDesigner/`.
-Set `DFD_DATA_DIR` to use a different folder. The viewer binds to `127.0.0.1:47800`, and HTML boards load from `127.0.0.1:47801`. The detached CLI launch writes `server.log` in the data folder.
+The visible viewer uses the shared pin at `D:/1. Workflow/2. Resources (for Projects)/DFS/DFShell-runtime/0.1.0-2c50a9f/dfshell.exe`. On another machine set `DFD_DFSHELL_PATH` to the absolute path of the equivalent executable. The pinned release SHA-256 is `0BE30F55278B40EE83C71E132302F5020AADCC5CD9B39D8381F45B074D74DB16`.
+
+DFDesigner stores data under `D:/1. Workflow/2. Resources (for Projects)/DFS/DFDesigner/` by default. Set `DFD_DATA_DIR` to use a different folder. DFShell uses attach mode and keeps its generated manifest, WebView2 storage and launch log under `dfshell/` in that folder. The Node server writes `server.log` there at the data root and stays up until `dfd stop` or a stale-server restart through `dfd open`.
+
+The viewer binds to `127.0.0.1:47800`, and HTML boards load from `127.0.0.1:47801`. For an isolated fixture, set `DFD_PORT`, `DFD_BOARD_PORT`, `DFD_DATA_DIR` and a unique dot-separated `DFD_DFSHELL_APP_ID` together. Verify both listeners belong to the fixture before registering a pass.
 
 ## Agent skill
 
