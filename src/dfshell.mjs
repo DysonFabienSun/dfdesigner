@@ -7,7 +7,7 @@ import { DATA_DIR, URL_BASE } from './config.mjs';
 import { writeAtomic } from './storage.mjs';
 
 const run = promisify(execFile);
-const defaultHost = 'D:/1. Workflow/2. Resources (for Projects)/DFS/DFShell-runtime/0.1.0-2c50a9f/dfshell.exe';
+const defaultHost = 'D:/1. Workflow/2. Resources (for Projects)/DFS/DFShell-runtime/0.1.0-8d7dc6f/dfshell.exe';
 export const DFSHELL = path.resolve(process.env.DFD_DFSHELL_PATH || defaultHost);
 export const WINDOW_APP_ID = process.env.DFD_DFSHELL_APP_ID || 'DFS.DFDesigner';
 const windowDir = path.join(DATA_DIR, 'dfshell');
@@ -28,7 +28,14 @@ export function windowManifest() {
     icon: fileURLToPath(new URL('../assets/icon/dfdesigner.ico', import.meta.url)),
     storageDir: path.join(windowDir, 'storage'),
     backend: { mode: 'attach', readyPath: '/api/health' },
-    window: { titleBar: 'native' },
+    window: {
+      titleBar: 'native',
+      theme: 'dark',
+      captionColor: '#0B0E13',
+      textColor: '#EEF2F6',
+      backgroundColor: '#0B0E13',
+      foregroundColor: '#EEF2F6',
+    },
   };
 }
 

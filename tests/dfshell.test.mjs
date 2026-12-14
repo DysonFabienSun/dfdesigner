@@ -13,7 +13,14 @@ test('DFShell uses an attach manifest with the viewer identity, icon, and isolat
   assert.equal(manifest.id, WINDOW_APP_ID);
   assert.equal(manifest.version, 1);
   assert.deepEqual(manifest.backend, { mode: 'attach', readyPath: '/api/health' });
-  assert.deepEqual(manifest.window, { titleBar: 'native' });
+  assert.deepEqual(manifest.window, {
+    titleBar: 'native',
+    theme: 'dark',
+    captionColor: '#0B0E13',
+    textColor: '#EEF2F6',
+    backgroundColor: '#0B0E13',
+    foregroundColor: '#EEF2F6',
+  });
   assert.equal(manifest.storageDir, path.join(DATA_DIR, 'dfshell', 'storage'));
   assert.equal(manifestPath, path.join(DATA_DIR, 'dfshell', WINDOW_APP_ID + '.json'));
   assert.equal(path.basename(manifest.icon), 'dfdesigner.ico');

@@ -22,7 +22,7 @@ One place to see what agents make for review: HTML boards, images, GIFs and vide
 
 ## Window
 - `dfd show` switches an open viewer to the pass without taking focus. If the window is not in front, its taskbar button flashes until it is opened. `dfd open` and the Start menu shortcut bring it to the front.
-- The viewer uses DFShell with a native Windows caption, a WebView2 profile under the DFDesigner data folder, and a caption that follows the displayed pass. DFShell attaches to the Node server. Closing the window releases the viewer's pass watcher. The Node server runs until `dfd stop` or a stale restart through `dfd open`.
+- The viewer uses DFShell with a dark native Windows caption and loading surface, a WebView2 profile under the DFDesigner data folder, and a caption that follows the displayed pass. DFShell attaches to the Node server. Closing the window releases the viewer's pass watcher. The Node server runs until `dfd stop` or a stale restart through `dfd open`.
 - Links to outside websites in a board open as tabs in the owner's main Ego browser.
 - The DFDesigner icon and AppUserModelID `DFS.DFDesigner` appear on the native window and the Start menu shortcut. The window's taskbar relaunch command runs `dfd open`, which starts the server if needed.
 - The left bar starts with the five most recently shown visible passes. Below Recent, each project appears once under Last 24 hours, This week or Earlier according to the rolling age of its newest listed pass. Empty bands are omitted. Projects without a saved position appear first in each band, newest first, followed by projects in their saved order. Drag a project header or press Alt+↑ or Alt+↓ on a focused header to change its order within the band.
