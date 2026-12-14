@@ -152,8 +152,8 @@ async function show(args) {
     }),
   });
   const result = await response.json();
-  if (!response.ok) throw new Error(result.error);
-  console.log(result.pass.id);
+  if (result.pass) console.log(result.pass.id);
+  if (!response.ok) throw new Error(result.pass ? 'Pass registered, but the viewer could not open. ' + result.error : result.error);
 }
 
 function printProject({ name, color, ground, aliases, source, icon }) {
@@ -210,7 +210,10 @@ async function stop() {
 async function openViewer() {
   await startServer({ restart: true });
   const response = await fetch(`${URL_BASE}/api/open`, { method: 'POST' });
-  if (!response.ok) throw new Error('Could not open DFDesigner.');
+  if (!response.ok) {
+    const result = await response.json();
+    throw new Error(result.error ?? 'Could not open DFDesigner.');
+  }
 }
 
 try {

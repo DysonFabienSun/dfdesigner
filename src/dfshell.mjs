@@ -6,7 +6,7 @@ import { promisify } from 'node:util';
 import { DATA_DIR, URL_BASE } from './config.mjs';
 import { writeAtomic } from './storage.mjs';
 
-export const run = promisify(execFile);
+const run = promisify(execFile);
 const defaultHost = 'D:/1. Workflow/2. Resources (for Projects)/DFS/DFShell-runtime/0.1.0-2c50a9f/dfshell.exe';
 export const DFSHELL = path.resolve(process.env.DFD_DFSHELL_PATH || defaultHost);
 export const WINDOW_APP_ID = process.env.DFD_DFSHELL_APP_ID || 'DFS.DFDesigner';
@@ -40,22 +40,24 @@ function hostError(error, action) {
   return new Error(`Could not ${action} DFShell: ${detail}`, { cause: error });
 }
 
-export async function startWindowHost() {
+export async function startWindowHost(signal) {
   const manifest = windowManifest();
   await mkdir(windowDir, { recursive: true });
   await writeAtomic(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
   try {
-    await run(DFSHELL, ['--check', manifestPath], { windowsHide: true, timeout: 5000 });
+    await run(DFSHELL, ['--check', manifestPath], { windowsHide: true, timeout: 5000, signal });
   } catch (error) {
+    signal?.throwIfAborted();
     throw hostError(error, 'validate the manifest with');
   }
 
   const log = await open(windowLog, 'a');
   try {
     if ((await log.stat()).size >= 1024 * 1024) await log.truncate();
+    signal?.throwIfAborted();
     const child = spawn(DFSHELL, [manifestPath], {
+      // windowsHide would also hide the native top-level window.
       detached: true,
-      windowsHide: true,
       stdio: ['ignore', log.fd, log.fd],
     });
     await new Promise((resolve, reject) => {

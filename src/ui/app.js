@@ -10,7 +10,29 @@ let routeVersion = 0;
 let passesVersion = 0;
 let stateQueue = Promise.resolve();
 let selectionQueue = Promise.resolve();
-const boardOrigin = 'http://127.0.0.1:47801';
+const boardOrigin = document.querySelector('meta[name=dfd-board-origin]')?.content ?? 'http://127.0.0.1:47801';
+let windowId;
+if (window.chrome?.webview) {
+  const url = new URL(location.href);
+  const launchId = url.searchParams.get('dfd-window');
+  if (launchId) {
+    sessionStorage.setItem('dfd-window', launchId);
+    url.searchParams.delete('dfd-window');
+    history.replaceState(null, '', url);
+  }
+  windowId = launchId ?? sessionStorage.getItem('dfd-window');
+}
+let windowConnected = false;
+
+function updateWindowTitle() {
+  if (windowId && windowConnected) {
+    const title = document.title.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim();
+    api('/api/window-title', { viewer: windowId, title }).catch(console.error);
+  }
+}
+if (windowId) {
+  new MutationObserver(updateWindowTitle).observe(document.querySelector('title'), { childList: true });
+}
 
 function currentRoute() {
   const match = /^#\/pass\/([a-f0-9]{12})(?:\/(.*))?$/.exec(location.hash);
@@ -111,7 +133,7 @@ try {
   sidebarStatus.textContent = error.message;
 }
 
-const events = new EventSource('/api/events');
+const events = new EventSource('/api/events' + (windowId ? '?viewer=' + encodeURIComponent(windowId) : ''));
 setInterval(drawSidebar, 60_000);
 let serverVersion;
 events.addEventListener('hello', event => {
@@ -123,8 +145,11 @@ events.addEventListener('hello', event => {
   }
 });
 events.addEventListener('open', () => {
+  windowConnected = true;
+  updateWindowTitle();
   api('/api/watch', { id: currentRoute().id ?? null }).catch(console.error);
 });
+events.addEventListener('error', () => { windowConnected = false; });
 events.addEventListener('reload', event => {
   if (currentRoute().id === JSON.parse(event.data).id) openRoute(false);
 });

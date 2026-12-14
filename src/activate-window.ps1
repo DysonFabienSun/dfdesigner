@@ -1,22 +1,95 @@
 param(
-    [Parameter(Mandatory)]
-    [string] $Profile,
-    [ValidateSet('focus','attention')]
-    [string] $Mode = 'focus'
+    [Parameter(Mandatory)] [string] $HostPath,
+    [Parameter(Mandatory)] [string] $AppId,
+    [Parameter(Mandatory)] [string] $NodePath,
+    [Parameter(Mandatory)] [string] $RepoRoot,
+    [ValidateSet('prepare','focus','attention','title')] [string] $Mode,
+    [string] $Caption
 )
 
 $ErrorActionPreference = 'Stop'
-. (Join-Path $PSScriptRoot 'window-lookup.ps1')
+. (Join-Path $PSScriptRoot 'shell-identity.ps1')
+$shellIdentity = Get-DfdShellIdentity $NodePath $RepoRoot
 
-$browserIds = @(Get-DfdBrowserIds $Profile)
-if (!$browserIds.Count) { throw 'DFDesigner Ego profile process was not found.' }
-$target = [DfdWindow]::Find([uint[]] $browserIds)
-if ($target -eq [IntPtr]::Zero) { throw 'DFDesigner app window was not found.' }
-
-Add-Type -TypeDefinition @'
+$windowSource = @'
 using System;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Threading;
+
+public static class DfdNativeWindow
+{
+    private delegate bool EnumWindowsCallback(IntPtr window, IntPtr data);
+    [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsCallback callback, IntPtr data);
+    [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
+    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetClassName(IntPtr window, StringBuilder name, int capacity);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern IntPtr SendMessageTimeout(IntPtr window, uint message, IntPtr parameter,
+        string text, uint flags, uint timeout, out IntPtr result);
+    [DllImport("shell32.dll", ExactSpelling = true, PreserveSig = false)]
+    private static extern void SHGetPropertyStoreForWindow(IntPtr window, ref Guid iid,
+        [MarshalAs(UnmanagedType.Interface)] out IDfdPropertyStore store);
+
+    public static IntPtr Find(string executable, string appId)
+    {
+        IntPtr target = IntPtr.Zero;
+        var name = new StringBuilder(64);
+        var iid = typeof(IDfdPropertyStore).GUID;
+        EnumWindows((window, _) =>
+        {
+            if (!IsWindowVisible(window) || GetClassName(window, name, name.Capacity) == 0
+                || name.ToString() != "DFShell.Window") return true;
+
+            GetWindowThreadProcessId(window, out uint pid);
+            try
+            {
+                using var process = Process.GetProcessById((int)pid);
+                if (!String.Equals(process.MainModule.FileName, executable, StringComparison.OrdinalIgnoreCase))
+                    return true;
+
+                SHGetPropertyStoreForWindow(window, ref iid, out var store);
+                try
+                {
+                    if (DfdAppProperties.Read(store, DfdAppProperties.AppId) != appId) return true;
+                    target = window;
+                    return false;
+                }
+                finally { Marshal.ReleaseComObject(store); }
+            }
+            // A candidate can disappear during enumeration.
+            catch (ArgumentException) { return true; }
+            catch (InvalidOperationException) { return true; }
+            catch (System.ComponentModel.Win32Exception) { return true; }
+            catch (COMException) { return true; }
+        }, IntPtr.Zero);
+        return target;
+    }
+
+    public static void SetRelaunch(IntPtr window, string command, string title, string icon)
+    {
+        var iid = typeof(IDfdPropertyStore).GUID;
+        SHGetPropertyStoreForWindow(window, ref iid, out var store);
+        try
+        {
+            if (DfdAppProperties.Read(store, 2) == command) return;
+            DfdAppProperties.Write(store, 2, command);
+            DfdAppProperties.Write(store, 4, title);
+            DfdAppProperties.Write(store, 3, icon);
+        }
+        finally { Marshal.ReleaseComObject(store); }
+    }
+
+    public static void SetCaption(IntPtr window, string caption)
+    {
+        // WM_SETTEXT marshals the string across processes and updates the accessible window name.
+        if (SendMessageTimeout(window, 0x000C, IntPtr.Zero, caption, 0x0022, 500, out var result) == IntPtr.Zero
+            || result == IntPtr.Zero)
+            throw new InvalidOperationException("DFShell window did not accept the caption.");
+    }
+}
 
 public static class DfdActivation
 {
@@ -95,6 +168,17 @@ public static class DfdActivation
     }
 }
 '@
+Add-Type -TypeDefinition ($windowSource + [Environment]::NewLine + $dfdPropertyStoreSource)
+
+$target = [DfdNativeWindow]::Find($HostPath, $AppId)
+if ($target -eq [IntPtr]::Zero) { exit 3 }
+
+[DfdNativeWindow]::SetRelaunch($target, $shellIdentity.Command, $shellIdentity.Name, $shellIdentity.IconResource)
+if ($Mode -eq 'title') {
+    [DfdNativeWindow]::SetCaption($target, $Caption)
+    return
+}
+if ($Mode -eq 'prepare') { return }
 
 $result = if ($Mode -eq 'attention') {
     [DfdActivation]::Attention($target)

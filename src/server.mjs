@@ -9,7 +9,8 @@ import { inspectPass, itemKind, passFileUrl, safePassFile, servePassFile } from 
 import { servingRoot } from './infer.mjs';
 import { createState } from './state.mjs';
 import { createItemTimes } from './items.mjs';
-import { activateEgo, ensureIconKeeper, launchEgo } from './ego.mjs';
+import { WINDOW_APP_ID } from './dfshell.mjs';
+import { createViewerWindow } from './window.mjs';
 import { externalUrl, openExternal } from './external.mjs';
 import { createEvents } from './events.mjs';
 import { capturePass } from './snapshots.mjs';
@@ -23,19 +24,18 @@ const registry = createRegistry(DATA_DIR);
 const projects = createProjects(DATA_DIR);
 const state = createState(DATA_DIR);
 const itemTimes = createItemTimes(DATA_DIR);
-const events = createEvents(version, () => {
-  watchVersion++;
-  watcher.close();
-});
-const watcher = createPassWatcher(id => events.send('reload', { id }));
 const shutdown = new AbortController();
-const waitingForWindow = new Set();
-let pendingShow;
-let launching;
-let launchTimer;
-let pendingFocus = false;
+const events = createEvents(version, idle => {
+  viewer.disconnected();
+  if (idle) {
+    watchVersion++;
+    watcher.close();
+  }
+});
+const viewer = createViewerWindow(events, shutdown.signal);
+const watcher = createPassWatcher(id => events.send('reload', { id }));
 let watchVersion = 0;
-const WINDOW_RECONNECT_MS = 650;
+const waitingForViewer = new Set();
 
 const uiFiles = new Map([
   ['/', ['./ui/index.html', 'text/html; charset=utf-8']],
@@ -100,14 +100,18 @@ async function show(request, response) {
   if (title !== undefined && overrides.title === undefined) overrides.title = title;
   const pass = await registry.register(body.folder, await readRoots(), overrides);
   await itemTimes.record(pass.id, pass.path, items.map(item => item.file));
-  if (!body.noWindow) showWindow({ id: pass.id, item: typeof body.item === 'string' ? body.item : undefined });
+  scheduleSnapshots(pass, body.noWindow || events.viewerConnected);
+  if (!body.noWindow) {
+    const item = typeof body.item === 'string' ? body.item : undefined;
+    const error = await requestWindow({ id: pass.id, item });
+    if (error) return json(response, 503, { error, pass });
+  }
   json(response, 200, { pass });
-  scheduleSnapshots(pass, body.noWindow || events.connected);
 }
 
 function scheduleSnapshots(pass, ready) {
   function capture() {
-    waitingForWindow.delete(capture);
+    waitingForViewer.delete(capture);
     clearTimeout(fallback);
     capturePass(pass, shutdown.signal).then(changed => {
       if (changed) events.send('snapshot', { id: pass.id });
@@ -116,39 +120,18 @@ function scheduleSnapshots(pass, ready) {
   let fallback;
   if (ready) setImmediate(capture);
   else {
-    waitingForWindow.add(capture);
+    waitingForViewer.add(capture);
     fallback = setTimeout(capture, 5000).unref();
   }
 }
 
-function showWindow(show, { focus = false } = {}) {
-  if (events.connected) {
-    if (show) pendingShow = events.send('show', show) ? undefined : show;
-    activateEgo(focus ? 'focus' : 'attention');
-    return;
+async function requestWindow(show, options) {
+  try {
+    await viewer.show(show, options);
+  } catch (error) {
+    console.error('Could not open the DFDesigner window:', error.message);
+    return error.message;
   }
-  if (show) pendingShow = show;
-  if (launching) return;
-  pendingFocus ||= focus;
-  if (launchTimer) return;
-  // An open viewer can reconnect shortly after the server restarts.
-  launchTimer = setTimeout(() => {
-    launchTimer = undefined;
-    pendingFocus = false;
-    const child = launchEgo(pendingShow);
-    launching = child;
-    function clearLaunch() {
-      if (launching !== child) return;
-      launching = undefined;
-      pendingShow = undefined;
-    }
-    child.on('error', error => {
-      clearLaunch();
-      console.error('Could not launch Ego:', error.message);
-    });
-    child.on('exit', clearLaunch);
-    ensureIconKeeper();
-  }, WINDOW_RECONNECT_MS);
 }
 
 async function selections(request, response, id) {
@@ -218,10 +201,19 @@ async function handle(request, response, pathname) {
       return json(response, 200, result);
     }
     if (request.url === '/api/open') {
-      showWindow(undefined, { focus: true });
-      return json(response, 200, { ok: true });
+      const error = await requestWindow(undefined, { focus: true });
+      return error ? json(response, 503, { error }) : json(response, 200, { ok: true });
     }
     if (selectionPath) return selections(request, response, selectionPath[1]);
+    if (request.url === '/api/window-title') {
+      const body = await readBody(request);
+      if (body?.viewer !== WINDOW_APP_ID || typeof body.title !== 'string' ||
+          !/^DFDesigner(?: — [^\u0000-\u001F\u007F]+)?$/u.test(body.title) || !events.viewerConnected) {
+        return json(response, 400, { error: 'Expected a DFDesigner window title.' });
+      }
+      viewer.setTitle(body.title.slice(0, 512));
+      return json(response, 200, { ok: true });
+    }
     if (request.url === '/api/watch') {
       const version = ++watchVersion;
       const body = await readBody(request);
@@ -231,9 +223,6 @@ async function handle(request, response, pathname) {
     }
     if (request.url === '/api/stop') {
       json(response, 200, { ok: true });
-      clearTimeout(launchTimer);
-      launchTimer = undefined;
-      pendingFocus = false;
       shutdown.abort();
       watcher.close();
       events.close();
@@ -256,17 +245,13 @@ async function handle(request, response, pathname) {
     if (pathname === '/api/events') {
       const site = request.headers['sec-fetch-site'];
       if (site && site !== 'same-origin') return json(response, 403, { error: 'Forbidden' });
-      if (launchTimer) {
-        clearTimeout(launchTimer);
-        launchTimer = undefined;
-        const mode = pendingFocus ? 'focus' : 'attention';
-        pendingFocus = false;
-        activateEgo(mode);
+      const windowId = new URL(request.url, URL_BASE).searchParams.get('viewer');
+      const isViewer = windowId === WINDOW_APP_ID;
+      events.connect(response, request.headers['last-event-id'], { viewer: isViewer });
+      if (isViewer) {
+        viewer.connected();
+        for (const capture of waitingForViewer) capture();
       }
-      if (events.connect(response, request.headers['last-event-id'], pendingShow)) pendingShow = undefined;
-      ensureIconKeeper();
-      for (const capture of waitingForWindow) capture();
-      launching = undefined;
       return;
     }
     if (pathname === '/api/state') return json(response, 200, await state.read());
@@ -298,9 +283,10 @@ async function handle(request, response, pathname) {
     const file = uiFiles.get(pathname);
     if (file) {
       const [name, type] = file;
-      const body = await readFile(new URL(name, import.meta.url));
+      let body = await readFile(new URL(name, import.meta.url));
       const headers = { 'Content-Type': type, 'Cache-Control': 'no-store' };
       if (pathname === '/') {
+        body = body.toString().replace('<!-- board-origin -->', `<meta name="dfd-board-origin" content="${BOARD_URL}">`);
         headers['Content-Security-Policy'] = `frame-src ${BOARD_URL}/p/; frame-ancestors 'none'; object-src 'none'`;
       }
       response.writeHead(200, headers);

@@ -18,12 +18,13 @@ test('holds show events for the reloaded page when the reconnect has an older ve
   const newPage = new EventStream();
   const pass = { id: '0123456789ab', item: 'board.html' };
 
-  assert.equal(events.connect(oldPage, 'aaaaaaaaaaaa', pass), false);
-  assert.equal(events.connected, true);
+  assert.equal(events.connect(oldPage, 'aaaaaaaaaaaa', { viewer: true }), false);
+  assert.equal(events.viewerConnected, true);
   assert.equal(events.send('show', pass), false);
   assert.equal(oldPage.body, 'retry: 500\nid: bbbbbbbbbbbb\nevent: hello\ndata: {"version":"bbbbbbbbbbbb"}\n\n');
 
-  assert.equal(events.connect(newPage, undefined, pass), true);
+  assert.equal(events.connect(newPage, undefined, { viewer: true }), true);
+  assert.equal(events.send('show', pass, { viewerOnly: true }), true);
   assert.match(newPage.body, /event: hello.*event: show\ndata: {"id":"0123456789ab","item":"board.html"}/s);
   assert.equal(events.send('show', { id: 'abcdef012345' }), true);
   assert.match(newPage.body, /event: show\ndata: {"id":"abcdef012345"}/);
@@ -38,4 +39,29 @@ test('a reconnect with the running version receives show events', t => {
   assert.equal(events.connect(page, version), true);
   assert.equal(events.send('show', { id: '0123456789ab' }), true);
   assert.match(page.body, /event: show\ndata: {"id":"0123456789ab"}/);
+});
+
+test('viewer-only shows ignore browser sessions and survive a stale viewer reconnect', t => {
+  const version = 'bbbbbbbbbbbb';
+  const events = createEvents(version, () => {});
+  t.after(() => events.close());
+  const show = { id: 'abcdef012345', item: 'Board B.html' };
+  const browser = new EventStream();
+  events.connect(browser);
+  assert.equal(events.viewerConnected, false);
+  assert.equal(events.send('show', show, { viewerOnly: true }), false);
+
+  const stale = new EventStream();
+  events.connect(stale, 'aaaaaaaaaaaa', { viewer: true });
+  assert.equal(events.viewerConnected, true);
+  assert.equal(events.send('show', show, { viewerOnly: true }), false);
+
+  const current = new EventStream();
+  events.connect(current, undefined, { viewer: true });
+  assert.equal(events.send('show', show, { viewerOnly: true }), true);
+  assert.match(current.body, /event: show\ndata: {"id":"abcdef012345","item":"Board B.html"}/);
+  assert.doesNotMatch(browser.body + stale.body, /event: show/);
+  stale.end();
+  current.end();
+  assert.equal(events.viewerConnected, false);
 });

@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import test from 'node:test';
+import { DATA_DIR, URL_BASE } from '../src/config.mjs';
+import { manifestPath, WINDOW_APP_ID, windowManifest } from '../src/dfshell.mjs';
+
+test('DFShell uses an attach manifest with the viewer identity, icon, and isolated storage', () => {
+  const manifest = windowManifest();
+  const url = new URL(manifest.url);
+  assert.equal(url.origin, URL_BASE);
+  assert.equal(url.pathname, '/');
+  assert.equal(url.searchParams.get('dfd-window'), WINDOW_APP_ID);
+  assert.equal(manifest.id, WINDOW_APP_ID);
+  assert.equal(manifest.version, 1);
+  assert.deepEqual(manifest.backend, { mode: 'attach', readyPath: '/api/health' });
+  assert.deepEqual(manifest.window, { titleBar: 'native' });
+  assert.equal(manifest.storageDir, path.join(DATA_DIR, 'dfshell', 'storage'));
+  assert.equal(manifestPath, path.join(DATA_DIR, 'dfshell', WINDOW_APP_ID + '.json'));
+  assert.equal(path.basename(manifest.icon), 'dfdesigner.ico');
+});

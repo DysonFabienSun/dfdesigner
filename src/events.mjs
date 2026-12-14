@@ -1,8 +1,8 @@
 export function createEvents(version, disconnect) {
   const clients = new Map();
   return {
-    get connected() { return clients.size > 0; },
-    connect(response, previousVersion, initialShow) {
+    get viewerConnected() { return [...clients.values()].some(client => client.viewer); },
+    connect(response, previousVersion, { viewer = false } = {}) {
       const current = !previousVersion || previousVersion === version;
       response.writeHead(200, {
         'Content-Type': 'text/event-stream',
@@ -12,21 +12,20 @@ export function createEvents(version, disconnect) {
       // A reconnect sends the last event ID. A fresh page has no event ID.
       response.write(`retry: 500\nid: ${version}\n`);
       response.write(message('hello', { version }));
-      if (current && initialShow) response.write(message('show', initialShow));
-      clients.set(response, current);
+      clients.set(response, { current, viewer });
       const heartbeat = setInterval(() => response.write(': heartbeat\n\n'), 15000);
       response.on('close', () => {
         clearInterval(heartbeat);
         clients.delete(response);
-        if (!clients.size) disconnect();
+        disconnect(clients.size === 0);
       });
       return current;
     },
-    send(event, data) {
+    send(event, data, { viewerOnly = false } = {}) {
       const body = message(event, data);
       let delivered = false;
-      for (const [client, current] of clients) {
-        if (!current) continue;
+      for (const [client, { current, viewer }] of clients) {
+        if (!current || (viewerOnly && !viewer)) continue;
         client.write(body);
         delivered = true;
       }
