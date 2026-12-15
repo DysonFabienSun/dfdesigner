@@ -1,0 +1,56 @@
+{
+  "name": "dfdesigner",
+  "version": "1.0.0",
+  "adapt": "release/ADAPT.md",
+  "include": [
+    ".gitignore",
+    "LICENSE",
+    "README.md",
+    "SPEC.md",
+    "package.json",
+    "package-lock.json",
+    "assets/",
+    "bin/",
+    "scripts/install-shortcut.ps1",
+    "skills/",
+    "src/",
+    "tests/"
+  ],
+  "personalPatterns": [
+    "1\\. Workflow",
+    "2\\. Library",
+    "Projects-II",
+    "Resources \\(for Projects\\)"
+  ],
+  "expected": [
+    "README.md",
+    "assets/icon/SOURCE.md",
+    "skills/dfdesigner/SKILL.md",
+    "src/config.mjs",
+    "src/dfshell.mjs"
+  ],
+  "bundles": [
+    {
+      "dir": "dfshell",
+      "source": {
+        "repo": "D:/1. Workflow/2. Resources (for Projects)/DFS/DFShell",
+        "ref": "8d7dc6f"
+      },
+      "files": [
+        {
+          "path": "D:/1. Workflow/2. Resources (for Projects)/DFS/DFShell-runtime/0.1.0-8d7dc6f/dfshell.exe",
+          "sha256": "55E7D30045C432B108E550FFADA0101719BA85B63F336E70928DF6B1E9FBBBB3"
+        },
+        {
+          "path": "D:/1. Workflow/2. Resources (for Projects)/DFS/DFShell-runtime/0.1.0-8d7dc6f/LICENSE-MIT"
+        },
+        {
+          "path": "D:/1. Workflow/2. Resources (for Projects)/DFS/DFShell-runtime/0.1.0-8d7dc6f/LICENSE-APACHE"
+        }
+      ]
+    }
+  ],
+  "publicNames": [
+    "DFS1"
+  ]
+}
