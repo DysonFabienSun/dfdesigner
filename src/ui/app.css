@@ -106,7 +106,7 @@ button, .pass-link { border-radius: var(--dfs-radius); }
 .project-open::before {
   content: '';
   position: absolute;
-  inset: 26px auto 6px 14px;
+  inset: 22px auto 6px 14px; /* Meet the bottom of the raised project icon. */
   z-index: 1;
   width: 3px;
   background: color-mix(in srgb, var(--project-colour, var(--dfs-night-muted)) 30%, transparent);
@@ -143,7 +143,7 @@ button, .pass-link { border-radius: var(--dfs-radius); }
 .project-toggle:hover::after { border-color: var(--dfs-night-text); }
 .project-dragging { opacity: .45; }
 
-.project-icon { align-self: center; flex: none; width: 16px; height: 16px; }
+.project-icon { align-self: center; flex: none; width: 16px; height: 16px; transform: translateY(-1px); }
 .project-initial {
   display: grid;
   place-items: center;
