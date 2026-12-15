@@ -1,6 +1,6 @@
 {
   "name": "dfdesigner",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "adapt": "release/ADAPT.md",
   "include": [
     ".gitignore",
@@ -32,6 +32,7 @@
   "bundles": [
     {
       "dir": "dfshell",
+      "version": "0.1.0",
       "source": {
         "repo": "D:/1. Workflow/2. Resources (for Projects)/DFS/DFShell",
         "ref": "8d7dc6f"

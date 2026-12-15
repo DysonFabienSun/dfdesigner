@@ -38,7 +38,7 @@ Ask your agent to do these steps and adjust them as needed.
 
 1. Install dependencies: `npm ci` (one package, `yaml`).
 2. Make the changes above, at least `DATA_DIR`, the DFShell path and the browser path.
-3. DFShell: check `dfshell/dfshell.exe` against `dfshell/SHA256.txt`, or build it yourself from `dfshell/source/` (`cargo build --release --locked`) and point `src/dfshell.mjs` at your build.
+3. DFShell: check `dfshell/dfshell.exe` against `dfshell/SHA256.txt`, or build it yourself from `dfshell/source/` (`cargo build --release --locked`) and point `src/dfshell.mjs` at your build. If you already have the same or a newer DFShell from another DFS zip (compare the SHA-256 in `RELEASE.txt`), you can point this app at that one instead.
 4. Run the tests: `node --test tests/index.js`.
 5. Put `dfd` on your PATH: run `npm link` in this folder.
 6. Try it: `dfd show <some folder with a PNG or an HTML file>`. A window should open.
