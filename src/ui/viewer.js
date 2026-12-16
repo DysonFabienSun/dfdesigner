@@ -34,6 +34,7 @@ export function setBoardFit(fit) {
   fitBadge.textContent = label;
   fitBadge.title = title;
   fitBadge.hidden = !show;
+  fitEdge.style.right = Number.isInteger(fit.scrollbar) ? fit.scrollbar + 'px' : '';
   fitEdge.hidden = !show;
 }
 

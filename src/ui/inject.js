@@ -67,9 +67,11 @@
   function reportFit() {
     const declared = declaredWidth();
     const width = window.innerWidth;
+    const scrollbar = width - document.documentElement.clientWidth;
     const clipped = declared === null ? clipsSideways() : width < declared;
-    if (lastFit?.declared === declared && lastFit.width === width && lastFit.clipped === clipped) return;
-    lastFit = { declared, width, clipped };
+    if (lastFit?.declared === declared && lastFit.width === width &&
+        lastFit.clipped === clipped && lastFit.scrollbar === scrollbar) return;
+    lastFit = { declared, width, clipped, scrollbar };
     send('dfd-fit', lastFit);
   }
 
@@ -110,6 +112,8 @@
       scheduleFit();
     });
     observer.observe(document.documentElement, { childList: true, attributes: true, characterData: true, subtree: true });
+    // The root can gain or lose a scrollbar without a DOM mutation or frame resize.
+    new ResizeObserver(scheduleFit).observe(document.documentElement);
     window.addEventListener('resize', scheduleFit);
     if (document.readyState === 'complete') scheduleFit();
     else window.addEventListener('load', scheduleFit, { once: true });
