@@ -180,3 +180,14 @@ Earlier findings:
 - R1-B [note] recorded as F12
 - R1-C [note] awaiting the owner's decision on the AGENTS.md rule
 Findings: none
+
+### R3 — 2026-12-16
+Verdict: pass
+Reviewed: 44f10c5..9d5840e
+Checks run:
+- `git diff 44f10c5..9d5840e -- src SPEC.md tests`: only `.fit-edge` width/gradient/opacity/animation and the SPEC sentence changed, matching Q10 exactly (run by the reviewer)
+- `.scratch/2026-12-16-020-narrow-pane/q10/review-nav-1100-reduced.png` inspected: a 72 px amber band left of the scrollbar, plainly visible, badge unchanged (run by the reviewer)
+- Infinite 2 s pulse, reduced motion at 0.85, click-through, tall fixture and both real-board copies, 3 helper tests → accepted from Execution notes at 9d5840e
+Earlier findings:
+- R1-C [note] still awaiting the owner's decision on the AGENTS.md rule
+Findings: none
