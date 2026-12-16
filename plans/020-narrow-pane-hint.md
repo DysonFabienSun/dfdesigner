@@ -154,3 +154,16 @@ Findings:
 - **R1-A** [must] `src/ui/app.css` `.fit-edge` (`inset: 0 0 0 auto`) and `src/ui/viewer.js` `setBoardFit`: on any board taller than the pane, the 14 px edge is drawn over the board's own vertical scrollbar, which is about 15 px wide with a light track. The amber hardly shows, so the hint mostly fails on real boards. The fixtures were short, so they had no scrollbar. Expected: the edge is visible against the board content beside the scrollbar. For example, `inject.js` adds `scrollbar: innerWidth - documentElement.clientWidth` to `dfd-fit` (include it in the change key), and the viewer sets the edge's `right` to that many px. Verify with a tall clipped fixture at 1100 (the amber is visible left of the scrollbar, and the scrollbar still drags).
 - **R1-B** [note] `src/ui/inject.js` now observes attributes and character data across the whole document. A board that changes attributes every frame runs the clip scan every frame (up to 5000 elements). Acceptable now; idea F12.
 - **R1-C** [note] Proposed AGENTS.md rule (emulate both `prefers-reduced-motion` values in Ego/CDP animation checks): adopt, under Verification.
+
+### R2 — 2026-12-16
+Verdict: pass
+Reviewed: 9ea958f..1283c48
+Checks run:
+- `git diff 9ea958f..1283c48 -- src tests`: `inject.js` adds `scrollbar` to `dfd-fit` (included in the change key) plus a root `ResizeObserver`, and `viewer.js` sets the edge's `right`. Nothing else changed (run by the reviewer)
+- Pixel sample of `.scratch/2026-12-16-020-review/assets-r1-a/review-nav-1366.png` and `cjk-typography-1100.png` at x = −4…−36 → scrollbar (139,139,139) at −4/−12, then amber fading (53,52,47), (43,44,42), (31,36,38) into the board ground (run by the reviewer on the executor's rerun of `real.mjs`)
+- Tall fixture: amber left of the 15 px scrollbar, thumb drag scrolled 313 px; `node --test tests/fit-hint.test.mjs` → 3 pass; `qa.mjs final` → pass. Accepted from Response to R1 at 8864935
+Earlier findings:
+- R1-A [must] fixed (8864935), verified by the pixel sample above
+- R1-B [note] recorded as F12
+- R1-C [note] awaiting the owner's decision on the AGENTS.md rule
+Findings: none
