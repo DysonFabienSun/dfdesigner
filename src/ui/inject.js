@@ -40,6 +40,39 @@
     }
   }
 
+  function declaredWidth() {
+    // Keep the classic-script parser in sync with parseDeclaredWidth in fit-hint.js.
+    const content = document.querySelector('meta[name="dfd-min-width"]')?.content.trim();
+    if (!content || !/^\d+$/.test(content)) return null;
+    const width = Number(content);
+    return width >= 320 && width <= 7680 ? width : null;
+  }
+
+  function clipsSideways() {
+    const root = document.documentElement;
+    if (root.scrollWidth - root.clientWidth >= 2) return true;
+    const elements = document.body.querySelectorAll('*');
+    const count = Math.min(elements.length, 5000);
+    for (let i = 0; i < count; i++) {
+      const element = elements[i];
+      if (element.scrollWidth - element.clientWidth < 2 || !element.getClientRects().length) continue;
+      const { overflowX, visibility, textOverflow } = getComputedStyle(element);
+      if (visibility !== 'hidden' && textOverflow !== 'ellipsis' &&
+          (overflowX === 'hidden' || overflowX === 'clip')) return true;
+    }
+    return false;
+  }
+
+  let lastFit;
+  function reportFit() {
+    const declared = declaredWidth();
+    const width = window.innerWidth;
+    const clipped = declared === null ? clipsSideways() : width < declared;
+    if (lastFit?.declared === declared && lastFit.width === width && lastFit.clipped === clipped) return;
+    lastFit = { declared, width, clipped };
+    send('dfd-fit', lastFit);
+  }
+
   function start() {
     const style = document.createElement('style');
     style.textContent = `
@@ -59,15 +92,28 @@
     document.head.append(style);
 
     let pending = false;
-    const observer = new MutationObserver(() => {
+    let selectionsDirty = false;
+    function scheduleFit() {
       if (pending) return;
       pending = true;
       requestAnimationFrame(() => {
         pending = false;
-        applySelections();
+        if (selectionsDirty) {
+          selectionsDirty = false;
+          applySelections();
+        }
+        reportFit();
       });
+    }
+    const observer = new MutationObserver(records => {
+      selectionsDirty ||= records.some(record => record.type === 'childList' && document.body.contains(record.target));
+      scheduleFit();
     });
-    observer.observe(document.body, { childList: true, subtree: true });
+    observer.observe(document.documentElement, { childList: true, attributes: true, characterData: true, subtree: true });
+    window.addEventListener('resize', scheduleFit);
+    if (document.readyState === 'complete') scheduleFit();
+    else window.addEventListener('load', scheduleFit, { once: true });
+    document.fonts.ready.then(scheduleFit);
 
     window.addEventListener('message', event => {
       if (event.source !== window.parent || event.origin !== viewerOrigin || event.data?.type !== 'dfd-selections') return;
