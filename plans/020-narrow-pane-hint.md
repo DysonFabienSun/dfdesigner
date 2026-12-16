@@ -1,7 +1,7 @@
 # P20 — Narrow pane hint
 <!-- File plans/020-narrow-pane-hint.md; ID P20 (P7 = plans/007). IDs: DFDesign standards/ids.md. -->
 
-Status: ready
+Status: review
 Base: 775c3f4
 Created: 2026-12-16 · Approved: 2026-12-16 (owner: go)
 
@@ -58,15 +58,15 @@ When an HTML board shown full size is wider than the pane showing it, so part of
 - Snapshot size is unchanged for boards without a declared width above 1440.
 
 ## Steps
-- [ ] S1 Helper and test. Add `src/ui/fit-hint.js` (`parseDeclaredWidth`, `fitHint`) and `tests/fit-hint.test.mjs`. Cover: parse of `"980"`, `" 1400 "`, `"abc"`, `"100"`, `"9000"`, `""` and null; declared with width below, equal to and above the declared width; undeclared clipped and not clipped; exact label and title strings from Q1. Also add `/fit-hint.js` wherever `src/server.mjs` lists served UI files, if it still lists them.
+- [x] S1 Helper and test. Add `src/ui/fit-hint.js` (`parseDeclaredWidth`, `fitHint`) and `tests/fit-hint.test.mjs`. Cover: parse of `"980"`, `" 1400 "`, `"abc"`, `"100"`, `"9000"`, `""` and null; declared with width below, equal to and above the declared width; undeclared clipped and not clipped; exact label and title strings from Q1. Also add `/fit-hint.js` wherever `src/server.mjs` lists served UI files, if it still lists them.
   - check: `node --test tests/fit-hint.test.mjs` passes.
-- [ ] S2 Board-side detection. In `src/ui/inject.js`, read the meta tag, run the Q2/Q3 scan, and post `dfd-fit` per Q5.
+- [x] S2 Board-side detection. In `src/ui/inject.js`, read the meta tag, run the Q2/Q3 scan, and post `dfd-fit` per Q5.
   - check: open a fixture board (below) inside a test page iframe or in the viewer of a fixture server. Narrowing the frame produces `clipped:true` and widening produces `clipped:false`. A board with only ellipsis labels stays `clipped:false`. Log through a temporary listener in `.scratch/`.
-- [ ] S3 Viewer hint. In `app.js` and `viewer.js`, plus `app.css`, add the edge and badge per Q1/Q6, including reduced motion and the pulse restarting on hide → show.
+- [x] S3 Viewer hint. In `app.js` and `viewer.js`, plus `app.css`, add the edge and badge per Q1/Q6, including reduced motion and the pulse restarting on hide → show.
   - check: the fixture in the viewer at a narrow width shows the edge pulsing 3 times, then faint, plus the badge with the right numbers. Widening hides both, and narrowing again replays the pulse.
-- [ ] S4 Snapshot width (Q4). In `src/capture.mjs` `capturePage`, after load, read the declared width with `Runtime.evaluate`. If it is valid and above 1440, call `Emulation.setDeviceMetricsOverride` again with that width and height 900, wait two animation frames, then capture.
+- [x] S4 Snapshot width (Q4). In `src/capture.mjs` `capturePage`, after load, read the declared width with `Runtime.evaluate`. If it is valid and above 1440, call `Emulation.setDeviceMetricsOverride` again with that width and height 900, wait two animation frames, then capture.
   - check: `dfd show --no-window` on a fixture declaring 1800 writes a PNG of 1800 × 900; an undeclared fixture gives 1440 × 900 (read the PNG IHDR or use any image size tool already present).
-- [ ] S5 Docs.
+- [x] S5 Docs.
   - `SPEC.md` → Showing/Window: a short paragraph on the hint (edge + badge, declared width or clipped scan, full-size boards only, never in snapshots) and the snapshot width rule.
   - `skills/dfdesigner/SKILL.md`: one bullet under Show a pass about adding `<meta name="dfd-min-width" content="N">` with the board's design width. Without it, the viewer can only guess from clipped content.
   - Mark F-ideas if any; tick and fill Execution notes.
@@ -81,17 +81,17 @@ Fixture boards (synthetic, under `.scratch/2026-12-16-020-narrow-pane/`, not com
 Use a fixture server per AGENTS.md → Verification (scratch `DFD_DATA_DIR`, separate `DFD_PORT`/`DFD_BOARD_PORT`, `DFD_EXTERNAL_OPEN_LOG`; confirm the fixture server owns both ports before registering a pass).
 
 ## Acceptance checks
-- [ ] `node --test tests/fit-hint.test.mjs` → pass.
-- [ ] Headless Ego/CDP on the fixture server's viewer, dark theme (the only theme). Pane widths are the viewport minus the 280 px sidebar. Screenshots go under `.scratch/2026-12-16-020-narrow-pane/`:
+- [x] `node --test tests/fit-hint.test.mjs` → pass.
+- [x] Headless Ego/CDP on the fixture server's viewer, dark theme (the only theme). Pane widths are the viewport minus the 280 px sidebar. Screenshots go under `.scratch/2026-12-16-020-narrow-pane/`:
   - `fluid-clip` at viewport 1100 × 800: amber edge on the right of the board pane and badge `<n> px · clipped ⟷` in the header. At viewport 1600 × 900: neither shows.
   - `declared` at 1300: badge `1020 / 1200 px ⟷` (or the actual iframe width) and the edge. At 1600: neither shows.
   - `ellipsis` at 1100: no hint.
   - Visual reference: presentation board option e (`.scratch/2026-12-16-narrow-pane-hint/narrow-pane-hint/board.html`).
-- [ ] Same fixture at 1100: an element at the board's right edge, under the strip, still receives clicks (for example a `data-q` option there still writes `selections.yaml`).
-- [ ] After the pulse (wait at least 8 s), the edge's computed opacity is about 0.28. With `Emulation.setEmulatedMedia` `prefers-reduced-motion: reduce`, there is no running animation (`document.getAnimations()` on the edge is empty or finished).
-- [ ] Multi-board pass of `fluid-clip` + `ellipsis` in grid view: no hint. Opening `fluid-clip` from the grid at 1100 shows it.
-- [ ] Image-only pass at a narrow width: no hint.
-- [ ] `dfd show --no-window` on `fluid-clip` → snapshot 1440 × 900 with no amber strip. On `wide-1800` → snapshot 1800 × 900.
+- [x] Same fixture at 1100: an element at the board's right edge, under the strip, still receives clicks (for example a `data-q` option there still writes `selections.yaml`).
+- [x] After the pulse (wait at least 8 s), the edge's computed opacity is about 0.28. With `Emulation.setEmulatedMedia` `prefers-reduced-motion: reduce`, there is no running animation (`document.getAnimations()` on the edge is empty or finished).
+- [x] Multi-board pass of `fluid-clip` + `ellipsis` in grid view: no hint. Opening `fluid-clip` from the grid at 1100 shows it.
+- [x] Image-only pass at a narrow width: no hint.
+- [x] `dfd show --no-window` on `fluid-clip` → snapshot 1440 × 900 with no amber strip. On `wide-1800` → snapshot 1800 × 900.
 - [ ] `dfd open` against the real data folder after the change: the existing dfsorter `review-nav` board at a narrow window shows the hint (owner checks visually).
 
 ## Out of scope
@@ -102,5 +102,31 @@ Use a fixture server per AGENTS.md → Verification (scratch `DFD_DATA_DIR`, sep
 - DFDesign `design/passes.md` (planner does it separately, Q9).
 
 ## Execution notes
+
+Baseline: `28a63b7`, 2026-12-16. Clean worktree. Since Base `775c3f4`, only the approved plan and index row were added. `node --test tests/fit-hint.test.mjs` reported “Could not find 'tests/fit-hint.test.mjs'”. The viewer had no fit message or hint, and capture always used 1440 × 900. The server already serves matching UI modules by filename.
+
+- S1: `88f0594`, `node --test tests/fit-hint.test.mjs` → 3 passed, 0 failed.
+- S2: `ebab8b2`, `node .scratch/2026-12-16-020-narrow-pane/qa.mjs detection` → fluid at 820 reported clipped, fluid at 1320 cleared, and ellipsis at 820 stayed clear.
+- S3: `6535f5b`, `node .scratch/2026-12-16-020-narrow-pane/qa.mjs viewer` → 2400 ms × 3, opacity 0.28 after 8.1 s, replay after hide → show, and no restart during continuous clipping. Badge and strip cleared when widened. Reduced motion ran 0 animations.
+- S4: `d674d66`, `node .scratch/2026-12-16-020-narrow-pane/qa.mjs snapshot` ran `dfd show --no-window` on both fixtures → PNG IHDR 1440 × 900 for fluid-clip and 1800 × 900 for wide-1800.
+- S5: `38445d4`, `rg -n "dfd-min-width" SPEC.md skills/dfdesigner/SKILL.md` → SPEC.md line 34 and skill line 14.
+
+Final checks at `38445d4`:
+
+- `node --test tests/fit-hint.test.mjs tests/pass.test.mjs tests/selections.test.mjs` → 11 passed (including all 3 helper tests), 0 failed.
+- `node .scratch/2026-12-16-020-narrow-pane/qa.mjs final` → verified both listener ports belonged to the fixture process before registration. The fluid board showed `820 px · clipped ⟷` at 1100 and cleared at 1600. The declared board showed `1020 / 1200 px ⟷` at 1300 and cleared at 1600. Ellipsis-only, grid and image-only views stayed clear. Opening the fluid board from the grid showed the hint.
+- The same run clicked through the strip and wrote `Q1: a` to `selections.yaml`. The pulse ran 2400 ms × 3, held at 0.28 opacity after 8.1 s, replayed after hide → show, and stayed steady at 0.28 with 0 animations under reduced motion.
+- The same run checked fresh CLI snapshots. PNG IHDR was 1440 × 900 for fluid-clip and 1800 × 900 for wide-1800. The fluid snapshot's right-edge sample matched the board background.
+- `node bin/dfd.mjs open` → “Restarted DFDesigner: code changed.” Real server health returned `ok: true`, version `9ba867a31e06`. The registered `review-nav` pass was present. Its narrow-window visual check is pending owner confirmation as specified.
+
+Evidence: `.scratch/2026-12-16-020-narrow-pane/` contains `detection.log`, `viewer.log`, `snapshot.log`, `final.log`, and screenshots `fluid-clip-1100.png`, `fluid-clip-1600.png`, `fluid-clip-reduced-motion.png`, `declared-1300.png`, `declared-1600.png`, `ellipsis-1100.png`, `multi-board-grid-1100.png`, `multi-board-focused-1100.png` and `image-only-1100.png`.
+
+Follow-ups: The planner's DFDesign `design/passes.md` update from Q9 and the owner's native-window visual check.
+
+Proposed AGENTS.md rules: Explicitly emulate both `prefers-reduced-motion` values when checking animations with Ego/CDP (Ego inherited reduced motion on this machine).
+
+Blocked: None.
+
+Summary: Full-size HTML boards report declared or detected clipping to the viewer. The amber edge and width badge clear as soon as the board fits. Snapshots use a wider valid declaration when present. No implementation deviations.
 
 ## Review
