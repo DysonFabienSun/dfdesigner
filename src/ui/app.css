@@ -421,18 +421,13 @@ button, .pass-link { border-radius: var(--dfs-radius); }
   z-index: 1;
   width: 72px;
   pointer-events: none;
-  background: linear-gradient(to right, transparent, color-mix(in srgb, var(--dfs-status-attention) 85%, transparent));
-  opacity: .85;
+  background: linear-gradient(to right, transparent, color-mix(in srgb, var(--dfs-status-attention) 60%, transparent));
   animation: fit-pulse 2s ease-in-out infinite;
 }
 
 @keyframes fit-pulse {
-  0%, 100% { opacity: .45; }
-  50% { opacity: 1; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .fit-edge { animation: none; }
+  0%, 100% { opacity: .35; }
+  50% { opacity: .9; }
 }
 
 .tile-caption { display: flex; align-items: baseline; gap: 8px; padding: 10px 12px; }
