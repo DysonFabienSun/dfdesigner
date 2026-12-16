@@ -32,6 +32,10 @@ When an HTML board shown full size is wider than the pane showing it, so part of
   - The pulse restarts whenever the hint goes from hidden to shown (board opened, window narrowed again). It does not restart while the hint stays shown during a resize.
   - With `prefers-reduced-motion: reduce`, there's no pulse, only the steady 0.28 strip.
   - Superseded for the edge by Q10 (2026-12-16, after R2).
+  - Badge: placed in `.pass-header` after `.pass-labels`, before `.back`, `align-self:center`. It is a pill in mono 12 px, text in `--dfs-status-attention` on a dark amber ground (reference: option e `.badge`).
+  - Text with a declared width: `<pane> / <declared> px ⟷`, e.g. `720 / 980 px ⟷`, with title `Designed for 980 px. Widen the window to see everything.`
+  - Text without one: `<pane> px · clipped ⟷`, with title `Content is clipped at this width. Widen the window to see everything.`
+  - `<pane>` is the iframe's `clientWidth`, rounded.
 - Q10 Edge strength (owner, after R2: "The amber strip is like 5x too narrow. It should be blatantly obvious, and not disappear after a few pulses."):
   - The edge is 72 px wide (inside the scrollbar offset from R1-A). Its gradient runs from transparent to `--dfs-status-attention` at 85 % alpha.
   - It pulses for as long as the hint shows: opacity 0.45 → 1 → 0.45 over 2 s, ease-in-out, infinite. It never settles to a faint hold.
@@ -41,10 +45,6 @@ When an HTML board shown full size is wider than the pane showing it, so part of
   - The edge pulses whatever the reduced-motion setting. Remove the `prefers-reduced-motion` rule for `.fit-edge`; other reduced-motion rules stay.
   - The gradient runs from transparent to `--dfs-status-attention` at 60 % alpha. The pulse is opacity 0.35 → 0.9 → 0.35, 2 s, ease-in-out, infinite.
   - The width stays 72 px, and the scrollbar offset, pointer events and badge are unchanged.
-  - Badge: placed in `.pass-header` after `.pass-labels`, before `.back`, `align-self:center`. It is a pill in mono 12 px, text in `--dfs-status-attention` on a dark amber ground (reference: option e `.badge`).
-  - Text with a declared width: `<pane> / <declared> px ⟷`, e.g. `720 / 980 px ⟷`, with title `Designed for 980 px. Widen the window to see everything.`
-  - Text without one: `<pane> px · clipped ⟷`, with title `Content is clipped at this width. Widen the window to see everything.`
-  - `<pane>` is the iframe's `clientWidth`, rounded.
 - Q2 Detection: use the declared width when the board has one; otherwise scan for clipped content (owner: Q2a, default). The tag is exact and gives a target width; the scan covers existing untagged boards.
   - Tag: `<meta name="dfd-min-width" content="1000">`. Valid values are integers 320–7680. Anything else is ignored, as if absent.
   - Declared: the hint shows when `window.innerWidth` inside the frame is less than the declared width. The scan is not used.
