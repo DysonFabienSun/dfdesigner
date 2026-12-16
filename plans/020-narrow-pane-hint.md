@@ -1,7 +1,7 @@
 # P20 — Narrow pane hint
 <!-- File plans/020-narrow-pane-hint.md; ID P20 (P7 = plans/007). IDs: DFDesign standards/ids.md. -->
 
-Status: in progress
+Status: done
 Base: 775c3f4
 Created: 2026-12-16 · Approved: 2026-12-16 (owner: go)
 
@@ -194,4 +194,14 @@ Checks run:
 - Infinite 2 s pulse, reduced motion at 0.85, click-through, tall fixture and both real-board copies, 3 helper tests → accepted from Execution notes at 9d5840e
 Earlier findings:
 - R1-C [note] still awaiting the owner's decision on the AGENTS.md rule
+Findings: none
+
+### R4 — 2026-12-16
+Verdict: pass (accepted by owner)
+Reviewed: 31338a4..779b5cf
+Checks run:
+- `git diff` of the worker's uncommitted Q11 change: `.fit-edge` reduced-motion override removed, gradient 60 %, pulse 0.35 → 0.9 over 2 s infinite, SPEC sentence updated. Matches Q11 (run by the reviewer)
+- The worker hit its Codex usage limit before running its Q11 checks. The owner checked the result in the real viewer and accepted it. The planner committed the change as 779b5cf and stopped the worker.
+Earlier findings:
+- R1-C [note] adopted in AGENTS.md (d7df70d)
 Findings: none
