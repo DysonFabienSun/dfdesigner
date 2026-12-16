@@ -1,0 +1,106 @@
+# P20 — Narrow pane hint
+<!-- File plans/020-narrow-pane-hint.md; ID P20 (P7 = plans/007). IDs: DFDesign standards/ids.md. -->
+
+Status: ready
+Base: 775c3f4
+Created: 2026-12-16 · Approved: 2026-12-16 (owner: go)
+
+> **Executor:** read this whole file and `AGENTS.md` first. The Decisions are settled; don't relitigate them. Work the Steps in order, one commit per step where practical, and tick each box as it lands. Record baseline, results, deviations and follow-ups under Execution notes only. Stop and ask if a step conflicts with the code. Set Status to `review` when every step is done.
+
+## Goal
+When an HTML board shown full size is wider than the pane showing it, so part of it is clipped or pushed off the side, DFDesigner says so quietly. The pane's right edge glows, and a small badge in the pass header gives the widths. Both go away once the pane is wide enough. The board's content is never changed or reflowed. Snapshots never show the hint, and a board that declares a design width wider than 1440 px is snapshotted at that width.
+
+## Context
+- Owner report (handoff from dfsorter, 2026-12-16): boards looked broken until the window was maximized. Examples: dfsorter `.scratch/2026-12-16-021-review-nav/review-nav/board.html` and `.scratch/2026-12-15-020-l10n/cjk-typography/board.html`.
+- Both examples are fluid boards with a 900–1000 px max width, not fixed-width boards. Their nav rows are `white-space:nowrap; overflow:hidden` inside `minmax(0,1fr)` grid columns, so a narrow pane clips them without any sideways document scroll. A document-level `scrollWidth > clientWidth` check misses both. A scan for clipped elements catches both.
+- Presentation board with the options and the owner's picks: `.scratch/2026-12-16-narrow-pane-hint/narrow-pane-hint/board.html` (git-ignored). Option **e** is the visual reference for the edge and the badge (`.edge.few`, `.badge` in its `<style>`).
+- `src/ui/viewer.js`:
+  - `displayPass(pass, itemName)` shows a full-size board in `.full-pane` through `media(pass, item)`. That happens for the single HTML item of a pass, or for an HTML item opened from the grid (`focused`). `media` sets `activeFrame = { frame, id, item }`, which `boardFrame()` returns.
+  - `header(pass, backLabel, shown)` builds `.pass-header` (`.pass-labels`, then an optional `.back` link).
+  - Grid tiles show PNG snapshots or scaled `live-preview` iframes and are not affected.
+- `src/ui/inject.js` is injected into every served board (`injectScript` in `src/pass.mjs`). It runs only inside a frame (`window.parent === window` → return) and posts `dfd-escape`, `dfd-open-external`, `dfd-select` and `dfd-restore` to `viewerOrigin`. It already has a rAF-throttled `MutationObserver` on `document.body`.
+- `src/ui/app.js` message listener (around line 108) accepts messages only from `boardFrame().frame.contentWindow` with origin `boardOrigin`. Boards are served on the board port and are cross-origin to the viewer, so the viewer cannot inspect board DOM. Detection has to run in `inject.js`.
+- `src/capture.mjs` `capturePage(command, url)` loads the board URL alone in headless Ego at `Emulation.setDeviceMetricsOverride { width: 1440, height: 900 }`. `inject.js` returns early there because the page is top-level, and viewer chrome is never captured.
+- Full-pane images use `object-fit: contain` (`src/ui/app.css` `.full-pane :is(img, video)`) and never clip, so they need no hint.
+- `src/ui/pixel-scale.js` + `tests/pixel-scale.test.mjs` show the pattern for a pure UI helper with a Node test.
+- `skills/dfdesigner/SKILL.md` is the skill the agents use (`~/.claude/skills/dfdesigner` links to it).
+- Theme: `src/ui/tokens.css`. `--dfs-status-attention: #FFCD86` is the hint colour.
+
+## Decisions
+- Q1 Presentation: the pane's right edge pulses 3 times and then stays faint, and a badge in the pass header gives the widths (owner: Q1e). The pulse catches the eye; it doesn't nag after that.
+  - Edge: a 14 px strip on the right side of `.full-pane`, `position:absolute; top:0; right:0; bottom:0; pointer-events:none`. It is a gradient from transparent to `--dfs-status-attention` at 55 % alpha. The animation is opacity 0.2 → 0.85 → 0.2 over 2.4 s, ease-in-out, 3 times, then holds at 0.28.
+  - The pulse restarts whenever the hint goes from hidden to shown (board opened, window narrowed again). It does not restart while the hint stays shown during a resize.
+  - With `prefers-reduced-motion: reduce`, there's no pulse, only the steady 0.28 strip.
+  - Badge: placed in `.pass-header` after `.pass-labels`, before `.back`, `align-self:center`. It is a pill in mono 12 px, text in `--dfs-status-attention` on a dark amber ground (reference: option e `.badge`).
+  - Text with a declared width: `<pane> / <declared> px ⟷`, e.g. `720 / 980 px ⟷`, with title `Designed for 980 px. Widen the window to see everything.`
+  - Text without one: `<pane> px · clipped ⟷`, with title `Content is clipped at this width. Widen the window to see everything.`
+  - `<pane>` is the iframe's `clientWidth`, rounded.
+- Q2 Detection: use the declared width when the board has one; otherwise scan for clipped content (owner: Q2a, default). The tag is exact and gives a target width; the scan covers existing untagged boards.
+  - Tag: `<meta name="dfd-min-width" content="1000">`. Valid values are integers 320–7680. Anything else is ignored, as if absent.
+  - Declared: the hint shows when `window.innerWidth` inside the frame is less than the declared width. The scan is not used.
+  - Undeclared: the hint shows when the document scrolls sideways (`documentElement.scrollWidth - documentElement.clientWidth >= 2`), or when any visible element clips sideways.
+    - "Clips sideways" means computed `overflow-x` is `hidden` or `clip` and `scrollWidth - clientWidth >= 2`.
+    - "Visible" means `getClientRects().length > 0` and computed `visibility` is not `hidden`.
+  - The scan stops at the first hit and looks at no more than 5000 elements (`document.body.querySelectorAll('*')` in document order).
+- Q3 Ellipsis: elements whose computed `text-overflow` is `ellipsis` are skipped by the scan (owner: Q3a, default). They are designed to shorten.
+- Q4 Snapshot width: when a board declares a valid width above 1440, the snapshot is captured at that width, height 900 (owner: Q4a, default). Otherwise it stays 1440 × 900. The record of what the owner saw should not be clipped by the capture itself.
+- Q5 Message: `inject.js` posts `{ type: 'dfd-fit', declared: <number|null>, width: <innerWidth>, clipped: <bool> }`. It sends after `load`, after `document.fonts.ready`, on `resize` and on DOM mutations (reusing the existing rAF throttle), and only when the value changed since the last send. `clipped` is the Q2 result: the declared comparison when declared, the scan otherwise. (planner) One message type keeps the protocol small; the viewer decides only on `clipped`.
+- Q6 Viewer state: `app.js` forwards `dfd-fit` from the active board frame to a `viewer.js` export, e.g. `setBoardFit(fit)`. It shows the edge and badge when `clipped`, and hides them otherwise. `displayPass` and `displayMessage` reset the hint (hidden) along with `activeFrame`. The badge's pane number comes from `fit.width`. (planner)
+- Q7 Pure helper: put the label/title logic in `src/ui/fit-hint.js`, e.g. `fitHint({ declared, width, clipped }) → { show, label, title }` and `parseDeclaredWidth(content) → number|null`. Test it in `tests/fit-hint.test.mjs`. `inject.js` is a classic script and cannot import, so it keeps its own copy of the 320–7680 parse with a comment pointing at `fit-hint.js`. (planner)
+- Q8 Grid view, strip thumbnails, images, video, lightbox: no hint (handoff question; settled by the code). Only a full-size board can be clipped by the pane.
+- Q9 Docs: SPEC.md gets the behaviour, and `skills/dfdesigner/SKILL.md` gets one bullet telling board authors to add `dfd-min-width` with the width the board is designed for. DFDesign `design/passes.md` lives in another repo; the planner updates it after this plan, so the executor does not touch it. (planner)
+
+## Constraints
+- Never change board content or layout. Injected code reads only, except for messages it posts. Add no styles to the board.
+- Hint elements must not intercept clicks on the board (`pointer-events:none` on the edge) or change the size of the iframe or header. The header may grow by at most the badge's line height when it wraps on very narrow widths.
+- No UI framework, no build step, no new dependency. The server binds 127.0.0.1 only. No writes to pass folders other than the existing ones.
+- The selection, escape and external-link messages keep working unchanged.
+- Snapshot size is unchanged for boards without a declared width above 1440.
+
+## Steps
+- [ ] S1 Helper and test. Add `src/ui/fit-hint.js` (`parseDeclaredWidth`, `fitHint`) and `tests/fit-hint.test.mjs`. Cover: parse of `"980"`, `" 1400 "`, `"abc"`, `"100"`, `"9000"`, `""` and null; declared with width below, equal to and above the declared width; undeclared clipped and not clipped; exact label and title strings from Q1. Also add `/fit-hint.js` wherever `src/server.mjs` lists served UI files, if it still lists them.
+  - check: `node --test tests/fit-hint.test.mjs` passes.
+- [ ] S2 Board-side detection. In `src/ui/inject.js`, read the meta tag, run the Q2/Q3 scan, and post `dfd-fit` per Q5.
+  - check: open a fixture board (below) inside a test page iframe or in the viewer of a fixture server. Narrowing the frame produces `clipped:true` and widening produces `clipped:false`. A board with only ellipsis labels stays `clipped:false`. Log through a temporary listener in `.scratch/`.
+- [ ] S3 Viewer hint. In `app.js` and `viewer.js`, plus `app.css`, add the edge and badge per Q1/Q6, including reduced motion and the pulse restarting on hide → show.
+  - check: the fixture in the viewer at a narrow width shows the edge pulsing 3 times, then faint, plus the badge with the right numbers. Widening hides both, and narrowing again replays the pulse.
+- [ ] S4 Snapshot width (Q4). In `src/capture.mjs` `capturePage`, after load, read the declared width with `Runtime.evaluate`. If it is valid and above 1440, call `Emulation.setDeviceMetricsOverride` again with that width and height 900, wait two animation frames, then capture.
+  - check: `dfd show --no-window` on a fixture declaring 1800 writes a PNG of 1800 × 900; an undeclared fixture gives 1440 × 900 (read the PNG IHDR or use any image size tool already present).
+- [ ] S5 Docs.
+  - `SPEC.md` → Showing/Window: a short paragraph on the hint (edge + badge, declared width or clipped scan, full-size boards only, never in snapshots) and the snapshot width rule.
+  - `skills/dfdesigner/SKILL.md`: one bullet under Show a pass about adding `<meta name="dfd-min-width" content="N">` with the board's design width. Without it, the viewer can only guess from clipped content.
+  - Mark F-ideas if any; tick and fill Execution notes.
+  - check: `rg -n "dfd-min-width" SPEC.md skills/dfdesigner/SKILL.md` shows both.
+
+Fixture boards (synthetic, under `.scratch/2026-12-16-020-narrow-pane/`, not committed):
+- `fluid-clip/board.html`: no meta. It copies the shape of the example, with a 3-column grid of `110px minmax(0,1fr) minmax(0,1fr)` holding `nowrap; overflow:hidden` rows of 7 tabs, `max-width:1000px`.
+- `declared/board.html`: `dfd-min-width` = 1200, plain content that never clips.
+- `ellipsis/board.html`: no meta, labels with `overflow:hidden; text-overflow:ellipsis; white-space:nowrap` only.
+- `wide-1800/board.html`: `dfd-min-width` = 1800, a fixed 1800 px row.
+
+Use a fixture server per AGENTS.md → Verification (scratch `DFD_DATA_DIR`, separate `DFD_PORT`/`DFD_BOARD_PORT`, `DFD_EXTERNAL_OPEN_LOG`; confirm the fixture server owns both ports before registering a pass).
+
+## Acceptance checks
+- [ ] `node --test tests/fit-hint.test.mjs` → pass.
+- [ ] Headless Ego/CDP on the fixture server's viewer, dark theme (the only theme). Pane widths are the viewport minus the 280 px sidebar. Screenshots go under `.scratch/2026-12-16-020-narrow-pane/`:
+  - `fluid-clip` at viewport 1100 × 800: amber edge on the right of the board pane and badge `<n> px · clipped ⟷` in the header. At viewport 1600 × 900: neither shows.
+  - `declared` at 1300: badge `1020 / 1200 px ⟷` (or the actual iframe width) and the edge. At 1600: neither shows.
+  - `ellipsis` at 1100: no hint.
+  - Visual reference: presentation board option e (`.scratch/2026-12-16-narrow-pane-hint/narrow-pane-hint/board.html`).
+- [ ] Same fixture at 1100: an element at the board's right edge, under the strip, still receives clicks (for example a `data-q` option there still writes `selections.yaml`).
+- [ ] After the pulse (wait at least 8 s), the edge's computed opacity is about 0.28. With `Emulation.setEmulatedMedia` `prefers-reduced-motion: reduce`, there is no running animation (`document.getAnimations()` on the edge is empty or finished).
+- [ ] Multi-board pass of `fluid-clip` + `ellipsis` in grid view: no hint. Opening `fluid-clip` from the grid at 1100 shows it.
+- [ ] Image-only pass at a narrow width: no hint.
+- [ ] `dfd show --no-window` on `fluid-clip` → snapshot 1440 × 900 with no amber strip. On `wide-1800` → snapshot 1800 × 900.
+- [ ] `dfd open` against the real data folder after the change: the existing dfsorter `review-nav` board at a narrow window shows the hint (owner checks visually).
+
+## Out of scope
+- Changing or reflowing boards, auto-zoom or scale-to-fit.
+- Hints for images, video, grid tiles or the lightbox.
+- Vertical clipping.
+- Counting how many elements clip, or pointing at them.
+- DFDesign `design/passes.md` (planner does it separately, Q9).
+
+## Execution notes
+
+## Review
