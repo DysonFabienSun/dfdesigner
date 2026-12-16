@@ -1,7 +1,7 @@
 # P20 — Narrow pane hint
 <!-- File plans/020-narrow-pane-hint.md; ID P20 (P7 = plans/007). IDs: DFDesign standards/ids.md. -->
 
-Status: review
+Status: in progress
 Base: 775c3f4
 Created: 2026-12-16 · Approved: 2026-12-16 (owner: go)
 
@@ -37,6 +37,10 @@ When an HTML board shown full size is wider than the pane showing it, so part of
   - It pulses for as long as the hint shows: opacity 0.45 → 1 → 0.45 over 2 s, ease-in-out, infinite. It never settles to a faint hold.
   - With `prefers-reduced-motion: reduce`, it holds steady at opacity 0.85.
   - Pointer events stay off, and the badge is unchanged.
+- Q11 Pulse and brightness (owner, after R3: "It doesn't really pulse and it's a tad too bright. The width is good though."; then Q11a). This machine has Windows animation effects off, so the viewer's WebView2 reports `prefers-reduced-motion: reduce` and the Q10 edge held steady at 0.85.
+  - The edge pulses whatever the reduced-motion setting. Remove the `prefers-reduced-motion` rule for `.fit-edge`; other reduced-motion rules stay.
+  - The gradient runs from transparent to `--dfs-status-attention` at 60 % alpha. The pulse is opacity 0.35 → 0.9 → 0.35, 2 s, ease-in-out, infinite.
+  - The width stays 72 px, and the scrollbar offset, pointer events and badge are unchanged.
   - Badge: placed in `.pass-header` after `.pass-labels`, before `.back`, `align-self:center`. It is a pill in mono 12 px, text in `--dfs-status-attention` on a dark amber ground (reference: option e `.badge`).
   - Text with a declared width: `<pane> / <declared> px ⟷`, e.g. `720 / 980 px ⟷`, with title `Designed for 980 px. Widen the window to see everything.`
   - Text without one: `<pane> px · clipped ⟷`, with title `Content is clipped at this width. Widen the window to see everything.`
