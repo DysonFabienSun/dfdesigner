@@ -1,7 +1,7 @@
 # P20 — Narrow pane hint
 <!-- File plans/020-narrow-pane-hint.md; ID P20 (P7 = plans/007). IDs: DFDesign standards/ids.md. -->
 
-Status: in progress
+Status: review
 Base: 775c3f4
 Created: 2026-12-16 · Approved: 2026-12-16 (owner: go)
 
@@ -128,6 +128,13 @@ Proposed AGENTS.md rules: Explicitly emulate both `prefers-reduced-motion` value
 Blocked: None.
 
 Summary: Full-size HTML boards report declared or detected clipping to the viewer. The amber edge and width badge clear as soon as the board fits. Snapshots use a wider valid declaration when present. No implementation deviations.
+
+### Response to R1 — 2026-12-16
+
+- R1-A [must] fixed in `8864935`. The active frame reports its scrollbar width and the viewer offsets the strip by that width. A root resize observer updates the offset when the scrollbar appears or disappears without a frame resize.
+- `node .scratch/2026-12-16-020-narrow-pane/qa.mjs scrollbar` → before the fix, the 15 px scrollbar covered the strip and the content-side pixel was the background RGB (16, 20, 26). After the fix, at 1100 × 800 the strip ended at x=1085, the content-side pixel was amber RGB (48, 45, 40) in reduced motion, and dragging the scrollbar moved the board from scrollY 0 to 313. Toggling the scrollbar at the same viewport width moved the strip with it.
+- `node --test tests/fit-hint.test.mjs` → 3 passed. `node .scratch/2026-12-16-020-narrow-pane/qa.mjs final` → passed pulse, reduced motion, click-through, view states and both snapshot sizes. A copy of the reviewer's `real.mjs` reran the two board fixtures at 1100, 1366 and 1920 with the same badge visibility and refreshed screenshots.
+- Evidence: `.scratch/2026-12-16-020-narrow-pane/tall-clip-1100-before.png`, `.scratch/2026-12-16-020-narrow-pane/tall-clip-1100.png`, `.scratch/2026-12-16-020-narrow-pane/r1-a-after.log`, and `.scratch/2026-12-16-020-review/assets-r1-a/`.
 
 ## Review
 
