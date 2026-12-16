@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { DATA_DIR } from './config.mjs';
 import { EGO } from './ego.mjs';
+import { parseDeclaredWidth } from './ui/fit-hint.js';
 
 function connect(browser, signal) {
   const input = browser.stdio[3];
@@ -50,7 +51,9 @@ async function capturePage(command, url) {
   const targetId = target?.targetId ?? (await command('Target.createTarget', { url: 'about:blank' })).targetId;
   const { sessionId } = await command('Target.attachToTarget', { targetId, flatten: true });
   const send = (method, params) => command(method, params, sessionId);
-  await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+  const setWidth = width => send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+  const settle = 'new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))';
+  await setWidth(1440);
   const navigation = await send('Page.navigate', { url });
   if (navigation.errorText) throw new Error(navigation.errorText);
   const loaded = await send('Runtime.evaluate', {
@@ -60,11 +63,19 @@ async function capturePage(command, url) {
         await new Promise(resolve => window.addEventListener('load', resolve, { once: true }));
       }
       await document.fonts.ready;
-      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      await ${settle};
+      return document.querySelector('meta[name="dfd-min-width"]')?.content ?? null;
     })()`,
     awaitPromise: true,
+    returnByValue: true,
   });
   if (loaded.exceptionDetails) throw new Error('Board did not finish loading');
+  const declared = parseDeclaredWidth(loaded.result.value);
+  if (declared > 1440) {
+    await setWidth(declared);
+    const resized = await send('Runtime.evaluate', { expression: settle, awaitPromise: true });
+    if (resized.exceptionDetails) throw new Error('Board did not finish resizing');
+  }
   const { data } = await send('Page.captureScreenshot', { format: 'png', fromSurface: true });
   return Buffer.from(data, 'base64');
 }
