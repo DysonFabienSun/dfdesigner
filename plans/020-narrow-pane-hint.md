@@ -1,7 +1,7 @@
 # P20 — Narrow pane hint
 <!-- File plans/020-narrow-pane-hint.md; ID P20 (P7 = plans/007). IDs: DFDesign standards/ids.md. -->
 
-Status: review
+Status: in progress
 Base: 775c3f4
 Created: 2026-12-16 · Approved: 2026-12-16 (owner: go)
 
@@ -31,6 +31,12 @@ When an HTML board shown full size is wider than the pane showing it, so part of
   - Edge: a 14 px strip on the right side of `.full-pane`, `position:absolute; top:0; right:0; bottom:0; pointer-events:none`. It is a gradient from transparent to `--dfs-status-attention` at 55 % alpha. The animation is opacity 0.2 → 0.85 → 0.2 over 2.4 s, ease-in-out, 3 times, then holds at 0.28.
   - The pulse restarts whenever the hint goes from hidden to shown (board opened, window narrowed again). It does not restart while the hint stays shown during a resize.
   - With `prefers-reduced-motion: reduce`, there's no pulse, only the steady 0.28 strip.
+  - Superseded for the edge by Q10 (2026-12-16, after R2).
+- Q10 Edge strength (owner, after R2: "The amber strip is like 5x too narrow. It should be blatantly obvious, and not disappear after a few pulses."):
+  - The edge is 72 px wide (inside the scrollbar offset from R1-A). Its gradient runs from transparent to `--dfs-status-attention` at 85 % alpha.
+  - It pulses for as long as the hint shows: opacity 0.45 → 1 → 0.45 over 2 s, ease-in-out, infinite. It never settles to a faint hold.
+  - With `prefers-reduced-motion: reduce`, it holds steady at opacity 0.85.
+  - Pointer events stay off, and the badge is unchanged.
   - Badge: placed in `.pass-header` after `.pass-labels`, before `.back`, `align-self:center`. It is a pill in mono 12 px, text in `--dfs-status-attention` on a dark amber ground (reference: option e `.badge`).
   - Text with a declared width: `<pane> / <declared> px ⟷`, e.g. `720 / 980 px ⟷`, with title `Designed for 980 px. Widen the window to see everything.`
   - Text without one: `<pane> px · clipped ⟷`, with title `Content is clipped at this width. Widen the window to see everything.`
