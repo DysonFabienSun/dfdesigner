@@ -1,4 +1,5 @@
 import { element, isRasterImage, itemTime, route } from './dom.js';
+import { fitHint } from './fit-hint.js';
 import { closeLightbox, openLightbox } from './lightbox.js';
 import { displayName, subjectName } from './names.js';
 import { pixelScale } from './pixel-scale.js';
@@ -24,6 +25,16 @@ const thumbnailObserver = new ResizeObserver(([{ target }]) => {
 
 export function boardFrame() {
   return activeFrame;
+}
+
+export function setBoardFit(fit) {
+  if (!activeFrame) return;
+  const { fitEdge, fitBadge } = activeFrame;
+  const { show, label, title } = fitHint(fit);
+  fitBadge.textContent = label;
+  fitBadge.title = title;
+  fitBadge.hidden = !show;
+  fitEdge.hidden = !show;
 }
 
 function media(pass, item, miniature = false) {
@@ -131,7 +142,8 @@ export function displayPass(pass, itemName) {
   const requested = pass.items.find(item => item.file.toLowerCase() === itemName?.toLowerCase());
   const lightboxItem = requested?.kind === 'image' ? requested : undefined;
   const focused = requested === board || lightboxItem ? undefined : requested;
-  pane.replaceChildren(header(pass, focused && (board ? 'Back to board' : 'Back to grid'), focused ?? board));
+  const heading = header(pass, focused && (board ? 'Back to board' : 'Back to grid'), focused ?? board);
+  pane.replaceChildren(heading);
   if (pass.missing || !pass.items.length) {
     pane.append(element('p', 'empty', pass.missing ? 'Pass folder is missing.' : 'No viewable files in this folder.'));
   } else if (focused || board) {
@@ -144,6 +156,16 @@ export function displayPass(pass, itemName) {
     }
     const full = element('div', 'full-pane');
     full.append(media(pass, focused ?? board));
+    if (activeFrame) {
+      const badge = element('span', 'fit-badge');
+      const edge = element('span', 'fit-edge');
+      badge.hidden = edge.hidden = true;
+      edge.setAttribute('aria-hidden', 'true');
+      heading.querySelector('.pass-labels').after(badge);
+      full.append(edge);
+      activeFrame.fitBadge = badge;
+      activeFrame.fitEdge = edge;
+    }
     pane.append(full);
   } else {
     const grid = element('div', 'item-grid');

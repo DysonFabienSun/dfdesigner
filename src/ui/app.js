@@ -1,6 +1,6 @@
 import { api, route } from './dom.js';
 import { renderSidebar } from './sidebar.js';
-import { boardFrame, displayMessage, displayPass } from './viewer.js';
+import { boardFrame, displayMessage, displayPass, setBoardFit } from './viewer.js';
 
 const showHidden = document.querySelector('#show-hidden');
 const sidebarStatus = document.querySelector('#sidebar-status');
@@ -109,6 +109,7 @@ window.addEventListener('message', event => {
   const board = boardFrame();
   if (!board || event.origin !== boardOrigin || event.source !== board.frame.contentWindow) return;
   const { type, question, option, url } = event.data ?? {};
+  if (type === 'dfd-fit') return setBoardFit(event.data);
   if (type === 'dfd-escape') return backToPass();
   if (type === 'dfd-open-external') {
     api('/api/open-external', { url }).catch(error => console.error('Could not open the external link:', error));
