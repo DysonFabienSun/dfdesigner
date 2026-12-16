@@ -1,7 +1,7 @@
 # P20 — Narrow pane hint
 <!-- File plans/020-narrow-pane-hint.md; ID P20 (P7 = plans/007). IDs: DFDesign standards/ids.md. -->
 
-Status: in progress
+Status: review
 Base: 775c3f4
 Created: 2026-12-16 · Approved: 2026-12-16 (owner: go)
 
@@ -141,6 +141,13 @@ Summary: Full-size HTML boards report declared or detected clipping to the viewe
 - `node .scratch/2026-12-16-020-narrow-pane/qa.mjs scrollbar` → before the fix, the 15 px scrollbar covered the strip and the content-side pixel was the background RGB (16, 20, 26). After the fix, at 1100 × 800 the strip ended at x=1085, the content-side pixel was amber RGB (48, 45, 40) in reduced motion, and dragging the scrollbar moved the board from scrollY 0 to 313. Toggling the scrollbar at the same viewport width moved the strip with it.
 - `node --test tests/fit-hint.test.mjs` → 3 passed. `node .scratch/2026-12-16-020-narrow-pane/qa.mjs final` → passed pulse, reduced motion, click-through, view states and both snapshot sizes. A copy of the reviewer's `real.mjs` reran the two board fixtures at 1100, 1366 and 1920 with the same badge visibility and refreshed screenshots.
 - Evidence: `.scratch/2026-12-16-020-narrow-pane/tall-clip-1100-before.png`, `.scratch/2026-12-16-020-narrow-pane/tall-clip-1100.png`, `.scratch/2026-12-16-020-narrow-pane/r1-a-after.log`, and `.scratch/2026-12-16-020-review/assets-r1-a/`.
+
+### Response to Q10 — 2026-12-16
+
+- The 72 px edge uses an 85% amber gradient endpoint and repeats a 2 s ease-in-out pulse at 0.45 → 1 → 0.45 opacity. Reduced motion holds at 0.85 opacity. The badge, pointer behavior and R1-A scrollbar offset are preserved. SPEC.md describes the updated pulse.
+- `node .scratch/2026-12-16-020-narrow-pane/qa.mjs scrollbar` and `node .scratch/2026-12-16-020-narrow-pane/qa.mjs final` passed. At 1100 × 800 the tall fixture measured 72 px and ended at x=1085, immediately left of the 15 px scrollbar. A trusted click reached the button under the strip and dragging the thumb scrolled 313 px. The normal-motion pulse was still running after 8.1 s, and reduced motion held at opacity 0.85 with no animation. These checks supersede the original pulse duration and resting-opacity checks.
+- `node .scratch/2026-12-16-020-review/real-q10.mjs` passed on the `review-nav` and `cjk-typography` copies from `real.mjs`. Both measured 72 px with a 15 px scrollbar at 1100 × 800, showed the 2 s infinite pulse and the 0.85 reduced-motion hold, and received trusted clicks through the strip.
+- `node --test tests/fit-hint.test.mjs` → 3 passed, 0 failed. Captures and logs are under `.scratch/2026-12-16-020-narrow-pane/q10/`.
 
 ## Review
 

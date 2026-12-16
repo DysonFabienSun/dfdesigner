@@ -419,16 +419,16 @@ button, .pass-link { border-radius: var(--dfs-radius); }
   position: absolute;
   inset: 0 0 0 auto;
   z-index: 1;
-  width: 14px;
+  width: 72px;
   pointer-events: none;
-  background: linear-gradient(to right, transparent, color-mix(in srgb, var(--dfs-status-attention) 55%, transparent));
-  opacity: .28;
-  animation: fit-pulse 2.4s ease-in-out 3;
+  background: linear-gradient(to right, transparent, color-mix(in srgb, var(--dfs-status-attention) 85%, transparent));
+  opacity: .85;
+  animation: fit-pulse 2s ease-in-out infinite;
 }
 
 @keyframes fit-pulse {
-  0%, 100% { opacity: .2; }
-  50% { opacity: .85; }
+  0%, 100% { opacity: .45; }
+  50% { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {

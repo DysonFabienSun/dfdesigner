@@ -23,7 +23,7 @@ Status board for this repository. One plan is `in progress` at a time. Statuses:
 | P17 | [External links open in the owner's main Ego](017-external-links-main-ego.md) | done | 2026-12-12 | Accepted after R1 |
 | P18 | [Sidebar: project icons, drag order, band rail](018-sidebar-icons-order-rail.md) | done | 2026-12-12 | Accepted after R2; hover fix by planner |
 | P19 | [`dfd show` glows on the taskbar instead of taking focus](019-show-glows-in-background.md) | done | 2026-12-12 | Accepted after R1; visible cases confirmed by owner |
-| P20 | [Narrow pane hint](020-narrow-pane-hint.md) | in progress | 2026-12-16 | Q10: owner wants a wider, always-pulsing edge |
+| P20 | [Narrow pane hint](020-narrow-pane-hint.md) | review | 2026-12-16 | Q10 widens the edge and keeps it pulsing while clipped |
 
 ## Ideas
 <!-- One line each, numbered F1, F2, … and never renumbered. When promoted, mark it "→ P<N>". -->
