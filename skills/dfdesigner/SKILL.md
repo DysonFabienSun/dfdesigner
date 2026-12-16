@@ -11,6 +11,7 @@ DFDesigner is a local viewer for design passes. Use `dfd` if it is on PATH. Othe
 
 - Name the pass folder with a lowercase, hyphenated slug of two to four words. The folder name supplies the sidebar title, and a leading number becomes a tag.
 - Keep viewable files at the top level. A single HTML board opens full size with the other items in a thumbnail strip. Multiple HTML boards or a media-only pass open in a grid. Use `pass.yaml` to set a pass title, item titles or order.
+- Add `<meta name="dfd-min-width" content="N">` with the width the board is designed for in pixels (an integer from 320 to 7680). Without it, the viewer estimates fit from clipped content.
 - Before handing over an HTML board, run `dfd show <folder|file> --no-window` and inspect `<pass>/.dfd/snapshots/<file>.png`.
 - Run `dfd show <folder|file>` to open the pass in the native DFShell viewer. If the window is in the background, its taskbar button glows. Use `--project NAME`, `--subject NAME`, or `--title NAME` to override an inferred label. `--no-window` registers the pass and captures HTML snapshots without opening the window.
 - Use `dfd open` to open or focus the viewer and start or restart its server as needed. Use `dfd stop` to stop the server. When the owner needs to restart the viewer after code changes, point them to the DFDesigner Start menu shortcut, which runs `dfd open`.
