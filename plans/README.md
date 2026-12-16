@@ -23,7 +23,7 @@ Status board for this repository. One plan is `in progress` at a time. Statuses:
 | P17 | [External links open in the owner's main Ego](017-external-links-main-ego.md) | done | 2026-12-12 | Accepted after R1 |
 | P18 | [Sidebar: project icons, drag order, band rail](018-sidebar-icons-order-rail.md) | done | 2026-12-12 | Accepted after R2; hover fix by planner |
 | P19 | [`dfd show` glows on the taskbar instead of taking focus](019-show-glows-in-background.md) | done | 2026-12-12 | Accepted after R1; visible cases confirmed by owner |
-| P20 | [Narrow pane hint](020-narrow-pane-hint.md) | review | 2026-12-16 | From dfsorter handoff; picks Q1e Q2a Q3a Q4a |
+| P20 | [Narrow pane hint](020-narrow-pane-hint.md) | in progress | 2026-12-16 | R1 fix needed: R1-A edge hidden under board scrollbar |
 
 ## Ideas
 <!-- One line each, numbered F1, F2, … and never renumbered. When promoted, mark it "→ P<N>". -->
@@ -38,3 +38,4 @@ Status board for this repository. One plan is `in progress` at a time. Statuses:
 - F9 Art inside a DFDesign worktree (`DFDesign-wt/<branch>/art/...`) takes the worktree rule, not the art rule, so it groups as DFDesign / "Art / Icon themes / … / Passes" (P14-R1-B).
 - F10 Split drag ordering (`wireProjectOrder`, `wireBandOrder`, `projectInsertion`) out of `src/ui/sidebar.js` if the sidebar grows again (P18-R1-B; 290 lines at acceptance).
 - F11 `dfd project` lists a stored non-built-in project without a colour (GP) as `(built-in)` with blank colours; should read `(set)` with `none` (P18-R2-A).
+- F12 Board fit scan runs on every attribute or text mutation; throttle or skip when a board mutates every frame (P20-R1-B).

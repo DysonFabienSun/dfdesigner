@@ -1,7 +1,7 @@
 # P20 — Narrow pane hint
 <!-- File plans/020-narrow-pane-hint.md; ID P20 (P7 = plans/007). IDs: DFDesign standards/ids.md. -->
 
-Status: review
+Status: in progress
 Base: 775c3f4
 Created: 2026-12-16 · Approved: 2026-12-16 (owner: go)
 
@@ -130,3 +130,20 @@ Blocked: None.
 Summary: Full-size HTML boards report declared or detected clipping to the viewer. The amber edge and width badge clear as soon as the board fits. Snapshots use a wider valid declaration when present. No implementation deviations.
 
 ## Review
+
+### R1 — 2026-12-16
+Verdict: fix needed
+Reviewed: 775c3f4..9b43109
+Checks run:
+- `git diff 775c3f4..9b43109`: steps S1–S5 match the Decisions. No scratch committed, no out-of-scope changes (run by the reviewer)
+- `node --test tests/fit-hint.test.mjs` → 3 pass, 0 fail (run by the reviewer at 9b43109)
+- `node .scratch/2026-12-16-020-review/real.mjs` drives a fixture server on 48330/48331 (ports verified as the fixture's) with copies of the real dfsorter `review-nav` and `cjk-typography` boards, at viewports 1100/1366/1920 (run by the reviewer):
+  - review-nav → `820 px · clipped ⟷`, `1086 px · clipped ⟷`, clear at 1920. The rows really clip at 1366.
+  - cjk-typography → clipped at 1100, clear at 1366 and 1920.
+- Pixel sample of the 1366 capture at x = −1…−20 → (252,245,234), (152,146,138)…(142,140,138), then the board ground. That is the iframe's scrollbar track and thumb, with no amber visible (run by the reviewer).
+- Fixture detection, viewer states, pulse/reduced motion, click-through, grid, image-only and snapshot IHDR checks → accepted from Execution notes at 38445d4 (only the evidence commit followed).
+Evidence: `.scratch/2026-12-16-020-review/sheet/sheet.html`
+Findings:
+- **R1-A** [must] `src/ui/app.css` `.fit-edge` (`inset: 0 0 0 auto`) and `src/ui/viewer.js` `setBoardFit`: on any board taller than the pane, the 14 px edge is drawn over the board's own vertical scrollbar, which is about 15 px wide with a light track. The amber hardly shows, so the hint mostly fails on real boards. The fixtures were short, so they had no scrollbar. Expected: the edge is visible against the board content beside the scrollbar. For example, `inject.js` adds `scrollbar: innerWidth - documentElement.clientWidth` to `dfd-fit` (include it in the change key), and the viewer sets the edge's `right` to that many px. Verify with a tall clipped fixture at 1100 (the amber is visible left of the scrollbar, and the scrollbar still drags).
+- **R1-B** [note] `src/ui/inject.js` now observes attributes and character data across the whole document. A board that changes attributes every frame runs the clip scan every frame (up to 5000 elements). Acceptable now; idea F12.
+- **R1-C** [note] Proposed AGENTS.md rule (emulate both `prefers-reduced-motion` values in Ego/CDP animation checks): adopt, under Verification.
