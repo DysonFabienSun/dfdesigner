@@ -115,6 +115,18 @@ window.addEventListener('message', event => {
     api('/api/open-external', { url }).catch(error => console.error('Could not open the external link:', error));
     return;
   }
+  if (type === 'dfd-explorer') {
+    if (!navigator.userActivation?.isActive || typeof event.data.id !== 'string') return;
+    const { id } = event.data;
+    const reply = error => {
+      if (board === boardFrame()) {
+        event.source.postMessage({ type: 'dfd-explorer-result', id, error }, boardOrigin);
+      }
+    };
+    api('/api/pass/' + board.id + '/explorer', { item: board.item, id })
+      .then(() => reply(''), error => reply(error.message));
+    return;
+  }
   if (type !== 'dfd-restore' && type !== 'dfd-select') return;
   selectionQueue = selectionQueue.then(async () => {
     const url = '/api/pass/' + board.id + '/selections';

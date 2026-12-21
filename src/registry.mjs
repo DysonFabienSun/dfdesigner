@@ -17,7 +17,7 @@ function resolvePasses(passes, roots, apps) {
     [[key, key], [name.toLowerCase(), key]]));
   const inferredProjects = new Map();
   const entries = passes.map(entry => {
-    const { overrides, ...pass } = storedPass(entry);
+    const { overrides, explorer, ...pass } = storedPass(entry);
     const grouping = inferGrouping(pass.path, roots, apps);
     const key = grouping.project.toLowerCase();
     const first = inferredProjects.get(key);
@@ -49,7 +49,12 @@ export function createRegistry(dataDir) {
   return {
     list,
     async get(id, roots) { return (await list(roots)).find(pass => pass.id === id); },
-    register(folder, roots, overrides = {}, now = new Date()) {
+    async explorer(id, item) {
+      const { passes } = await read();
+      const explorer = passes.find(pass => pass.id === id)?.explorer;
+      return explorer?.item === item ? explorer : undefined;
+    },
+    register(folder, roots, overrides = {}, now = new Date(), explorer) {
       return enqueue(async () => {
         const [registry, apps] = await Promise.all([read(), readApps(dataDir)]);
         registry.passes = registry.passes.map(storedPass);
@@ -65,6 +70,7 @@ export function createRegistry(dataDir) {
           lastShownAt: timestamp,
         };
 
+        if (explorer !== undefined) pass.explorer = explorer;
         if (existing) Object.assign(existing, pass);
         else registry.passes.push(pass);
         await writeAtomic(file, JSON.stringify(registry, null, 2) + '\n');

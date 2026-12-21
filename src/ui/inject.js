@@ -34,6 +34,7 @@
     }
     for (const option of options) {
       const { q, opt } = option.dataset;
+      option.toggleAttribute('data-dfd-explicit', selections[q] === opt);
       if (selections[q] === 'deny') option.dataset.dfd = 'denied';
       else if (selected.has(q)) option.dataset.dfd = selected.get(q) === opt ? 'selected' : 'dim';
       else option.removeAttribute('data-dfd');
@@ -119,10 +120,39 @@
     else window.addEventListener('load', scheduleFit, { once: true });
     document.fonts.ready.then(scheduleFit);
 
+    const explorerStatus = new Map();
+    function addExplorerActions(actions) {
+      for (const { id, label } of actions) {
+        let slot = document.querySelector('[data-dfd-explorer-slot="' + CSS.escape(id) + '"]');
+        if (!slot && /^tiff-[0-9]+$/.test(id)) {
+          slot = document.querySelectorAll('.review-row')[Number(id.slice(5))]?.querySelector('header');
+        }
+        if (!slot && /^roll-L[0-9]+$/.test(id)) slot = document.querySelector('.step-header .controls');
+        if (!slot || explorerStatus.has(id)) continue;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = label;
+        const status = document.createElement('small');
+        status.setAttribute('role', 'status');
+        explorerStatus.set(id, status);
+        button.addEventListener('click', event => {
+          if (!event.isTrusted) return;
+          status.textContent = '';
+          send('dfd-explorer', { id });
+        });
+        slot.append(button, status);
+      }
+    }
     window.addEventListener('message', event => {
-      if (event.source !== window.parent || event.origin !== viewerOrigin || event.data?.type !== 'dfd-selections') return;
-      selections = event.data.selections;
-      applySelections();
+      if (event.source !== window.parent || event.origin !== viewerOrigin) return;
+      if (event.data?.type === 'dfd-selections') {
+        selections = event.data.selections;
+        applySelections();
+        if (event.data.explorer) addExplorerActions(event.data.explorer);
+      } else if (event.data?.type === 'dfd-explorer-result') {
+        const status = explorerStatus.get(event.data.id);
+        if (status) status.textContent = event.data.error;
+      }
     });
     function pick(event) {
       const option = event.target instanceof Element && event.target.closest(optionSelector);

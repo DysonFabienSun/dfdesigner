@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { spawn } from 'node:child_process';
-import { open, realpath, stat } from 'node:fs/promises';
+import { open, readFile, realpath, stat } from 'node:fs/promises';
 import { createConnection } from 'node:net';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -10,7 +10,7 @@ import { BOARD_PORT, DATA_DIR, ensureDataDir, HOST, PORT, URL_BASE } from '../sr
 import { projectError } from '../src/projects.mjs';
 import { serverAction, sourceVersion } from '../src/version.mjs';
 
-const usage = 'Usage: dfd show <folder or file> [--project NAME] [--subject NAME] [--title NAME] [--no-window] | dfd open | dfd stop | dfd project [<name> ([--color <#RRGGBB|#RGB> [--ground <hex>]] [--icon <png> | --no-icon] [--alias <folder>]... | --clear)]';
+const usage = 'Usage: dfd show <folder or file> [--project NAME] [--subject NAME] [--title NAME] [--no-window] [--explorer-manifest PATH] | dfd open | dfd stop | dfd project [<name> ([--color <#RRGGBB|#RGB> [--ground <hex>]] [--icon <png> | --no-icon] [--alias <folder>]... | --clear)]';
 const portError = port => new Error(`Port ${port} is in use by a service other than DFDesigner.`);
 const timeoutError = () => new Error(`DFDesigner did not start within 5 seconds. See ${path.join(DATA_DIR, 'server.log')}.`);
 const root = fileURLToPath(new URL('../src/', import.meta.url));
@@ -133,13 +133,15 @@ async function show(args) {
       subject: { type: 'string' },
       title: { type: 'string' },
       'no-window': { type: 'boolean' },
+      'explorer-manifest': { type: 'string' },
     },
   });
   if (positionals.length !== 1) throw new Error(usage);
   const absolute = await realpath(positionals[0]);
   const entry = await stat(absolute);
   if (!entry.isDirectory() && !entry.isFile()) throw new Error('Expected a folder or file.');
-  const { 'no-window': noWindow, ...overrides } = values;
+  const { 'no-window': noWindow, 'explorer-manifest': manifest, ...overrides } = values;
+  const explorer = manifest ? JSON.parse(await readFile(manifest, 'utf8')) : undefined;
   await startServer({ restart: false });
   const response = await fetch(`${URL_BASE}/api/show`, {
     method: 'POST',
@@ -147,11 +149,14 @@ async function show(args) {
     body: JSON.stringify({
       folder: entry.isDirectory() ? absolute : path.dirname(absolute),
       item: entry.isFile() ? path.basename(absolute) : undefined,
-      noWindow,
+      noWindow, explorer,
       ...overrides,
     }),
   });
   const result = await response.json();
+  if (manifest && response.ok && !result.explorerRegistered) {
+    throw new Error('Explorer actions require a current DFDesigner server. Run dfd open and retry.');
+  }
   if (result.pass) console.log(result.pass.id);
   if (!response.ok) throw new Error(result.pass ? 'Pass registered, but the viewer could not open. ' + result.error : result.error);
 }

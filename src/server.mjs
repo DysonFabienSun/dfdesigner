@@ -11,6 +11,7 @@ import { createState } from './state.mjs';
 import { createItemTimes } from './items.mjs';
 import { WINDOW_APP_ID } from './dfshell.mjs';
 import { createViewerWindow } from './window.mjs';
+import { explorerManifest, explorerTarget, openExplorer } from './explorer.mjs';
 import { externalUrl, openExternal } from './external.mjs';
 import { createEvents } from './events.mjs';
 import { capturePass } from './snapshots.mjs';
@@ -88,7 +89,7 @@ async function readBody(request, limit = 32768) {
 }
 
 async function show(request, response) {
-  const body = await readBody(request);
+  const body = await readBody(request, 512 * 1024);
   if (!body || typeof body.folder !== 'string' ||
       !(await stat(body.folder).catch(() => null))?.isDirectory()) {
     return json(response, 400, { error: 'Expected a pass folder.' });
@@ -98,7 +99,21 @@ async function show(request, response) {
   const { title, items } = await inspectPass(body.folder);
   if (!items.length) return json(response, 400, { error: `No viewable files in ${body.folder}.` });
   if (title !== undefined && overrides.title === undefined) overrides.title = title;
-  const pass = await registry.register(body.folder, await readRoots(), overrides);
+  let explorer;
+  if (body.explorer !== undefined) {
+    if (request.headers.origin !== undefined || request.headers['sec-fetch-site'] !== undefined) {
+      return json(response, 403, { error: 'Use local tooling to register Explorer actions.' });
+    }
+    if (!items.some(item => item.file === body.item && item.kind === 'html')) {
+      return json(response, 400, { error: 'Explorer actions require a registered HTML item.' });
+    }
+    try {
+      explorer = { ...await explorerManifest(body.explorer), item: body.item };
+    } catch (error) {
+      return json(response, 400, { error: error.message });
+    }
+  }
+  const pass = await registry.register(body.folder, await readRoots(), overrides, undefined, explorer);
   await itemTimes.record(pass.id, pass.path, items.map(item => item.file));
   scheduleSnapshots(pass, body.noWindow || events.viewerConnected);
   if (!body.noWindow) {
@@ -106,7 +121,7 @@ async function show(request, response) {
     const error = await requestWindow({ id: pass.id, item });
     if (error) return json(response, 503, { error, pass });
   }
-  json(response, 200, { pass });
+  json(response, 200, { pass, explorerRegistered: explorer ? true : undefined });
 }
 
 function scheduleSnapshots(pass, ready) {
@@ -144,7 +159,9 @@ async function selections(request, response, id) {
     return json(response, 400, { error: 'Expected a board file.' });
   }
   if (request.method === 'GET') {
-    return json(response, 200, { selections: await getSelections(pass.path, item) });
+    const manifest = await registry.explorer(id, item);
+    const explorer = manifest?.actions.map(({ id, label }) => ({ id, label }));
+    return json(response, 200, { selections: await getSelections(pass.path, item), explorer });
   }
   if (typeof body?.question !== 'string' || typeof body?.option !== 'string') {
     return json(response, 400, { error: 'Expected a question and option.' });
@@ -182,6 +199,21 @@ async function handle(request, response, pathname) {
   const selectionPath = /^\/api\/pass\/([a-f0-9]{12})\/selections$/.exec(pathname);
   if (request.method === 'POST') {
     if (request.url === '/api/show') return show(request, response);
+    const explorerPath = /^\/api\/pass\/([a-f0-9]{12})\/explorer$/.exec(pathname);
+    if (explorerPath) {
+      if (request.headers.origin !== URL_BASE) return json(response, 403, { error: 'Open Explorer from the viewer.' });
+      const body = await readBody(request, 4096);
+      if (typeof body?.item !== 'string' || typeof body?.id !== 'string') {
+        return json(response, 400, { error: 'Expected a board and registered action ID.' });
+      }
+      try {
+        const manifest = await registry.explorer(explorerPath[1], body.item);
+        await openExplorer(await explorerTarget(manifest, body.id));
+        return json(response, 200, { ok: true });
+      } catch (error) {
+        return json(response, 400, { error: error.code ? 'Explorer could not open. Refresh the board and retry.' : error.message });
+      }
+    }
     if (request.url === '/api/open-external') {
       const body = await readBody(request);
       const href = externalUrl(body?.url);
