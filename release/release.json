@@ -1,6 +1,6 @@
 {
   "name": "dfdesigner",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "adapt": "release/ADAPT.md",
   "include": [
     ".gitignore",
@@ -22,13 +22,7 @@
     "Projects-II",
     "Resources \\(for Projects\\)"
   ],
-  "expected": [
-    "README.md",
-    "assets/icon/SOURCE.md",
-    "skills/dfdesigner/SKILL.md",
-    "src/config.mjs",
-    "src/dfshell.mjs"
-  ],
+  "expected": [],
   "bundles": [
     {
       "dir": "dfshell",

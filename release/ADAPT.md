@@ -1,49 +1,71 @@
-# Adapting DFDesigner
+# Start here · DFDesigner 1.2
 
-This file is for you and your coding agent (Codex, Claude Code or similar). Hand the agent this folder and this file first.
+Extract the whole folder to a permanent location. Open it in your coding agent and send this message.
 
-DFDesigner was built by one person for their own machine and workflow. This zip is a fixed snapshot, not a maintained product: there is no repository to pull updates from and no settings layer. Instead of configuring it, have your agent edit the code to suit you. The code is small, plain JavaScript with no framework and no build step, so that is quick. DFDesigner is MIT-licensed (`LICENSE`), and DFShell is MIT or Apache-2.0, so you may change and pass on both.
+> Read ADAPT.md and walk me through setup. Ask where to install the skill and whether I want a Start menu shortcut. Verify the installation and show me how to open my first pass.
 
-## What it is
+DFDesigner opens HTML boards, images, GIFs and videos in a native Windows viewer. Choose options on a board and reply `picks` so your agent can read `selections.yaml`. Your chat reply wins. This is a frozen MIT-licensed source snapshot you can edit. The included DFShell host is MIT or Apache-2.0.
 
-A local viewer for design passes. Agents write an HTML board, images, GIFs or video into a folder and run `dfd show <folder>`. The folder opens in a native window with a sidebar of recent passes grouped by project. HTML boards can offer choices (`data-q`, `data-opt`, `data-rec`). Clicking one saves it to `selections.yaml` next to the board, and the agent reads that file when you reply `picks`. Everything is a command-line interface, so an agent can drive the whole thing. The behaviour is specified in `SPEC.md`, and `README.md` describes the original setup.
+## Agent setup wizard
 
-- Windows 11 only: PowerShell 7, Node.js 24, the WebView2 Evergreen Runtime (preinstalled on Windows 11).
-- The window comes from DFShell, a small native host included in `dfshell/` (the exe and its Rust source).
-- The server binds to `127.0.0.1:47800`, and boards are served from `127.0.0.1:47801`.
+Run this once in chat. Reuse choices already given. Before making changes, confirm the extracted folder will stay in place and collect the remaining choices together.
 
-## Personal places to change
+1. **Which agent and where?** Offer Codex or Claude Code, then one or more named repositories, all projects for this Windows user, or viewer only. Recommend one repository for a first try. Ask for missing repository paths. Explain that scope controls skill discovery. The viewer and its history are shared across projects.
+2. **Add DFDesigner to Start → Programs → DFSuite?** Default to no. Create it only on explicit request.
+3. **Enable the short `dfd` command globally?** Optional, default no. Neither the skill nor the shortcut needs it.
 
-These are the places where the original author's machine is built in. Everything else is generic.
+### Check the viewer
 
-| Where | What it holds | Suggested change |
+Work from the extracted root in PowerShell 7 on Windows 11. Check Node.js 24, npm, WebView2 Evergreen and the browser in `src/ego.mjs`. If Edge lives elsewhere, update that file to a working Chromium executable. Without it HTML snapshots and external links fail. Check for existing DFDesigner instances or overrides (`DFD_*`) before opening anything. Avoid disrupting another install.
+
+```powershell
+Get-FileHash .\dfshell\dfshell.exe -Algorithm SHA256
+```
+
+Compare with `dfshell/SHA256.txt` and `RELEASE.txt`. Stop on mismatch. DFShell source is included in `dfshell/source` for rebuilding with `cargo build --release --locked`. For an existing identical build, `DFD_DFSHELL_PATH` can point to it.
+
+Run each command separately and resolve failures before proceeding.
+
+```powershell
+npm ci
+node --test tests/index.js
+node .\bin\dfd.mjs open
+```
+
+Check that the window opens and both loopback listeners (47800 and 47801) belong to this server. Show a trusted sample with `node .\bin\dfd.mjs show "C:\path\to\pass"`. For HTML check `.dfd/snapshots/<file>.png` in the pass. Use a disposable nested example folder if needed. Boards can load files under their serving root, often the pass folder’s grandparent.
+
+### Apply only the selected integrations
+
+| Agent | Inside each selected repository | Current user, all projects |
 |---|---|---|
-| `src/config.mjs` `DATA_DIR` | App data folder on the author's D: drive | A folder of your choice (overridable with `DFD_DATA_DIR`) |
-| `src/config.mjs` `defaultRoots` | The author's projects folder, research folder (`gp`) and art library (`art`) | Your projects folder. Remove `gp` and `art` along with their branches in `src/infer.mjs` unless you want something similar |
-| `src/infer.mjs` | Grouping rules: project folders named `YYYY-M-D, Project, <name> mk1`, the `GP` and art-library branches, Claude scratchpad and Orca chat folders | Match your own folder naming. Outside known roots, the folder's grandparent names the project, which is a good default |
-| `src/ui/names.js` `APPS` | The author's app names, used for spelling and colours | Empty it or list your own projects. `dfd project <name> --color <hex>` also sets colours without code changes |
-| `src/ui/tokens.css` | Built-in app colours, keyed by those app names | Leave as is or trim along with `APPS` |
-| `src/dfshell.mjs` `defaultHost` | The author's pinned DFShell path | Point it at `../dfshell/dfshell.exe` in this folder, or set `DFD_DFSHELL_PATH` |
-| `src/ego.mjs` `EGO` | Ego Lite, a Chromium browser used for headless snapshots and for opening external links from boards | Any Chromium browser works. Edge is on every Windows 11 machine: `C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe`. To open links in your default browser instead, change `src/external.mjs` |
-| `src/activate-window.ps1` (notification sound) | Uses Orca's sound if installed, otherwise a system sound | Fine as is |
-| `src/shell-identity.ps1`, `scripts/install-shortcut.ps1` | Windows app ID `DFS.DFDesigner` and Start menu folder `DFSuite` | Keep, or rename both to your own |
-| `skills/dfdesigner/SKILL.md` | The agent skill, with one example path into the author's art library | Replace the path with your own icon PNGs |
-| `tests/` | Synthetic fixtures for the author's grouping rules | Update them when you change `src/infer.mjs` or `APPS` |
+| Codex | `.agents/skills/dfdesigner` | `$HOME/.agents/skills/dfdesigner` |
+| Claude Code | `.claude/skills/dfdesigner` | `$HOME/.claude/skills/dfdesigner` |
 
-If Ego (or your replacement browser) is missing, `dfd show` still works. Only the PNG snapshots of HTML boards fail, and the failure is logged in `server.log` in the data folder.
+Respect custom skill directories. Check for existing skills or links first. Reuse matching installations and ask before replacing anything. For each chosen destination set `$destination` to its absolute path. Skip this block for viewer only.
 
-## Set it up
+```powershell
+$source = (Resolve-Path .\skills\dfdesigner).Path
+New-Item -ItemType Directory -Force (Split-Path $destination) | Out-Null
+New-Item -ItemType Junction -Path $destination -Target $source
+Get-Content (Join-Path $destination SKILL.md) -Head 4
+```
 
-Ask your agent to do these steps and adjust them as needed.
+Keep machine-specific junctions out of commits. Resolve the junction target before following the skill’s relative CLI path. Reload the agent and check discovery in the selected scope. If a client cannot follow junctions, copy the skill and replace its relative CLI reference with the absolute path to this installation.
 
-1. Install dependencies: `npm ci` (one package, `yaml`).
-2. Make the changes above, at least `DATA_DIR`, the DFShell path and the browser path.
-3. DFShell: check `dfshell/dfshell.exe` against `dfshell/SHA256.txt`, or build it yourself from `dfshell/source/` (`cargo build --release --locked`) and point `src/dfshell.mjs` at your build. If you already have the same or a newer DFShell from another DFS zip (compare the SHA-256 in `RELEASE.txt`), you can point this app at that one instead.
-4. Run the tests: `node --test tests/index.js`.
-5. Put `dfd` on your PATH: run `npm link` in this folder.
-6. Try it: `dfd show <some folder with a PNG or an HTML file>`. A window should open.
-7. Recommended: add a Start menu shortcut so DFDesigner opens like any other app, with its icon and its own taskbar button. Run `pwsh scripts/install-shortcut.ps1`. It creates `Start Menu/Programs/DFSuite/DFDesigner.lnk`, which runs `dfd open` with the icon from `assets/icon/dfdesigner.ico` and the app ID the window uses, so the taskbar groups them. Pass `-Path` to choose another location. Rename the folder and ID first if you changed them.
-8. Install the agent skill: link `skills/dfdesigner` into your agent's skills folder, for example `New-Item -ItemType Junction -Path "$HOME/.claude/skills/dfdesigner" -Target "<this folder>/skills/dfdesigner"`.
+- **Start menu, if requested** — Run `pwsh -File scripts/install-shortcut.ps1` after checking for a conflicting link. Inspect `$env:APPDATA\Microsoft\Windows\Start Menu\Programs\DFSuite\DFDesigner.lnk` and test that it opens or focuses the viewer. It runs the equivalent of `dfd open` with the bundled icon and window ID `DFS.DFDesigner`. Use `-Path` for a custom location. Change the ID in `src/dfshell.mjs` before creating the shortcut if needed.
+- **Global command, if requested** — Check `Get-Command dfd -All -ErrorAction SilentlyContinue` for conflicts. Run `npm link` and confirm the command points here. Otherwise use Node with the absolute path to `bin/dfd.mjs`.
+
+Report what worked, paths created, skipped options and any checks still pending. Give the user a working show command and `node .\bin\dfd.mjs stop` from this folder. To undo, remove only the junctions created here (leave their targets intact), delete the created shortcut and run `npm unlink -g dfdesigner` only if linked here. Keep user data.
+
+## Optional adaptations
+
+| File | What to customize |
+|---|---|
+| `src/config.mjs` | Data defaults to LocalAppData under DFDesigner. Override with `DFD_DATA_DIR`. Set grouping roots in the data folder’s `config.json` using `{"roots":{"projects":"C:/Work"}}`. |
+| `src/infer.mjs` | Project naming, GP research, art library, Claude scratchpad and Orca chat rules. Update synthetic tests if changing these. |
+| `src/ui/names.js`, `src/ui/tokens.css` | Built-in app spelling and colours. Add your own with `dfd project`. |
+| `src/activate-window.ps1` | Optional Orca sound with a system fallback. |
+| `src/external.mjs` | Opens website links with the browser used for snapshots. |
 
 ## Icons
 
