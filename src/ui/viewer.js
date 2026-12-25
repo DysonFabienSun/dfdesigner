@@ -1,4 +1,4 @@
-import { element, isRasterImage, itemTime, route } from './dom.js';
+import { api, element, isRasterImage, itemTime, route } from './dom.js';
 import { fitHint } from './fit-hint.js';
 import { localized, serverText, t } from './i18n.js';
 import { closeLightbox, openLightbox } from './lightbox.js';
@@ -7,6 +7,14 @@ import { pixelScale } from './pixel-scale.js';
 
 const pane = document.querySelector('#pass');
 let activeFrame;
+let ctrlHeld = false;
+let labelPath = () => {};
+
+export function setCtrlHeld(held) {
+  if (held === ctrlHeld) return;
+  ctrlHeld = held;
+  labelPath();
+}
 
 function fitThumbnail(image) {
   const preview = image.parentElement;
@@ -124,25 +132,40 @@ function header(pass, backLabel, shown) {
   title.title = title.textContent;
   labels.append(title);
   // One button for both states: the full path when expanded, "Copy path" when compact.
-  const copy = localized(element('button', 'pass-path'), node => { node.title = t('copyFolderPath'); });
-  const fullPath = element('span', 'path-full', pass.path);
-  let copied = false;
-  const labelPaths = () => {
-    fullPath.textContent = copied ? t('copied') : pass.path;
-    shortPath.textContent = t(copied ? 'copied' : 'copyPath');
-  };
+  // Ctrl opens the folder instead.
+  const copy = element('button', 'pass-path');
+  const fullPath = element('span', 'path-full');
   const shortPath = element('span', 'path-short');
   shortPath.title = pass.path;
-  localized(shortPath, labelPaths);
   copy.append(fullPath, shortPath);
-  copy.onclick = async () => {
-    await navigator.clipboard.writeText(pass.path);
-    copied = true;
-    labelPaths();
+  let result;
+  labelPath = () => {
+    fullPath.textContent = result ? t(result) : pass.path;
+    shortPath.textContent = t(result ?? (ctrlHeld ? 'openPath' : 'copyPath'));
+    copy.title = t(ctrlHeld ? 'openFolder' : 'copyFolderPath');
+  };
+  localized(copy, labelPath);
+  const relabel = labelPath;
+  const flash = key => {
+    result = key;
+    relabel();
     setTimeout(() => {
-      copied = false;
-      labelPaths();
+      result = undefined;
+      relabel();
     }, 900);
+  };
+  copy.onclick = async event => {
+    if (event.ctrlKey) {
+      try {
+        await api('/api/pass/' + pass.id + '/open-folder', {});
+      } catch (error) {
+        console.error('Could not open the folder:', error);
+        flash('notOpened');
+      }
+      return;
+    }
+    await navigator.clipboard.writeText(pass.path);
+    flash('copied');
   };
   labels.append(copy);
   if (pass.notice) {

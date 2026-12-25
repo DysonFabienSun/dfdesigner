@@ -217,6 +217,22 @@ async function handle(request, response, pathname) {
         return json(response, 400, { error: error.code ? 'Explorer could not open. Refresh the board and retry.' : error.message });
       }
     }
+    const folderPath = /^\/api\/pass\/([a-f0-9]{12})\/open-folder$/.exec(pathname);
+    if (folderPath) {
+      if (request.headers.origin !== URL_BASE) return json(response, 403, { error: 'Open folders from the viewer.' });
+      const pass = await registry.get(folderPath[1], await readRoots());
+      if (!pass) return json(response, 404, { error: 'Unknown pass' });
+      if (!(await stat(pass.path).catch(() => null))?.isDirectory()) {
+        return json(response, 400, { error: 'Pass folder is missing.' });
+      }
+      try {
+        await openExplorer({ target: path.normalize(pass.path), select: false });
+      } catch (error) {
+        console.error('Could not open the pass folder:', error.message);
+        return json(response, 500, { error: 'Could not open the folder.' });
+      }
+      return json(response, 200, { ok: true });
+    }
     if (request.url === '/api/open-external') {
       const body = await readBody(request);
       const href = externalUrl(body?.url);

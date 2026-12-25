@@ -1,5 +1,5 @@
 import { execFile, spawn } from 'node:child_process';
-import { realpath, stat } from 'node:fs/promises';
+import { appendFile, realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -55,6 +55,8 @@ export async function explorerTarget(manifest, id) {
 }
 
 export async function openExplorer({ target, select }) {
+  const log = process.env.DFD_EXTERNAL_OPEN_LOG;
+  if (log) return appendFile(log, target + '\n');
   if (process.platform !== 'win32') throw new Error('Explorer is available on Windows.');
   if (select) {
     const powershell = path.join(process.env.SystemRoot, 'System32/WindowsPowerShell/v1.0/powershell.exe');

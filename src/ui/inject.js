@@ -10,6 +10,14 @@
     else send('dfd-escape');
   });
 
+  // The viewer gets no key events while the board has focus.
+  for (const type of ['keydown', 'keyup']) {
+    window.addEventListener(type, event => {
+      if (event.key === 'Control' && !event.repeat) send('dfd-ctrl', { held: type === 'keydown' });
+    }, true);
+  }
+  window.addEventListener('blur', () => send('dfd-ctrl', { held: false }));
+
   const optionSelector = '[data-q][data-opt]';
   const textSelector = 'textarea[data-q][data-text], input[data-q][data-text]';
   let selections = {};

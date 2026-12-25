@@ -2,7 +2,7 @@ import { api, route } from './dom.js';
 import { currentLanguage, localized, resolveLanguage, serverText, setLanguage, t } from './i18n.js';
 import { incomingShow } from './incoming.js';
 import { renderSidebar } from './sidebar.js';
-import { boardFrame, displayFirstRun, displayMessage, displayPass, refitHeader, setBoardFit, setHeaderFold } from './viewer.js';
+import { boardFrame, displayFirstRun, displayMessage, displayPass, refitHeader, setBoardFit, setCtrlHeld, setHeaderFold } from './viewer.js';
 
 const showHidden = document.querySelector('#show-hidden');
 const sidebarStatus = document.querySelector('#sidebar-status');
@@ -141,11 +141,16 @@ window.addEventListener('hashchange', () => openRoute());
 window.addEventListener('keydown', event => {
   if (event.key === 'Escape' && !event.defaultPrevented) backToPass();
 });
+for (const type of ['keydown', 'keyup', 'pointermove']) {
+  window.addEventListener(type, event => setCtrlHeld(event.ctrlKey));
+}
+window.addEventListener('blur', () => setCtrlHeld(false));
 window.addEventListener('message', event => {
   const board = boardFrame();
   if (!board || event.origin !== boardOrigin || event.source !== board.frame.contentWindow) return;
   const { type, question, option, text, url } = event.data ?? {};
   if (type === 'dfd-fit') return setBoardFit(event.data);
+  if (type === 'dfd-ctrl') return setCtrlHeld(event.data.held === true);
   if (type === 'dfd-escape') return backToPass();
   if (type === 'dfd-open-external') {
     api('/api/open-external', { url }).catch(error => console.error('Could not open the external link:', error));
