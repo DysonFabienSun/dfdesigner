@@ -4,11 +4,11 @@ Extract the whole folder to a permanent location, open it in your coding agent a
 
 > Install DFD and walk me through it.
 
-DFDesigner (DFD for short) opens HTML boards, images, GIFs and videos in a native Windows viewer. Choose options on a board and reply `picks` so your agent can read `selections.yaml`. Your chat reply wins. This is an MIT-licensed source release you can edit. The included DFShell host is MIT or Apache-2.0.
+DFDesigner, DFD (or `dfd`) for short, opens HTML boards, images, GIFs and videos in a native Windows viewer. Choose options on a board and reply `picks` so your agent can read `selections.yaml`. Your chat reply wins. This is an MIT-licensed source release you can edit. The included DFShell host is MIT or Apache-2.0.
 
 ## Agent setup wizard
 
-Run this when the user asks to install or set up DFD. They don't need to know this file exists, so ask the questions in plain words. Run it once and reuse choices already given. Before making changes, confirm the extracted folder will stay in place and collect the remaining choices together.
+Run this when the user asks to install or set up DFD (or `dfd`). They don't need to know this file exists, so ask the questions in plain words. Run it once and reuse choices already given. Before making changes, confirm the extracted folder will stay in place and collect the remaining choices together.
 
 1. **Which agent and where?** Offer Codex or Claude Code, then one or more named repositories, all projects for this Windows user, or viewer only. Recommend one repository for a first try. Ask for missing repository paths. Explain that scope controls skill discovery. The viewer and its history are shared across projects.
 2. **Add DFDesigner to Start → Programs → DFSuite?** Default to no. Create it only on explicit request.

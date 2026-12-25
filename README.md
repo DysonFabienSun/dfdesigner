@@ -1,6 +1,6 @@
 # DFDesigner
 
-**DFDesigner, or DFD for short, is a Windows viewer for the designs your coding agent makes.** Your agent shows you options, you click the ones you like, and it reads your choices.
+**DFDesigner, DFD (or `dfd`) for short, is a Windows viewer for the designs your coding agent makes.** Your agent shows you options, you click the ones you like, and it reads your choices.
 
 ![DFDesigner showing two design questions, with one option selected in each](assets/readme/viewer.png)
 
@@ -15,6 +15,8 @@ It also shows images, GIFs and videos, and keeps every round grouped by project 
 Send this to a coding agent on your computer, such as Codex or Claude Code:
 
 > Install DFD from https://github.com/DysonFabienSun/dfdesigner and walk me through it.
+
+You can write DFD (or `dfd`) wherever you mean DFDesigner.
 
 Already downloaded the zip from the [latest release](https://github.com/DysonFabienSun/dfdesigner/releases/latest)? Extract it, open the folder in your agent and say "Install DFD and walk me through it."
 
@@ -93,7 +95,7 @@ The defaults work without any settings. To change them, copy `config.local.examp
 
 ## For agents
 
-When the user asks you to install DFD:
+When the user asks you to install DFD (or `dfd`):
 
 1. Ask where to keep it. Suggest a permanent folder, not Downloads or a temporary one.
 2. Download the zip attached to the [latest release](https://github.com/DysonFabienSun/dfdesigner/releases/latest) and extract it there. Don't clone the repository, which has no DFShell.

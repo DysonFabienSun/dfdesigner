@@ -2,7 +2,7 @@
 
 Local viewer for design passes (HTML, PNG, GIF, video) that agents send with `dfd show`. It is a Node localhost server with a plain HTML/JS UI, shown in a native DFShell window. v1 only shows things; the owner's chat reply is always the authority. Product behavior: `SPEC.md`.
 
-**Installing DFD ("dfd", DFDesigner) for someone, not working on its code:** follow "For agents" in `README.md` instead of this file.
+**Installing DFD (or `dfd`, short for DFDesigner) for someone, not working on its code:** follow "For agents" in `README.md` instead of this file.
 
 ## Environment
 - Use PowerShell 7 (`pwsh`) for shell commands. Node 24, npm.

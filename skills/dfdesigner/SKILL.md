@@ -1,11 +1,11 @@
 ---
 name: dfdesigner
-description: Show HTML boards, images, GIFs, and videos to the owner in DFDesigner (DFD). Use when asked to show something in DFD, for design passes, interpreting a reply of "picks", or setting a project's sidebar colour or icon.
+description: Show HTML boards, images, GIFs, and videos to the owner in DFDesigner, DFD (or `dfd`) for short. Use when asked to show something in DFD (or `dfd`), for design passes, interpreting a reply of "picks", or setting a project's sidebar colour or icon.
 ---
 
 # DFDesigner
 
-DFDesigner is a local viewer for design passes. Use `dfd` if it is on PATH. Otherwise resolve this skill directory through any junction, then run `node "<resolved skill directory>/../../bin/dfd.mjs"`.
+DFDesigner, DFD (or `dfd`) for short, is a local viewer for design passes. Run the `dfd` command if it is on PATH. Otherwise resolve this skill directory through any junction, then run `node "<resolved skill directory>/../../bin/dfd.mjs"`.
 
 ## Show a pass
 
