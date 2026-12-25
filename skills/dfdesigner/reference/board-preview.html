@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Replace the title. -->
+  <title>DFDesigner board starter · preview</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0e13;
+      --panel: #171c23;
+      --option: #1e242d;
+      --line: #2a323d;
+      --line-strong: #3a4552;
+      --text: #eef2f6;
+      --muted: #c4cdd6;
+      --lead: #43b6c3;
+      --focus: #ffcd86;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 28px clamp(18px, 4vw, 52px);
+      background: var(--bg);
+      color: var(--text);
+      font: 16px/1.5 "Segoe UI Variable Text", "Segoe UI", sans-serif;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 32px;
+      line-height: 1.15;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 20px;
+    }
+
+    p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      text-wrap: pretty;
+    }
+
+    .hint {
+      font-size: 14px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(240px, 320px);
+      gap: 24px;
+      margin-top: 32px;
+    }
+
+    /* The preview stays in view and never grows taller than the window. */
+    .preview {
+      position: sticky;
+      top: 20px;
+      display: grid;
+      align-self: start;
+      align-content: safe center;
+      justify-items: center;
+      height: min(560px, calc(100vh - 48px));
+      overflow: auto;
+      padding: 24px;
+      border: 1px solid var(--line);
+      border-radius: 2px;
+      background: var(--sample-ground);
+    }
+
+    /* All sample text is sized in em, so the slider scales it together. */
+    .preview-card {
+      width: 100%;
+      max-width: 560px;
+      padding: 24px;
+      border: 2px solid var(--sample-line);
+      border-radius: 2px;
+      background: var(--sample-card);
+      color: var(--sample-text);
+      font-size: 18px;
+    }
+
+    .preview-card h2 {
+      color: var(--sample-accent);
+      font-size: 1.5em;
+      line-height: 1.25;
+    }
+
+    .preview-card p {
+      margin-top: 0.5em;
+      color: inherit;
+      font-size: 1em;
+    }
+
+    /* Replace these colours: one set per option on each ground. */
+    .preview[data-choice="a"][data-ground="dark"] {
+      --sample-ground: #1d242d;
+      --sample-card: #12171e;
+      --sample-line: #3a4552;
+      --sample-text: #dbe2e9;
+      --sample-accent: #a9c3d6;
+    }
+
+    .preview[data-choice="b"][data-ground="dark"] {
+      --sample-ground: #0d4149;
+      --sample-card: #041f24;
+      --sample-line: #43d5e6;
+      --sample-text: #f2feff;
+      --sample-accent: #5ee7f5;
+    }
+
+    .preview[data-choice="c"][data-ground="dark"] {
+      --sample-ground: #44302a;
+      --sample-card: #261b17;
+      --sample-line: #d19b6b;
+      --sample-text: #f7e9dd;
+      --sample-accent: #f2b982;
+    }
+
+    .preview[data-choice="a"][data-ground="light"] {
+      --sample-ground: #dfe4e9;
+      --sample-card: #ffffff;
+      --sample-line: #b6c0ca;
+      --sample-text: #2b343d;
+      --sample-accent: #385568;
+    }
+
+    .preview[data-choice="b"][data-ground="light"] {
+      --sample-ground: #b9eef4;
+      --sample-card: #ffffff;
+      --sample-line: #008fa0;
+      --sample-text: #07181b;
+      --sample-accent: #00697a;
+    }
+
+    .preview[data-choice="c"][data-ground="light"] {
+      --sample-ground: #f0dcc8;
+      --sample-card: #fffaf4;
+      --sample-line: #b9763f;
+      --sample-text: #3b2a20;
+      --sample-accent: #8a4513;
+    }
+
+    .side {
+      padding: 20px;
+      border: 1px solid var(--line);
+      border-radius: 2px;
+      background: var(--panel);
+    }
+
+    .question + .question {
+      margin-top: 28px;
+    }
+
+    .options {
+      display: grid;
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    .option {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 2px;
+      background: var(--option);
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .option:hover {
+      border-color: var(--line-strong);
+    }
+
+    .option strong,
+    .option span {
+      display: block;
+    }
+
+    .option .note {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .field {
+      display: block;
+      width: 100%;
+      margin-top: 14px;
+      padding: 10px 12px;
+      border: 1px solid var(--line-strong);
+      border-radius: 2px;
+      background: var(--bg);
+      color: inherit;
+      font: inherit;
+      resize: vertical;
+    }
+
+    .controls {
+      display: grid;
+      gap: 14px;
+      margin-top: 28px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line-strong);
+      font-size: 14px;
+    }
+
+    .controls p {
+      margin: 0;
+    }
+
+    .control-row {
+      display: grid;
+      grid-template-columns: 6.5em minmax(0, 1fr) 3.5em;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .switch {
+      display: inline-flex;
+      justify-self: start;
+      border: 1px solid var(--line-strong);
+      border-radius: 2px;
+    }
+
+    .switch button {
+      padding: 6px 14px;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .switch button[aria-pressed="true"] {
+      background: var(--text);
+      color: var(--bg);
+    }
+
+    .slider {
+      width: 100%;
+      height: 32px;
+      margin: 0;
+      accent-color: var(--lead);
+    }
+
+    output {
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Narrow windows stack the preview above the panel. */
+    @media (max-width: 760px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .preview {
+        position: static;
+        height: auto;
+        min-height: 320px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <!-- Replace the heading and the summary. Keep the hint. -->
+    <h1>Board starter</h1>
+    <p>Large preview with a side panel for choices.</p>
+    <p class="hint">Click to choose. Right-click to reject all. The selected option is kept if nothing is clicked.</p>
+  </header>
+
+  <main class="layout">
+    <!-- Replace this sample card with the work under review. -->
+    <section class="preview" aria-label="Preview" data-choice="a" data-ground="dark">
+      <div class="preview-card">
+        <h2 id="preview-title">Quiet preview</h2>
+        <p id="preview-copy">Restrained contrast and generous spacing.</p>
+      </div>
+    </section>
+
+    <aside class="side">
+      <!-- Replace these questions and options. data-rec marks the default. -->
+      <section class="question">
+        <h2>Q1. Which treatment fits?</h2>
+        <p>Each option changes the preview.</p>
+        <div class="options">
+          <button class="option" type="button" data-q="Q1" data-opt="a" data-rec>
+            <strong>a. Quiet</strong>
+            <span class="note">Restrained contrast</span>
+          </button>
+          <button class="option" type="button" data-q="Q1" data-opt="b">
+            <strong>b. Bright</strong>
+            <span class="note">Vivid accent</span>
+          </button>
+          <button class="option" type="button" data-q="Q1" data-opt="c">
+            <strong>c. Warm</strong>
+            <span class="note">Soft highlight</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="question">
+        <h2>Q2. What should change?</h2>
+        <textarea class="field" data-q="Q2" data-text rows="4" placeholder="Type an answer" aria-label="Q2 answer"></textarea>
+      </section>
+
+      <!-- Preview-only controls have no data-q, so they never record an answer. -->
+      <div class="controls">
+        <div>
+          <strong>Preview-only controls</strong>
+          <p>These do not record an answer.</p>
+        </div>
+        <div class="control-row">
+          <span id="ground-label">Ground</span>
+          <div class="switch" role="group" aria-labelledby="ground-label">
+            <button type="button" data-set-ground="dark" aria-pressed="true">Dark</button>
+            <button type="button" data-set-ground="light" aria-pressed="false">Light</button>
+          </div>
+        </div>
+        <div class="control-row">
+          <label for="size">Sample size</label>
+          <input class="slider" id="size" type="range" min="14" max="30" value="18">
+          <output id="size-value" for="size">18 px</output>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const preview = document.querySelector('.preview');
+    const card = document.querySelector('.preview-card');
+    const title = document.querySelector('#preview-title');
+    const copy = document.querySelector('#preview-copy');
+    const size = document.querySelector('#size');
+    const sizeValue = document.querySelector('#size-value');
+    const groundButtons = document.querySelectorAll('[data-set-ground]');
+
+    // Replace with the sample text for each Q1 option.
+    const choices = {
+      a: {
+        title: 'Quiet preview',
+        copy: 'Restrained contrast and generous spacing.'
+      },
+      b: {
+        title: 'Bright preview',
+        copy: 'Higher contrast with a vivid accent.'
+      },
+      c: {
+        title: 'Warm preview',
+        copy: 'Soft surfaces and a warmer highlight.'
+      }
+    };
+
+    // The viewer marks the chosen or default option with data-dfd="selected".
+    function updatePreview() {
+      const selected = document.querySelector('[data-q="Q1"][data-dfd="selected"]');
+      const fallback = document.querySelector('[data-q="Q1"][data-rec]');
+      const key = (selected || fallback).dataset.opt;
+      preview.dataset.choice = key;
+      title.textContent = choices[key].title;
+      copy.textContent = choices[key].copy;
+    }
+
+    const observer = new MutationObserver(updatePreview);
+    observer.observe(document.body, {
+      attributes: true,
+      subtree: true,
+      attributeFilter: ['data-dfd']
+    });
+    updatePreview();
+
+    for (const button of groundButtons) {
+      button.addEventListener('click', () => {
+        preview.dataset.ground = button.dataset.setGround;
+        for (const other of groundButtons) {
+          other.setAttribute('aria-pressed', other === button);
+        }
+      });
+    }
+
+    size.addEventListener('input', () => {
+      card.style.fontSize = `${size.value}px`;
+      sizeValue.value = `${size.value} px`;
+    });
+  </script>
+</body>
+</html>

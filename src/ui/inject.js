@@ -142,8 +142,8 @@
         outline-offset: 3px !important;
         box-shadow: 0 0 0 7px rgba(67, 182, 195, .22) !important;
       }
-      [data-dfd="dim"] { opacity: .5 !important; }
-      [data-dfd="dim"]:hover { opacity: .85 !important; }
+      [data-dfd="dim"] { opacity: .75 !important; }
+      [data-dfd="dim"]:hover { opacity: 1 !important; }
       [data-dfd="denied"] {
         opacity: .4 !important;
         outline: 2px dashed #EF6A70 !important;

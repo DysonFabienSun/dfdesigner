@@ -16,9 +16,13 @@ DFDesigner is a local viewer for design passes. Use `dfd` if it is on PATH. Othe
 - Run `dfd show <folder|file>` to open the pass in the native DFShell viewer. If the window is in the background, its taskbar button glows. Use `--project NAME`, `--subject NAME`, or `--title NAME` to override an inferred label. `--no-window` registers the pass and captures HTML snapshots without opening the window.
 - Use `dfd open` to open or focus the viewer and start or restart its server as needed. Use `dfd stop` to stop the server. When the owner needs to restart the viewer after code changes, point them to the DFDesigner Start menu shortcut, which runs `dfd open`.
 
+## Board starters
+
+Copy `reference/board-questions.html` when choices should run down the page. Copy `reference/board-preview.html` when a large preview should stay beside a side panel. Replace the neutral sample content, keep native buttons, and retain the short interaction hint. New boards do not label or badge the default option as recommended.
+
 ## Read picks
 
-Mark each board option with `data-q="Q1"` and `data-opt="a"`. Add `data-rec` to the recommended option. When the owner replies `picks`, read `selections.yaml` beside the board. An unclicked question uses its recommendation.
+Mark each board option with `data-q="Q1"` and `data-opt="a"`. Add `data-rec` to the default option. When the owner replies `picks`, read `selections.yaml` beside the board. An unclicked question with `data-rec` takes that default as the owner's answer, with no follow-up question; recap it as `Q2c (default)`. A question without `data-rec` and without a default from chat is unanswered, so ask.
 
 Options come first; text fields are rare. Use one only when the answer can't be listed, such as a name, a memory or a wording. Write `<textarea data-q="Q2" data-text></textarea>` (or `<input data-q="Q2" data-text>` for a few words) with a visible label, at most one per question. It needs no script or styling, and saves as the owner types. The viewer adds the look, so snapshots show a plain browser field. Don't add a button or a copy step.
 

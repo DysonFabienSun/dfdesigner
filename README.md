@@ -48,14 +48,14 @@ items:
 
 Each `dfd show` refreshes the PNG for every HTML item under `.dfd/snapshots/`. Copy board resources into the pass to preserve the live board as well.
 
-Give each choice a question and option, and add `data-rec` to the recommended choice:
+Copy one of the self-contained starters in `skills/dfdesigner/reference/`. Use `board-questions.html` for questions down the page and `board-preview.html` for a large preview with a side panel. Replace the neutral sample content, keep the interaction hint, and give each native button a question and option. Add `data-rec` to the default option. New boards do not label or badge the default:
 
 ```html
 <button data-q="Q1" data-opt="a">Stack</button>
 <button data-q="Q1" data-opt="b" data-rec>Columns</button>
 ```
 
-The recommendation appears selected until the owner saves a choice. Left-click to save a choice in `selections.yaml`. Left-click the same saved choice again to clear it and show the recommendation again. Right-click any option to deny the whole question, or right-click again to clear the denial.
+The default appears selected until the owner saves a choice, and other options fade to 75% until hovered. Left-click to save a choice in `selections.yaml`. Left-click the same saved choice again to clear it and show the default again. Right-click any option to deny the whole question, or right-click again to clear the denial.
 
 When no set of options fits, add a text field. It can stand alone or sit beside a question's options:
 
@@ -66,6 +66,6 @@ When no set of options fits, add a text field. It can stand alone or sit beside 
 
 It saves as the owner types and needs no styling. The answer is stored as `Q2: { text: … }`, or as `Q2: { option: a, text: … }` when an option is picked too.
 
-When the owner replies `picks` in chat, read `selections.yaml` for the saved choices and use the recommendation for questions with no entry. The owner's chat reply overrides the file.
+When the owner replies `picks` in chat, read `selections.yaml` for the saved choices and use the default for questions with no entry. The owner's chat reply overrides the file.
 
 See [the behavior spec](SPEC.md) and [plan status](plans/README.md).

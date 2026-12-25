@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Replace the title. -->
+  <title>DFDesigner board starter · questions</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0e13;
+      --panel: #171c23;
+      --line: #2a323d;
+      --line-strong: #3a4552;
+      --text: #eef2f6;
+      --muted: #c4cdd6;
+      --focus: #ffcd86;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 32px clamp(18px, 4vw, 52px) 64px;
+      background: var(--bg);
+      color: var(--text);
+      font: 16px/1.5 "Segoe UI Variable Text", "Segoe UI", sans-serif;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 32px;
+      line-height: 1.15;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 21px;
+    }
+
+    p {
+      max-width: 70ch;
+      margin: 6px 0 0;
+      color: var(--muted);
+      text-wrap: pretty;
+    }
+
+    .hint {
+      font-size: 14px;
+    }
+
+    section {
+      margin-top: 32px;
+    }
+
+    .options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    .option {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 2px;
+      background: var(--panel);
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .option:hover {
+      border-color: var(--line-strong);
+    }
+
+    .option strong,
+    .option span {
+      display: block;
+    }
+
+    .option .note {
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .option .sample {
+      height: 54px;
+      margin-top: 14px;
+      border-radius: 2px;
+    }
+
+    /* Replace these colours with the samples under review. */
+    .sample-a {
+      background: #29333e;
+    }
+
+    .sample-b {
+      background: #43b6c3;
+    }
+
+    .sample-c {
+      background: #d19b6b;
+    }
+
+    .field {
+      display: block;
+      width: 100%;
+      margin-top: 14px;
+      padding: 10px 12px;
+      border: 1px solid var(--line-strong);
+      border-radius: 2px;
+      background: var(--panel);
+      color: inherit;
+      font: inherit;
+      resize: vertical;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <!-- Replace the heading and the summary. Keep the hint. -->
+    <h1>Board starter</h1>
+    <p>Questions and choices arranged down the page.</p>
+    <p class="hint">Click to choose. Right-click to reject all. The selected option is kept if nothing is clicked.</p>
+  </header>
+
+  <!-- Replace each question and its options. data-rec marks the default. -->
+  <section>
+    <h2>Q1. Which direction fits the work?</h2>
+    <p>Each sample shows one direction.</p>
+    <div class="options">
+      <button class="option" type="button" data-q="Q1" data-opt="a" data-rec>
+        <strong>a. Quiet</strong>
+        <span class="note">Restrained contrast and generous spacing.</span>
+        <span class="sample sample-a"></span>
+      </button>
+      <button class="option" type="button" data-q="Q1" data-opt="b">
+        <strong>b. Bright</strong>
+        <span class="note">Higher contrast with a vivid accent.</span>
+        <span class="sample sample-b"></span>
+      </button>
+      <button class="option" type="button" data-q="Q1" data-opt="c">
+        <strong>c. Warm</strong>
+        <span class="note">Soft surfaces and a warmer highlight.</span>
+        <span class="sample sample-c"></span>
+      </button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Q2. Which structure should it use?</h2>
+    <div class="options">
+      <button class="option" type="button" data-q="Q2" data-opt="a">
+        <strong>a. Compact</strong>
+        <span class="note">Keep related controls together.</span>
+      </button>
+      <button class="option" type="button" data-q="Q2" data-opt="b" data-rec>
+        <strong>b. Spacious</strong>
+        <span class="note">Give each decision room to breathe.</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- Keep a text field only when the answer cannot be listed. -->
+  <section>
+    <h2>Q3. What should change?</h2>
+    <p>A text answer can accompany or replace a choice.</p>
+    <textarea class="field" data-q="Q3" data-text rows="3" placeholder="Type an answer" aria-label="Q3 answer"></textarea>
+  </section>
+</body>
+</html>
