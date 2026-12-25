@@ -46,6 +46,9 @@ The DFDesigner data folder holds `registry.json` for registered passes, `state.j
 ## Selections (optional)
 - Boards may mark options with `data-q="Q1" data-opt="b"`, and the recommended option with `data-rec`. The recommendation shows as selected until the owner records a choice; it is never written to the file.
 - Left-click records an option in `selections.yaml` next to the board (clicking it again clears it). Right-click on any option denies the whole question (`Q1: deny`); right-click again clears it, and a left-click picks an option instead.
+- A question can take typed text: `<textarea data-q="Q1" data-text></textarea>` or a one-line `<input>` with the same attributes, one per question. It saves shortly after the owner stops typing and when they leave the field, shows `Saved` below it, and says so if saving fails. Clearing it removes the answer. Escape leaves the field before it leaves the board.
+- Text is an answer like a click. Alone it is saved as `Q1: { text: … }`. On a question that also has options it sits beside the choice as `Q1: { option: b, text: … }`, and neither change discards the other. Without a clicked option the text is the answer and the recommendation no longer applies. A question without text keeps the plain `Q1: b` form.
+- The board script gives the field a default look that takes the board's own colours and font. Any style in the board overrides it.
 - Selected, dimmed (the other options of an answered question) and denied options are styled clearly apart.
 - Agents read `selections.yaml` only when the owner points to it, normally by replying `picks` (DFDesign `standards/ids.md`). The chat reply is the authority when the two differ; a denied question with no instruction in chat is asked about, never guessed.
 

@@ -4,11 +4,67 @@
   const send = (type, values = {}) => window.parent.postMessage({ type, ...values }, viewerOrigin);
 
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && !event.defaultPrevented) send('dfd-escape');
+    if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+    // Escape leaves a text answer before it leaves the board.
+    if (event.target instanceof Element && event.target.matches(textSelector)) event.target.blur();
+    else send('dfd-escape');
   });
 
   const optionSelector = '[data-q][data-opt]';
+  const textSelector = 'textarea[data-q][data-text], input[data-q][data-text]';
   let selections = {};
+  const answer = q => {
+    const saved = Object.hasOwn(selections, q) ? selections[q] : {};
+    return typeof saved === 'string' ? { option: saved } : saved;
+  };
+  // Text the viewer hasn't confirmed yet, by question.
+  const unsaved = new Map();
+  const textTimers = new Map();
+
+  function saveText(field) {
+    const { q } = field.dataset;
+    clearTimeout(textTimers.get(q));
+    textTimers.delete(q);
+    if (unsaved.has(q)) send('dfd-text', { question: q, text: unsaved.get(q) });
+  }
+
+  function typed(event) {
+    const field = event.target;
+    // Wait for the input method to finish a word, so half-typed pinyin is never saved.
+    if (!(field instanceof Element) || !field.matches(textSelector) || event.isComposing) return;
+    const { q } = field.dataset;
+    unsaved.set(q, field.value);
+    showText(field, '');
+    clearTimeout(textTimers.get(q));
+    textTimers.set(q, setTimeout(saveText, 400, field));
+  }
+
+  function showText(field, message) {
+    let status = field.nextElementSibling;
+    if (!status?.hasAttribute('data-dfd-text-status')) {
+      if (!message) return;
+      status = document.createElement('small');
+      status.setAttribute('data-dfd-text-status', '');
+      status.setAttribute('role', 'status');
+      field.after(status);
+    }
+    if (status.textContent !== message) status.textContent = message;
+  }
+
+  function applyText() {
+    for (const field of document.querySelectorAll(textSelector)) {
+      const { q } = field.dataset;
+      const { text = '' } = answer(q);
+      if (unsaved.get(q)?.trim() === text) {
+        unsaved.delete(q);
+        showText(field, text ? 'Saved' : '');
+      }
+      // Never replace what the owner is typing.
+      if (!unsaved.has(q) && field !== document.activeElement && field.value !== text) field.value = text;
+      if (text) field.dataset.dfd = 'selected';
+      else field.removeAttribute('data-dfd');
+    }
+  }
 
   function openExternal(event) {
     if (!event.isTrusted || event.defaultPrevented) return;
@@ -28,17 +84,19 @@
     const selected = new Map();
     for (const option of options) {
       const { q, opt } = option.dataset;
-      if (Object.hasOwn(selections, q) ? selections[q] === opt : option.hasAttribute('data-rec')) {
+      if (Object.hasOwn(selections, q) ? answer(q).option === opt : option.hasAttribute('data-rec')) {
         selected.set(q, opt);
       }
     }
     for (const option of options) {
       const { q, opt } = option.dataset;
-      option.toggleAttribute('data-dfd-explicit', selections[q] === opt);
-      if (selections[q] === 'deny') option.dataset.dfd = 'denied';
-      else if (selected.has(q)) option.dataset.dfd = selected.get(q) === opt ? 'selected' : 'dim';
+      const saved = answer(q);
+      option.toggleAttribute('data-dfd-explicit', saved.option === opt);
+      if (saved.option === 'deny') option.dataset.dfd = 'denied';
+      else if (selected.has(q) || saved.text) option.dataset.dfd = selected.get(q) === opt ? 'selected' : 'dim';
       else option.removeAttribute('data-dfd');
     }
+    applyText();
   }
 
   function declaredWidth() {
@@ -91,6 +149,27 @@
         outline: 2px dashed #EF6A70 !important;
         outline-offset: 3px !important;
       }
+      :where(textarea, input)[data-dfd="selected"] {
+        outline-width: 2px !important;
+        outline-offset: 0 !important;
+        box-shadow: none !important;
+      }
+      :where([data-q][data-text]) {
+        box-sizing: border-box;
+        display: block;
+        width: 100%;
+        padding: 8px 10px;
+        border: 1px solid color-mix(in srgb, currentColor 32%, transparent);
+        border-radius: 6px;
+        background: color-mix(in srgb, currentColor 6%, transparent);
+        color: inherit;
+        font: inherit;
+        resize: vertical;
+      }
+      :where(textarea[data-q][data-text]) { field-sizing: content; min-height: 2.9em; max-height: 60vh; }
+      :where([data-q][data-text])::placeholder { color: inherit; opacity: .55; }
+      :where([data-q][data-text]:focus-visible) { outline: 2px solid #43B6C3; outline-offset: 0; }
+      [data-dfd-text-status] { display: block; min-height: 1.4em; font-size: 12px; opacity: .7; }
     `;
     document.head.append(style);
 
@@ -149,13 +228,18 @@
         selections = event.data.selections;
         applySelections();
         if (event.data.explorer) addExplorerActions(event.data.explorer);
+      } else if (event.data?.type === 'dfd-text-failed') {
+        for (const field of document.querySelectorAll(textSelector)) {
+          if (field.dataset.q === event.data.question && unsaved.has(field.dataset.q)) showText(field, 'Not saved. Copy this text before leaving.');
+        }
       } else if (event.data?.type === 'dfd-explorer-result') {
         const status = explorerStatus.get(event.data.id);
         if (status) status.textContent = event.data.error;
       }
     });
     function pick(event) {
-      const option = event.target instanceof Element && event.target.closest(optionSelector);
+      if (!(event.target instanceof Element) || event.target.closest(textSelector)) return;
+      const option = event.target.closest(optionSelector);
       if (!option) return;
       const { q, opt } = option.dataset;
       const deny = event.type === 'contextmenu';
@@ -164,6 +248,11 @@
     }
     document.addEventListener('click', pick);
     document.addEventListener('contextmenu', pick);
+    document.addEventListener('input', typed);
+    document.addEventListener('compositionend', typed);
+    document.addEventListener('focusout', event => {
+      if (event.target instanceof Element && event.target.matches(textSelector)) saveText(event.target);
+    });
     window.addEventListener('click', openExternal);
     window.addEventListener('auxclick', openExternal);
     applySelections();

@@ -7,6 +7,17 @@ import { createQueue, writeAtomic } from './storage.mjs';
 const comment = "# Written by DFDesigner. The owner's chat reply overrides this file.\n";
 const queues = new Map();
 
+// An answer is an option ("b", "deny") or, once the owner has typed, a map with the text and any option.
+function validAnswer(answer) {
+  if (typeof answer === 'string') return true;
+  return answer instanceof Map && typeof answer.get('text') === 'string' &&
+    (!answer.has('option') || typeof answer.get('option') === 'string') &&
+    [...answer.keys()].every(key => key === 'text' || key === 'option');
+}
+
+const plain = questions => Object.fromEntries([...questions].map(([question, answer]) =>
+  [question, answer instanceof Map ? Object.fromEntries(answer) : answer]));
+
 async function read(folder) {
   const file = await safePassFile(folder, 'selections.yaml');
   if (file.status === 404) return new Map();
@@ -19,7 +30,7 @@ async function read(folder) {
   for (const [item, questions] of records) {
     if (item === 'updated') continue;
     if (typeof item !== 'string' || !(questions instanceof Map) ||
-        [...questions].some(([question, option]) => typeof question !== 'string' || typeof option !== 'string')) {
+        [...questions].some(([question, answer]) => typeof question !== 'string' || !validAnswer(answer))) {
       throw new Error('Invalid selections.yaml item');
     }
   }
@@ -35,10 +46,21 @@ function timestamp(date) {
 }
 
 export async function getSelections(folder, item) {
-  return Object.fromEntries((await read(folder)).get(item) ?? []);
+  return plain((await read(folder)).get(item) ?? new Map());
 }
 
 export function toggleSelection(folder, item, question, option) {
+  return update(folder, item, question, answer => ({
+    ...answer,
+    option: answer.option === option ? undefined : option,
+  }));
+}
+
+export function setText(folder, item, question, text) {
+  return update(folder, item, question, answer => ({ ...answer, text: text.trim() || undefined }));
+}
+
+function update(folder, item, question, change) {
   const key = path.resolve(folder).toLowerCase();
   if (!queues.has(key)) queues.set(key, { enqueue: createQueue(), pending: 0 });
   const queue = queues.get(key);
@@ -46,14 +68,17 @@ export function toggleSelection(folder, item, question, option) {
   return queue.enqueue(async () => {
     const records = await read(folder);
     const questions = records.get(item) ?? new Map();
-    if (questions.get(question) === option) questions.delete(question);
-    else questions.set(question, option);
+    const saved = questions.get(question);
+    const { option, text } = change(saved instanceof Map ? Object.fromEntries(saved) : { option: saved });
+    if (text !== undefined) questions.set(question, new Map(option === undefined ? [['text', text]] : [['option', option], ['text', text]]));
+    else if (option !== undefined) questions.set(question, option);
+    else questions.delete(question);
     if (questions.size) records.set(item, questions);
     else records.delete(item);
     records.delete('updated');
     const next = new Map([['updated', timestamp(new Date())], ...records]);
     await writeAtomic(path.join(folder, 'selections.yaml'), comment + stringify(next));
-    return Object.fromEntries(questions);
+    return plain(questions);
   }).finally(() => {
     if (--queue.pending === 0) queues.delete(key);
   });

@@ -108,7 +108,7 @@ window.addEventListener('keydown', event => {
 window.addEventListener('message', event => {
   const board = boardFrame();
   if (!board || event.origin !== boardOrigin || event.source !== board.frame.contentWindow) return;
-  const { type, question, option, url } = event.data ?? {};
+  const { type, question, option, text, url } = event.data ?? {};
   if (type === 'dfd-fit') return setBoardFit(event.data);
   if (type === 'dfd-escape') return backToPass();
   if (type === 'dfd-open-external') {
@@ -127,14 +127,17 @@ window.addEventListener('message', event => {
       .then(() => reply(''), error => reply(error.message));
     return;
   }
-  if (type !== 'dfd-restore' && type !== 'dfd-select') return;
+  if (type !== 'dfd-restore' && type !== 'dfd-select' && type !== 'dfd-text') return;
   selectionQueue = selectionQueue.then(async () => {
     const url = '/api/pass/' + board.id + '/selections';
     const result = type === 'dfd-restore'
       ? await api(url + '?item=' + encodeURIComponent(board.item))
-      : await api(url, { item: board.item, question, option });
+      : await api(url, { item: board.item, question, ...(type === 'dfd-text' ? { text } : { option }) });
     if (board === boardFrame()) event.source.postMessage({ type: 'dfd-selections', ...result }, boardOrigin);
-  }).catch(error => console.error('Could not load or save selections:', error));
+  }).catch(error => {
+    console.error('Could not load or save selections:', error);
+    if (type === 'dfd-text' && board === boardFrame()) event.source.postMessage({ type: 'dfd-text-failed', question }, boardOrigin);
+  });
 });
 
 try {

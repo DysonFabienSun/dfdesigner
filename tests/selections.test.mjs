@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import test from 'node:test';
-import { getSelections, toggleSelection } from '../src/selections.mjs';
+import { getSelections, setText, toggleSelection } from '../src/selections.mjs';
 
 async function fixture(t) {
   const scratch = path.resolve('.scratch/2026-12-09-001');
@@ -52,4 +52,23 @@ test('records, clears and replaces a denied question', async t => {
   await toggleSelection(folder, item, 'Q2', 'deny');
   assert.deepEqual(await toggleSelection(folder, item, 'Q2', 'a'), { Q2: 'a' });
   assert.deepEqual(await getSelections(folder, item), { Q2: 'a' });
+});
+
+test('keeps typed text beside an option, and each survives a change to the other', async t => {
+  const folder = await fixture(t);
+  const item = 'board.html';
+  const yaml = path.join(folder, 'selections.yaml');
+  const text = '两行：yes\n"no": # not a comment';
+
+  assert.deepEqual(await setText(folder, item, 'Q1', '  ' + text + '\n'), { Q1: { text } });
+  assert.deepEqual(await getSelections(folder, item), { Q1: { text } });
+  assert.deepEqual(await toggleSelection(folder, item, 'Q1', 'deny'), { Q1: { option: 'deny', text } });
+  assert.deepEqual(await toggleSelection(folder, item, 'Q1', 'b'), { Q1: { option: 'b', text } });
+  assert.deepEqual(await getSelections(folder, item), { Q1: { option: 'b', text } });
+  assert.deepEqual(await toggleSelection(folder, item, 'Q1', 'b'), { Q1: { text } });
+  await toggleSelection(folder, item, 'Q1', 'a');
+  assert.deepEqual(await setText(folder, item, 'Q1', ' '), { Q1: 'a' });
+  assert.match(await readFile(yaml, 'utf8'), /^  Q1: a$/m);
+  await toggleSelection(folder, item, 'Q1', 'a');
+  assert.deepEqual(await setText(folder, item, 'Q2', ''), {});
 });

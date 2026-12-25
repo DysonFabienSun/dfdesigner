@@ -55,6 +55,15 @@ Give each choice a question and option, and add `data-rec` to the recommended ch
 
 The recommendation appears selected until the owner saves a choice. Left-click to save a choice in `selections.yaml`. Left-click the same saved choice again to clear it and show the recommendation again. Right-click any option to deny the whole question, or right-click again to clear the denial.
 
+When no set of options fits, add a text field. It can stand alone or sit beside a question's options:
+
+```html
+<label for="q2">Q2 What should the empty state say?</label>
+<textarea id="q2" data-q="Q2" data-text placeholder="Type an answer"></textarea>
+```
+
+It saves as the owner types and needs no styling. The answer is stored as `Q2: { text: … }`, or as `Q2: { option: a, text: … }` when an option is picked too.
+
 When the owner replies `picks` in chat, read `selections.yaml` for the saved choices and use the recommendation for questions with no entry. The owner's chat reply overrides the file.
 
 See [the behavior spec](SPEC.md) and [plan status](plans/README.md).

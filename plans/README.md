@@ -24,6 +24,7 @@ Status board for this repository. One plan is `in progress` at a time. Statuses:
 | P18 | [Sidebar: project icons, drag order, band rail](018-sidebar-icons-order-rail.md) | done | 2026-12-12 | Accepted after R2; hover fix by planner |
 | P19 | [`dfd show` glows on the taskbar instead of taking focus](019-show-glows-in-background.md) | done | 2026-12-12 | Accepted after R1; visible cases confirmed by owner |
 | P20 | [Narrow pane hint](020-narrow-pane-hint.md) | done | 2026-12-16 | Accepted after R4; Q10–Q11 owner revisions to the edge |
+| P21 | [Text answers on boards](021-text-answers.md) | done | 2026-12-25 | Planner-implemented at the owner's request |
 
 ## Ideas
 <!-- One line each, numbered F1, F2, … and never renumbered. When promoted, mark it "→ P<N>". -->

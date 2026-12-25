@@ -15,7 +15,7 @@ import { explorerManifest, explorerTarget, openExplorer } from './explorer.mjs';
 import { externalUrl, openExternal } from './external.mjs';
 import { createEvents } from './events.mjs';
 import { capturePass } from './snapshots.mjs';
-import { getSelections, toggleSelection } from './selections.mjs';
+import { getSelections, setText, toggleSelection } from './selections.mjs';
 import { createPassWatcher } from './watch.mjs';
 import { sourceVersion } from './version.mjs';
 
@@ -163,8 +163,11 @@ async function selections(request, response, id) {
     const explorer = manifest?.actions.map(({ id, label }) => ({ id, label }));
     return json(response, 200, { selections: await getSelections(pass.path, item), explorer });
   }
+  if (typeof body?.question === 'string' && typeof body.text === 'string' && body.option === undefined) {
+    return json(response, 200, { selections: await setText(pass.path, item, body.question, body.text) });
+  }
   if (typeof body?.question !== 'string' || typeof body?.option !== 'string') {
-    return json(response, 400, { error: 'Expected a question and option.' });
+    return json(response, 400, { error: 'Expected a question and an option or text.' });
   }
   return json(response, 200, { selections: await toggleSelection(pass.path, item, body.question, body.option) });
 }
