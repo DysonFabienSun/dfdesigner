@@ -1,5 +1,7 @@
 # DFDesigner
 
+<img src="assets/icon/dfdesigner-256.svg" alt="DFDesigner icon" width="72">
+
 **DFDesigner, DFD (or `dfd`) for short, is a Windows viewer for the designs your coding agent makes.** Your agent shows you options, you click the ones you like, and it reads your choices.
 
 ![DFDesigner showing two design questions, with one option selected in each](assets/readme/viewer.png)
