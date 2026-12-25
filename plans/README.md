@@ -30,6 +30,7 @@ Status board for this repository. One plan is `in progress` at a time. Statuses:
 | P24 | [Foldable header and viewer cleanup](024-viewer-cleanup.md) | done | 2026-12-25 | Accepted after R1 |
 | P25 | [Keep the open page while the viewer is in front](025-keep-the-open-page.md) | done | 2026-12-25 | Planner-implemented at the owner's request |
 | P26 | [English and Simplified Chinese](026-localization.md) | done | 2026-12-25 | Planner-implemented at the owner's request |
+| P27 | [Tags that match what agents say](027-matching-tags.md) | done | 2026-12-25 | Planner-implemented at the owner's request |
 
 ## Ideas
 <!-- One line each, numbered F1, F2, … and never renumbered. When promoted, mark it "→ P<N>". -->

@@ -28,14 +28,26 @@ function words(name) {
   return text.replace(/\p{L}/u, letter => letter.toUpperCase());
 }
 
+// A leading number becomes the tag: `06-crops` is 06. A letter makes it an ID that can be quoted
+// in chat, so `d06-crops` and `D6 Crops` are both D6.
 export function displayName(name) {
-  const ordinal = /^(\d+[a-z]?)[-_ ](.+)$/i.exec(name);
-  if (ordinal) return { text: words(ordinal[2]), tag: ordinal[1] };
+  const lead = /^([a-z]?)(\d+)([a-z]?)[-_ ](.+)$/i.exec(name);
+  if (lead) {
+    const [, letter, number, revision, rest] = lead;
+    const tag = letter ? letter.toUpperCase() + Number(number) + revision.toLowerCase() : number + revision;
+    return { text: words(rest), tag };
+  }
   return { text: /\p{Lu}| |^\d+$/u.test(name) ? name : words(name), tag: '' };
 }
 
 export function subjectName(subject) {
   return subject.split('/').map(segment => displayName(segment).text).join(' / ');
+}
+
+// Where a pass is in the sidebar, in the words shown there.
+export function sidebarPlace({ project, subject, title }) {
+  const { text, tag } = displayName(title);
+  return [project, subject && subjectName(subject), tag ? `${text} · ${tag}` : text].filter(Boolean).join(' › ');
 }
 
 const shortDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });

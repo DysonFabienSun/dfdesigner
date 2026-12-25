@@ -21,6 +21,10 @@ One place to see what agents make for review: HTML boards, images, GIFs and vide
 - The app lists only registered passes. It does not scan folders on its own.
 - On show, the app saves a PNG snapshot of each HTML item, so the pass keeps a record of what the owner saw even if shared files (tokens, generators) change later. Copying shared files into a pass to freeze it is optional and done by the agent that writes the board, not by the app.
 
+## Names and tags
+- A pass shows its name in words. A number at the start of its folder name or title becomes a tag in the sidebar and after the project in the header: `06-crops` has the tag `06`. One letter before the number makes it an ID, shown without leading zeros: `d06b-crops` has the tag `D6b`.
+- `dfd show` prints the pass ID on standard output and the pass's place in the sidebar on standard error, so an agent can name it exactly as shown.
+
 ## Language
 - The viewer is in English or Simplified Chinese. It follows the system language until someone chooses: the globe button at the right of the app title switches between the two, and `dfd language [system|en|zh-CN]` reads or sets the choice. The choice is saved in `state.json` and applies to an open viewer at once, without reloading the board.
 - System languages other than Chinese use English. The app name, file and pass names, and board content are never translated. Command-line output and server logs stay English.

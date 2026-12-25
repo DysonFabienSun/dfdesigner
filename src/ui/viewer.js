@@ -115,10 +115,12 @@ function media(pass, item, miniature = false) {
 function header(pass, backLabel, shown) {
   const heading = element('header', 'pass-header');
   const labels = element('div', 'pass-labels');
-  const breadcrumb = element('div', 'breadcrumb', [pass.project, subjectName(pass.subject)].filter(Boolean).join(' / '));
+  const { text, tag } = displayName(pass.title);
+  const place = [pass.project, subjectName(pass.subject)].filter(Boolean).join(' / ');
+  const breadcrumb = element('div', 'breadcrumb', [place, tag].filter(Boolean).join(' · '));
   breadcrumb.title = breadcrumb.textContent;
   labels.append(breadcrumb);
-  const title = element('h1', '', displayName(pass.title).text);
+  const title = element('h1', '', text);
   title.title = title.textContent;
   labels.append(title);
   // One button for both states: the full path when expanded, "Copy path" when compact.

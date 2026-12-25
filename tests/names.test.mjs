@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ago, appFor, displayName, subjectName } from '../src/ui/names.js';
+import { ago, appFor, displayName, sidebarPlace, subjectName } from '../src/ui/names.js';
 
 test('reads pass names as words and retains ordinal tags', () => {
   for (const [name, text, tag = ''] of [
@@ -8,6 +8,13 @@ test('reads pass names as words and retains ordinal tags', () => {
     ['01b-final', 'Final', '01b'],
     ['004-glance-dashboard', 'Glance dashboard', '004'],
     ['0137', '0137'],
+    ['d06-viewer-cleanup', 'Viewer cleanup', 'D6'],
+    ['D4C-sidebar-rail', 'Sidebar rail', 'D4c'],
+    ['p24-r1-review', 'R1 review', 'P24'],
+    ['D6 Viewer cleanup', 'Viewer cleanup', 'D6'],
+    ['v10-homepage', 'Homepage', 'V10'],
+    ['mp3-player', 'Mp3 player'],
+    ['d6', 'D6'],
     ['Media grid', 'Media grid'],
     ['dfdesigner-icon', 'DFDesigner icon'],
     ['preview', 'Preview'],
@@ -16,6 +23,8 @@ test('reads pass names as words and retains ordinal tags', () => {
     assert.deepEqual(displayName(name), { text, tag });
   }
   assert.equal(subjectName('01-previews/02_final-pass'), 'Previews / Final pass');
+  assert.equal(sidebarPlace({ project: 'Recipes', subject: 'passes', title: 'd06-card-layout' }), 'Recipes › Passes › Card layout · D6');
+  assert.equal(sidebarPlace({ project: 'Recipes', subject: '', title: 'cover' }), 'Recipes › Cover');
 });
 
 test('looks up app keys and aliases case-insensitively', () => {

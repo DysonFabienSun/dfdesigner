@@ -9,12 +9,16 @@ DFDesigner, DFD (or `dfd`) for short, is a local viewer for design passes. Run t
 
 ## Show a pass
 
-- Name the pass folder with a lowercase, hyphenated slug of two to four words. The folder name supplies the sidebar title, and a leading number becomes a tag.
+- Name the pass folder with a lowercase, hyphenated slug of two to four words. The folder name supplies the sidebar title, and a leading number or ID becomes a tag: `06-crops` shows as Crops with the tag 06, `d06-crops` as Crops with the tag D6. If you call the pass something in chat, such as D6, P24 or V2, start the folder name with that ID. For an existing folder use `--title "D6 Crops"`.
 - Keep viewable files at the top level. A single HTML board opens full size with the other items in a thumbnail strip. Multiple HTML boards or a media-only pass open in a grid. Use `pass.yaml` to set a pass title, item titles or order.
 - Add `<meta name="dfd-min-width" content="N">` with the smallest width the board needs in pixels (an integer from 320 to 7680): the widest element that cannot wrap or shrink, plus the page's side padding, with no safety margin. Let rows of images and cards wrap so that number stays small; a board that reflows cleanly at any width can leave the tag out. Without it, the viewer estimates fit from clipped content.
 - Before handing over an HTML board, run `dfd show <folder|file> --no-window` and inspect `<pass>/.dfd/snapshots/<file>.png`.
 - Run `dfd show <folder|file>` to open the pass in the native DFShell viewer. If the window is in the background, its taskbar button glows. If the owner is looking at another pass, that page stays open and yours is marked `New` in the sidebar, so name the pass in your message. Use `--project NAME`, `--subject NAME`, or `--title NAME` to override an inferred label. `--no-window` registers the pass and captures HTML snapshots without opening the window.
 - Use `dfd open` to open or focus the viewer and start or restart its server as needed. Use `dfd stop` to stop the server. When the owner needs to restart the viewer after code changes, point them to the DFDesigner Start menu shortcut, which runs `dfd open`.
+
+## Tell the owner where it is
+
+`dfd show` prints a line such as `In the sidebar: Recipes › Card layout · D6`. Whenever you mention a pass in chat, use its name and tag exactly as that line gives them, for example **Card layout · D6**. Don't call it only "the board", "the results page" or a name the sidebar doesn't show. Give every pass you mention in the same reply its own name and tag, and keep a tag unique within its subject: a revision of D6 is D6b.
 
 ## Board starters
 

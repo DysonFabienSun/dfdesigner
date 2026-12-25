@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { BOARD_PORT, DATA_DIR, ensureDataDir, HOST, PORT, URL_BASE } from '../src/config.mjs';
 import { projectError } from '../src/projects.mjs';
+import { sidebarPlace } from '../src/ui/names.js';
 import { serverAction, sourceVersion } from '../src/version.mjs';
 
 const usage = 'Usage: dfd show <folder or file> [--project NAME] [--subject NAME] [--title NAME] [--no-window] [--explorer-manifest PATH] | dfd open | dfd stop | dfd project [<name> ([--color <#RRGGBB|#RGB> [--ground <hex>]] [--icon <png> | --no-icon] [--alias <folder>]... | --clear)] | dfd language [system|en|zh-CN]';
@@ -157,7 +158,11 @@ async function show(args) {
   if (manifest && response.ok && !result.explorerRegistered) {
     throw new Error('Explorer actions require a current DFDesigner server. Run dfd open and retry.');
   }
-  if (result.pass) console.log(result.pass.id);
+  if (result.pass) {
+    // Standard output holds only the ID, which other tools read.
+    console.log(result.pass.id);
+    console.warn('In the sidebar: ' + sidebarPlace(result.pass));
+  }
   if (!response.ok) throw new Error(result.pass ? 'Pass registered, but the viewer could not open. ' + result.error : result.error);
 }
 
