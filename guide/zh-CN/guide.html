@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="dfd-min-width" content="480">
+  <title>DFDesigner 入门指南</title>
+  <link rel="stylesheet" href="../../src/ui/tokens.css">
+  <link rel="stylesheet" href="../guide.css">
+  <script type="module" src="../guide.js"></script>
+</head>
+<body>
+  <header class="intro">
+    <img src="../../assets/icon/dfdesigner-256.svg" alt="">
+    <div>
+      <h1>DFDesigner 入门指南</h1>
+      <p>DFDesigner，简称 DFD，用来查看智能体为你做的设计。喜欢哪个，点一下就行。</p>
+    </div>
+  </header>
+
+  <ol class="steps">
+    <li><strong>提要求</strong> 告诉智能体你想看什么，例如：“我想改首页，用 DFD 给我出三个方案。”</li>
+    <li><strong>做选择</strong> 几个版本会在这里并排打开，点击你喜欢的。</li>
+    <li><strong>回复 <code>picks</code></strong> 在与智能体的对话中发送，它就会读取你的选择并继续。</li>
+  </ol>
+
+  <section class="try">
+    <h2>现在试一试</h2>
+    <p>这是一部动画的小网站，讲的是一个女孩把信送到星星上的故事。点击下面的选项，看看它会怎么变。这里只是练习，不会改动任何真实项目。</p>
+    <div class="start">
+      <figure>
+        <span class="shot"></span>
+        <figcaption>你选出的网站</figcaption>
+      </figure>
+      <dl class="mouse">
+        <dt>点击</dt><dd>选择一个选项，再点一次即可取消。</dd>
+        <dt>右键点击</dt><dd>表示这一题的选项都不合适，然后在对话中说说你想要什么。</dd>
+        <dt>不改动</dt><dd>保留已经框出的默认选项。</dd>
+      </dl>
+    </div>
+
+    <div class="question">
+      <h3>Q1. 主视觉放在哪里？</h3>
+      <div class="options">
+        <button class="option" type="button" data-q="Q1" data-opt="a" data-rec>
+          <span class="shot" data-art="a"></span>
+          a. 文字旁边
+        </button>
+        <button class="option" type="button" data-q="Q1" data-opt="b">
+          <span class="shot" data-art="b"></span>
+          b. 页面顶部
+        </button>
+        <button class="option" type="button" data-q="Q1" data-opt="c">
+          <span class="shot" data-art="c"></span>
+          c. 文字后面
+        </button>
+      </div>
+    </div>
+
+    <div class="question">
+      <h3>Q2. 用哪种天空？</h3>
+      <div class="options">
+        <button class="option" type="button" data-q="Q2" data-opt="a" data-rec>
+          <span class="shot" data-sky="a"></span>
+          a. 午夜
+        </button>
+        <button class="option" type="button" data-q="Q2" data-opt="b">
+          <span class="shot" data-sky="b"></span>
+          b. 日落
+        </button>
+        <button class="option" type="button" data-q="Q2" data-opt="c">
+          <span class="shot" data-sky="c"></span>
+          c. 极光
+        </button>
+      </div>
+    </div>
+
+    <p class="finish">如果这是真实项目，接下来只要在对话中回复 <code>picks</code>，智能体就会按你选的样子做好。</p>
+  </section>
+
+  <section>
+    <h2>认识界面</h2>
+    <p>智能体给你看过的内容都保留在左侧，随时可以回看。</p>
+    <div class="tour">
+      <figure class="cut cut-sidebar">
+        <div><img src="../../assets/readme/viewer.zh-CN.png" alt="侧边栏，包含最近的设计稿、两个项目和一份加了星标的设计稿"></div>
+        <span class="mark" style="left:100%;top:5.4%">1</span>
+        <span class="mark" style="left:100%;top:21%">2</span>
+        <span class="mark" style="left:100%;top:53%">3</span>
+        <span class="mark" style="left:100%;top:63.2%">4</span>
+        <span class="mark" style="left:100%;top:96.1%">5</span>
+      </figure>
+      <ol class="legend">
+        <li><span class="mark">1</span><strong>语言</strong> 在中文和英文之间切换，设计稿本身的内容不变。</li>
+        <li><span class="mark">2</span><strong>最近</strong> 最近显示过的五份设计稿。</li>
+        <li><span class="mark">3</span><strong>项目</strong> 按最近一次显示的时间分组。点击项目可以收起，拖动可以调整顺序。</li>
+        <li><span class="mark">4</span><strong>名称和编号</strong> 智能体在对话中使用同样的名称和编号，例如“卡片布局 · D1”就是这一行。</li>
+        <li><span class="mark">5</span><strong>星标和隐藏</strong> 把鼠标移到某一行，就会出现这两个按钮。加了星标的设计稿在项目收起后仍会显示。隐藏不会删除任何文件，勾选底部的“显示已隐藏项”即可找回。</li>
+      </ol>
+    </div>
+    <figure class="cut cut-header">
+      <div><img src="../../assets/readme/viewer.zh-CN.png" alt="标题栏，包含设计稿的名称、项目、编号、时间和“复制路径”按钮"></div>
+      <span class="mark" style="left:90.1%;top:100%">6</span>
+      <span class="mark" style="left:96.9%;top:100%">7</span>
+    </figure>
+    <ol class="legend wide">
+      <li><span class="mark">6</span><strong>复制路径</strong> 复制文件夹的位置，方便在资源管理器中打开，或发给其他智能体。标题栏展开时，直接点击路径即可。</li>
+      <li><span class="mark">7</span><strong>展开或收起</strong> 展开标题栏可以查看更多信息，收起则给设计稿留出更多空间。</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>这些提示是什么意思</h2>
+    <ul class="signals">
+      <li><span class="signal signal-new"><b>新</b></span><div><strong>有新的设计稿</strong> <p>你正在看别的内容时，智能体又给出了一份。当前页面不会被切走，想看时再点击新的那份。</p></div></li>
+      <li><span class="signal signal-glow"><img src="../../assets/icon/dfdesigner-48.png" alt=""></span><div><strong>任务栏按钮亮起</strong> <p>DFD 被其他窗口挡住时，有新内容显示。</p></div></li>
+      <li><span class="signal signal-edge"></span><div><strong>右侧边缘变成琥珀色</strong> <p>窗口太窄，设计稿显示不全。拉宽窗口即可查看全部。</p></div></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>仔细看图片</h2>
+    <p>智能体也可以显示图片、GIF 和视频。有多个文件时会排成总览，点击图片即可放大。</p>
+    <dl class="keys">
+      <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>上一张或下一张</dd></div>
+      <div><dt>滚轮</dt><dd>放大或缩小</dd></div>
+      <div><dt>拖动</dt><dd>移动放大后的图片</dd></div>
+      <div><dt><kbd>1</kbd></dt><dd>实际大小</dd></div>
+      <div><dt><kbd>0</kbd></dt><dd>适应窗口</dd></div>
+      <div><dt><kbd>Esc</kbd></dt><dd>关闭</dd></div>
+    </dl>
+  </section>
+
+  <section>
+    <h2>可以这样对智能体说</h2>
+    <dl class="say">
+      <div><dt>“用 DFD 给我出两版设置页面。”</dt><dd>制作一个可以点选的画板</dd></div>
+      <div><dt>“用 DFD 显示这个文件夹里的图片。”</dt><dd>查看你已有的文件</dd></div>
+      <div><dt>“<code>picks</code>，不过 Q2 再深一点。”</dt><dd>在选择之外补充要求，以对话中说的为准</dd></div>
+      <div><dt>“在 DFD 里把这个项目设成绿色。”</dt><dd>设置项目在侧边栏中的颜色，也可以设置图标</dd></div>
+      <div><dt>“打开 DFD。”</dt><dd>关闭窗口后重新打开</dd></div>
+      <div><dt>“打开 DFD 入门指南。”</dt><dd>再次显示这个页面</dd></div>
+    </dl>
+  </section>
+
+  <section>
+    <h2>其他须知</h2>
+    <ul class="notes">
+      <li>DFD 只在你的电脑上运行，也只接受来自本机的连接。</li>
+      <li>它不会改动你的设计稿，只会在设计稿文件夹中写入你的选择（<code>selections.yaml</code>）和预览图（<code>.dfd</code>）。</li>
+      <li>如果移动或删除了文件夹，对应的设计稿会从列表中消失，放回原处后会重新出现。</li>
+      <li>画板就是网页，可以运行脚本，因此请只打开你信任的画板。</li>
+    </ul>
+  </section>
+</body>
+</html>

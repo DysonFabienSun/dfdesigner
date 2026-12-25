@@ -16,3 +16,4 @@ import './fit-hint.test.mjs';
 import './i18n.test.mjs';
 import './incoming.test.mjs';
 import './state.test.mjs';
+import './guide.test.mjs';

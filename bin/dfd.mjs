@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { open, readFile, realpath, stat } from 'node:fs/promises';
 import { createConnection } from 'node:net';
 import path from 'node:path';
@@ -8,10 +8,11 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { BOARD_PORT, DATA_DIR, ensureDataDir, HOST, PORT, URL_BASE } from '../src/config.mjs';
 import { projectError } from '../src/projects.mjs';
+import { languages, resolveLanguage } from '../src/ui/i18n.js';
 import { sidebarPlace } from '../src/ui/names.js';
 import { serverAction, sourceVersion } from '../src/version.mjs';
 
-const usage = 'Usage: dfd show <folder or file> [--project NAME] [--subject NAME] [--title NAME] [--no-window] [--explorer-manifest PATH] | dfd open | dfd stop | dfd project [<name> ([--color <#RRGGBB|#RGB> [--ground <hex>]] [--icon <png> | --no-icon] [--alias <folder>]... | --clear)] | dfd language [system|en|zh-CN]';
+const usage = 'Usage: dfd show <folder or file> [--project NAME] [--subject NAME] [--title NAME] [--no-window] [--explorer-manifest PATH] | dfd open | dfd stop | dfd project [<name> ([--color <#RRGGBB|#RGB> [--ground <hex>]] [--icon <png> | --no-icon] [--alias <folder>]... | --clear)] | dfd language [system|en|zh-CN] | dfd guide [en|zh-CN]';
 const portError = port => new Error(`Port ${port} is in use by a service other than DFDesigner.`);
 const timeoutError = () => new Error(`DFDesigner did not start within 5 seconds. See ${path.join(DATA_DIR, 'server.log')}.`);
 const root = fileURLToPath(new URL('../src/', import.meta.url));
@@ -222,6 +223,31 @@ async function language([value, ...rest]) {
   console.log(result.language);
 }
 
+// The viewer follows the Windows display language, which Node does not report.
+function windowsLanguage() {
+  try {
+    return execFileSync('powershell.exe', ['-NoProfile', '-Command', '(Get-UICulture).Name'], {
+      encoding: 'utf8', windowsHide: true, timeout: 10_000,
+    }).trim();
+  } catch {
+    return Intl.DateTimeFormat().resolvedOptions().locale;
+  }
+}
+
+async function guide([value, ...rest]) {
+  if (rest.length || (value !== undefined && !languages.includes(value))) throw new Error(usage);
+  let choice = value;
+  if (!choice) {
+    await startServer({ restart: false });
+    const response = await fetch(`${URL_BASE}/api/state`);
+    if (!response.ok) throw new Error('Could not read the DFDesigner language.');
+    const { language: setting } = await response.json();
+    choice = languages.includes(setting) ? setting : resolveLanguage(setting, [windowsLanguage()]);
+  }
+  const folder = fileURLToPath(new URL(`../guide/${choice}`, import.meta.url));
+  await show([folder, '--project', 'DFDesigner', '--subject', '']);
+}
+
 async function stop() {
   const { status } = await checkHealth();
   if (status === 'absent') return;
@@ -244,6 +270,7 @@ try {
   if (command === 'show') await show(args);
   else if (command === 'project') await project(args);
   else if (command === 'language') await language(args);
+  else if (command === 'guide') await guide(args);
   else if (command === 'open' && args.length === 0) await openViewer();
   else if (command === 'stop' && args.length === 0) await stop();
   else throw new Error(usage);

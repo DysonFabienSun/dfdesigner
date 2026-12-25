@@ -18,3 +18,7 @@ dist/
 
 config.local.json
 dfshell/
+
+# --- answers and previews from opening the guide ---
+guide/*/selections.yaml
+guide/*/.dfd/

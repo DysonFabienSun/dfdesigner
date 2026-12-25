@@ -9,7 +9,7 @@
 ![DFDesigner showing two design questions, with one option selected in each](assets/readme/viewer.png)
 
 1. Ask your agent for something visual, such as "Show me three card layouts in DFD."
-2. The options open in DFD. Click to choose, right-click to reject them all, or type an answer where the board asks for one.
+2. The options open in DFD. Click to choose, or right-click to reject them all.
 3. Reply `picks` in chat. Your agent reads your choices and carries on.
 
 It also shows images, GIFs and videos, and keeps every round grouped by project so you can go back to it.
@@ -24,7 +24,7 @@ You can write DFD (or `dfd`) wherever you mean DFDesigner.
 
 Already downloaded the zip from the [latest release](https://github.com/DysonFabienSun/dfdesigner/releases/latest)? Extract it, open the folder in your agent and say "Install DFD and walk me through it."
 
-Your agent asks a few questions, including which language you want, checks your computer, opens the viewer and shows you your first board. It asks before it adds the skill, a shortcut or a global command.
+Your agent asks a few questions, including which language you want, checks your computer and opens the viewer. It finishes with a short guide you can try things out in. It asks before it adds the skill, a shortcut or a global command.
 
 **You need** Windows 11, [Node.js 24](https://nodejs.org), PowerShell 7, the WebView2 Runtime and Microsoft Edge. Windows 11 normally includes the last two, and your agent checks them all.
 
@@ -47,6 +47,7 @@ Your agent normally runs these. Run them from the DFDesigner folder.
 | `node bin/dfd.mjs open` | Open the viewer, and restart it after an update |
 | `node bin/dfd.mjs stop` | Stop the background server |
 | `node bin/dfd.mjs project` | List project colours and icons |
+| `node bin/dfd.mjs guide` | Open the guide |
 | `node bin/dfd.mjs language zh-CN` | Set the language: `en`, `zh-CN` or `system` |
 
 Run `npm link` once if you want to type `dfd` instead of `node bin/dfd.mjs`.
@@ -63,12 +64,6 @@ Each option is a button with a question and a letter. `data-rec` marks the one t
 ```html
 <button data-q="Q1" data-opt="a">Stack</button>
 <button data-q="Q1" data-opt="b" data-rec>Columns</button>
-```
-
-For an answer that can't be listed, use a text field. It saves as you type:
-
-```html
-<textarea data-q="Q2" data-text></textarea>
 ```
 
 Choices are saved beside the board in `selections.yaml`. A question you leave alone keeps the option that started selected, and anything you say in chat comes first.

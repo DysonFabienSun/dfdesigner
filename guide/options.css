@@ -1,0 +1,24 @@
+/* What each option in the guide changes on the sample site. guide.js sets the attributes. */
+
+/* Q1a Beside the text */
+[data-art="a"] .hero { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; align-items: center; text-align: left; }
+[data-art="a"] .art { width: 100%; height: 330px; margin: 0; }
+
+/* Q1b Across the top */
+[data-art="b"] .hero { display: flex; flex-direction: column-reverse; padding: 0 0 12px; }
+[data-art="b"] .art { width: 100%; height: 250px; margin: 0 0 22px; }
+
+/* Q1c Behind the text */
+[data-art="c"] .hero { position: relative; display: grid; min-height: 400px; overflow: hidden; padding: 36px 40px; align-items: end; color: #fff; text-align: left; }
+[data-art="c"] .art { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; transform: translateX(20%) scale(1.4); transform-origin: 50% 25%; }
+[data-art="c"] .words { position: relative; z-index: 1; width: 44%; }
+[data-art="c"] .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 45%, var(--night) 100%); }
+
+/* Q2a Midnight */
+[data-sky="a"] { --page: #0d1030; --text: #e9ecff; --accent: #5ce1ff; --on-accent: #08122b; --sky-top: #0a0c2e; --sky-middle: #2b2f86; --sky-low: #6a5fd0; --moon: #e8f3ff; --night: #090a22; }
+
+/* Q2b Sunset */
+[data-sky="b"] { --page: #2a1033; --text: #ffeef0; --accent: #ffb04a; --on-accent: #35120f; --sky-top: #3d1a5e; --sky-middle: #d4447c; --sky-low: #ff9d5c; --moon: #fff0c9; --night: #220a2b; }
+
+/* Q2c Aurora */
+[data-sky="c"] { --page: #06211f; --text: #e6fff6; --accent: #ff7fae; --on-accent: #3a0a1e; --sky-top: #05272f; --sky-middle: #0f8074; --sky-low: #7be3a1; --moon: #f4ffe9; --night: #041716; }

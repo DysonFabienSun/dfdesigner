@@ -9,7 +9,7 @@
 ![DFDesigner 显示两个设计问题，每个问题已选中一个选项](assets/readme/viewer.zh-CN.png)
 
 1. 让智能体设计点什么，例如：“用 DFD 给我出三种卡片布局。”
-2. 选项会在 DFD 中打开。点击即可选择，右键点击表示都不合适；如果画板提供了输入框，也可以直接写下回答。
+2. 选项会在 DFD 中打开。点击即可选择，右键点击表示都不合适。
 3. 在对话中回复 `picks`，智能体就会读取你的选择并继续。
 
 DFD 还能显示图片、GIF 和视频，并按项目整理每一轮设计稿，方便随时回看。
@@ -24,7 +24,7 @@ DFD 还能显示图片、GIF 和视频，并按项目整理每一轮设计稿，
 
 已经从[最新版本](https://github.com/DysonFabienSun/dfdesigner/releases/latest)下载了 zip？解压后用智能体打开这个文件夹，对它说“安装 DFD，然后一步步教我怎么用”。
 
-智能体会先问几个问题（包括界面语言），然后检查电脑环境、打开应用，并带你看第一个画板。添加技能、快捷方式或全局命令之前，它都会先问过你。
+智能体会先问几个问题（包括界面语言），然后检查电脑环境并打开应用，最后显示一份可以边看边试的入门指南。添加技能、快捷方式或全局命令之前，它都会先问过你。
 
 **需要：** Windows 11、[Node.js 24](https://nodejs.org)、PowerShell 7、WebView2 运行时和 Microsoft Edge。Windows 11 通常自带后两项，智能体会逐一检查。
 
@@ -47,6 +47,7 @@ DFD 还能显示图片、GIF 和视频，并按项目整理每一轮设计稿，
 | `node bin/dfd.mjs open` | 打开应用；更新后运行会自动重启 |
 | `node bin/dfd.mjs stop` | 停止后台服务 |
 | `node bin/dfd.mjs project` | 列出各项目的颜色和图标 |
+| `node bin/dfd.mjs guide` | 打开入门指南 |
 | `node bin/dfd.mjs language zh-CN` | 设置语言：`en`、`zh-CN` 或 `system`（跟随系统） |
 
 如果想用 `dfd` 代替 `node bin/dfd.mjs`，运行一次 `npm link` 即可。
@@ -63,12 +64,6 @@ DFD 还能显示图片、GIF 和视频，并按项目整理每一轮设计稿，
 ```html
 <button data-q="Q1" data-opt="a">堆叠</button>
 <button data-q="Q1" data-opt="b" data-rec>分栏</button>
-```
-
-答案无法一一列出时，可以使用输入框，内容会边输入边保存：
-
-```html
-<textarea data-q="Q2" data-text></textarea>
 ```
 
 选择会保存在画板同目录的 `selections.yaml` 中。未改动的问题保留默认选项；如果你在对话中另有说明，以对话为准。

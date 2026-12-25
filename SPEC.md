@@ -28,6 +28,7 @@ One place to see what agents make for review: HTML boards, images, GIFs and vide
 ## Language
 - The viewer is in English or Simplified Chinese. It follows the system language until someone chooses: the globe button at the right of the app title switches between the two, and `dfd language [system|en|zh-CN]` reads or sets the choice. The choice is saved in `state.json` and applies to an open viewer at once, without reloading the board.
 - System languages other than Chinese use English. The app name, file and pass names, and board content are never translated. Command-line output and server logs stay English.
+- `dfd guide [en|zh-CN]` opens the guide that ships in `guide/<language>/`, by default in the viewer's language. It describes the features and has two practice questions about a sample website, with a large preview that follows the answers. Agents don't act on those answers. The setup wizard ends by opening it. It is shown like any other pass, under DFDesigner.
 
 ## Window
 - `dfd show` never replaces the page someone is looking at. While the viewer is in front with a pass open, showing another pass leaves that page alone and marks the new pass `New` in the sidebar until it is opened. Showing the open pass again refreshes it in place. In the background, or with no pass open, the viewer switches to the shown pass without taking focus. If the window is not in front, its taskbar button flashes until it is opened. `dfd open` and the Start menu shortcut bring it to the front.

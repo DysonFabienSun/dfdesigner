@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="dfd-min-width" content="480">
+  <title>Getting started with DFDesigner</title>
+  <link rel="stylesheet" href="../../src/ui/tokens.css">
+  <link rel="stylesheet" href="../guide.css">
+  <script type="module" src="../guide.js"></script>
+</head>
+<body>
+  <header class="intro">
+    <img src="../../assets/icon/dfdesigner-256.svg" alt="">
+    <div>
+      <h1>Getting started with DFDesigner</h1>
+      <p>DFDesigner, DFD for short, shows you what your agent designs and lets you answer by clicking.</p>
+    </div>
+  </header>
+
+  <ol class="steps">
+    <li><strong>Ask</strong> Tell your agent what you want to see, such as “Show me three ways to change my home page in DFD.”</li>
+    <li><strong>Choose</strong> The versions open here side by side. Click the one you like.</li>
+    <li><strong>Reply <code>picks</code></strong> Say it in your chat with the agent. It reads your choices and carries on.</li>
+  </ol>
+
+  <section class="try">
+    <h2>Try it now</h2>
+    <p>Here is a small website for an anime about a girl who delivers letters to the stars. Click the options below and watch it change. Nothing here is saved to a real project.</p>
+    <div class="start">
+      <figure>
+        <span class="shot"></span>
+        <figcaption>Your version of the website</figcaption>
+      </figure>
+      <dl class="mouse">
+        <dt>Click</dt><dd>Choose an option. Click it again to undo.</dd>
+        <dt>Right-click</dt><dd>Reject every option in the question. Then say in chat what you want instead.</dd>
+        <dt>Do nothing</dt><dd>Keep the option that is already outlined.</dd>
+      </dl>
+    </div>
+
+    <div class="question">
+      <h3>Q1. Where should the artwork go?</h3>
+      <div class="options">
+        <button class="option" type="button" data-q="Q1" data-opt="a" data-rec>
+          <span class="shot" data-art="a"></span>
+          a. Beside the text
+        </button>
+        <button class="option" type="button" data-q="Q1" data-opt="b">
+          <span class="shot" data-art="b"></span>
+          b. Across the top
+        </button>
+        <button class="option" type="button" data-q="Q1" data-opt="c">
+          <span class="shot" data-art="c"></span>
+          c. Behind the text
+        </button>
+      </div>
+    </div>
+
+    <div class="question">
+      <h3>Q2. Which sky suits the show?</h3>
+      <div class="options">
+        <button class="option" type="button" data-q="Q2" data-opt="a" data-rec>
+          <span class="shot" data-sky="a"></span>
+          a. Midnight
+        </button>
+        <button class="option" type="button" data-q="Q2" data-opt="b">
+          <span class="shot" data-sky="b"></span>
+          b. Sunset
+        </button>
+        <button class="option" type="button" data-q="Q2" data-opt="c">
+          <span class="shot" data-sky="c"></span>
+          c. Aurora
+        </button>
+      </div>
+    </div>
+
+    <p class="finish">If this were a real project, you would now reply <code>picks</code> in your chat, and your agent would build the version you chose.</p>
+  </section>
+
+  <section>
+    <h2>Find your way around</h2>
+    <p>Everything your agent shows you is kept on the left, so you can go back to it.</p>
+    <div class="tour">
+      <figure class="cut cut-sidebar">
+        <div><img src="../../assets/readme/viewer.png" alt="The sidebar with recent designs, two projects and a starred design"></div>
+        <span class="mark" style="left:100%;top:5.4%">1</span>
+        <span class="mark" style="left:100%;top:20.8%">2</span>
+        <span class="mark" style="left:100%;top:52.4%">3</span>
+        <span class="mark" style="left:100%;top:62.6%">4</span>
+        <span class="mark" style="left:100%;top:95.3%">5</span>
+      </figure>
+      <ol class="legend">
+        <li><span class="mark">1</span><strong>Language</strong> Switch between English and Chinese. Your designs stay as they are.</li>
+        <li><span class="mark">2</span><strong>Recent</strong> The last five things you were shown.</li>
+        <li><span class="mark">3</span><strong>Projects</strong> Grouped by when you last saw something in them. Click a project to fold it, or drag it to change the order.</li>
+        <li><span class="mark">4</span><strong>Name and tag</strong> Your agent uses the same ones in chat. “Card layout · D1” is this row.</li>
+        <li><span class="mark">5</span><strong>Star or hide</strong> Point at a row to see both buttons. A star keeps a design in view when its project is folded. Hiding deletes nothing, and “Show hidden” at the bottom brings it back.</li>
+      </ol>
+    </div>
+    <figure class="cut cut-header">
+      <div><img src="../../assets/readme/viewer.png" alt="The header with the design’s name, project, tag, time and Copy path button"></div>
+      <span class="mark" style="left:90.1%;top:100%">6</span>
+      <span class="mark" style="left:96.9%;top:100%">7</span>
+    </figure>
+    <ol class="legend wide">
+      <li><span class="mark">6</span><strong>Copy path</strong> Copies the location of the folder, for File Explorer or another agent. When the header is expanded, click the path itself.</li>
+      <li><span class="mark">7</span><strong>Expand or collapse</strong> Shows more detail at the top, or leaves more room for the design.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>What the signals mean</h2>
+    <ul class="signals">
+      <li><span class="signal signal-new"><b>New</b></span><div><strong>Something else is ready</strong> <p>Your agent showed it while you were looking at another design. Your page stays open until you click the new one.</p></div></li>
+      <li><span class="signal signal-glow"><img src="../../assets/icon/dfdesigner-48.png" alt=""></span><div><strong>The taskbar button glows</strong> <p>Something was shown while DFD was behind other windows.</p></div></li>
+      <li><span class="signal signal-edge"></span><div><strong>The right edge turns amber</strong> <p>The window is too narrow for this design. Widen it to see everything.</p></div></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Look closely at images</h2>
+    <p>Your agent can show images, GIFs and videos too. Several open as a grid. Click an image to enlarge it.</p>
+    <dl class="keys">
+      <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Previous or next image</dd></div>
+      <div><dt>Scroll</dt><dd>Zoom in or out</dd></div>
+      <div><dt>Drag</dt><dd>Move a zoomed image</dd></div>
+      <div><dt><kbd>1</kbd></dt><dd>Actual size</dd></div>
+      <div><dt><kbd>0</kbd></dt><dd>Fit to the window</dd></div>
+      <div><dt><kbd>Esc</kbd></dt><dd>Close</dd></div>
+    </dl>
+  </section>
+
+  <section>
+    <h2>Things to say to your agent</h2>
+    <dl class="say">
+      <div><dt>“Show me two versions of the settings page in DFD.”</dt><dd>Makes a board with choices</dd></div>
+      <div><dt>“Show the images in this folder in DFD.”</dt><dd>Opens files you already have</dd></div>
+      <div><dt>“<code>picks</code>, but make Q2 darker.”</dt><dd>Adds to your choices. What you say in chat comes first.</dd></div>
+      <div><dt>“Give this project a green colour in DFD.”</dt><dd>Sets its colour in the sidebar. An icon works too.</dd></div>
+      <div><dt>“Open DFD.”</dt><dd>Brings the window back after you close it</dd></div>
+      <div><dt>“Open the DFD guide.”</dt><dd>Shows this page again</dd></div>
+    </dl>
+  </section>
+
+  <section>
+    <h2>Good to know</h2>
+    <ul class="notes">
+      <li>DFD runs on your own computer and accepts connections only from it.</li>
+      <li>It never changes your designs. It only adds your choices (<code>selections.yaml</code>) and preview pictures (<code>.dfd</code>) to their folder.</li>
+      <li>If you move or delete a folder, its design disappears from the list until the folder is back.</li>
+      <li>Boards are web pages and can run scripts, so only open ones you trust.</li>
+    </ul>
+  </section>
+</body>
+</html>

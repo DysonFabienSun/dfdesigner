@@ -56,7 +56,17 @@ Keep machine-specific junctions out of commits. Resolve the junction target befo
 - **Start menu, if requested** — Run `pwsh -File scripts/install-shortcut.ps1` after checking for a conflicting link. Inspect `$env:APPDATA\Microsoft\Windows\Start Menu\Programs\DFSuite\DFDesigner.lnk` and test that it opens or focuses the viewer. It runs the equivalent of `dfd open` with the bundled icon and window ID `DFS.DFDesigner`. Use `-Path` for a custom location. Change the ID in `src/dfshell.mjs` before creating the shortcut if needed.
 - **Global command, if requested** — Check `Get-Command dfd -All -ErrorAction SilentlyContinue` for conflicts. Run `npm link` and confirm the command points here. Otherwise use Node with the absolute path to `bin/dfd.mjs`.
 
-Report what worked, paths created, skipped options and any checks still pending. Then offer to show a first board: copy `skills/dfdesigner/reference/board-questions.html` into a new folder of its own, show it, and explain clicking, right-clicking and replying `picks`. Give the user a working show command and `node .\bin\dfd.mjs stop` from this folder. To undo, remove only the junctions created here (leave their targets intact), delete the created shortcut and run `npm unlink -g dfdesigner` only if linked here. Keep user data.
+### Finish with the guide
+
+Report what worked, paths created, skipped options and any checks still pending. Then always open the guide, which explains the features and lets the user try them:
+
+```powershell
+node .\bin\dfd.mjs guide
+```
+
+It opens in the language chosen in question 1. Add `en` or `zh-CN` if the user has been talking to you in the other one. Tell the user that the guide is open and that its sample website is there to click on. The sample is only practice, so don't ask them to reply `picks` or act on its `selections.yaml`. Setup ends here. They can say "Open the DFD guide" at any time.
+
+`node .\bin\dfd.mjs stop` from this folder stops the server. To undo the setup, remove only the junctions created here (leave their targets intact), delete the created shortcut and run `npm unlink -g dfdesigner` only if linked here. Keep user data.
 
 ## Optional adaptations
 

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>彗星信使</title>
+  <style>
+    :root {
+      --page: #ffffff;
+      --text: #24262a;
+      --accent: #6b7480;
+      --on-accent: #ffffff;
+      --sky-top: #565d68;
+      --sky-middle: #7d858f;
+      --sky-low: #aab0b8;
+      --moon: #e4e6e9;
+      --night: #30343a;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--page); color: var(--text); font: 18px/1.55 "Segoe UI", "Microsoft YaHei UI", sans-serif; }
+    .bar { display: flex; gap: 28px; padding: 18px 40px; }
+    .bar strong { margin-right: auto; font-size: 20px; }
+    .hero { padding: 28px 40px; text-align: center; }
+    .hero h1 { margin: 0; font-size: 42px; line-height: 1.2; text-wrap: balance; }
+    .hero p { margin: 12px 0 20px; }
+    .button { display: inline-block; padding: 10px 22px; background: var(--accent); color: var(--on-accent); font-weight: 600; }
+    .art { display: block; width: 260px; height: 150px; margin: 26px auto 0; }
+    .cast { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; padding: 28px 40px; }
+    .cast b { display: block; color: var(--accent); font-size: 20px; }
+  </style>
+</head>
+<body>
+  <header class="bar"><strong>彗星信使</strong><span>剧集</span><span>角色</span></header>
+  <main>
+    <section class="hero">
+      <div class="words">
+        <h1>每颗星星，都会收到信</h1>
+        <p>全新动画，每周五 22:00 更新。</p>
+        <span class="button">观看预告片</span>
+      </div>
+      <svg class="art" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" role="img" aria-label="月亮前，女孩拿着一封信站在屋顶上">
+        <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="var(--sky-top)"/><stop offset=".55" stop-color="var(--sky-middle)"/><stop offset="1" stop-color="var(--sky-low)"/></linearGradient>
+          <linearGradient id="tail" x1="1" y1="0" x2="0" y2="0"><stop stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+        <path fill="url(#sky)" d="M0 0h640v360H0z"/>
+        <path stroke="#fff" stroke-width="2" opacity=".75" d="M337 44h2M55 24h3M102 99h3M65 135h1.5M44 28h2M434 23h1.5M98 147h2M66 150h1.5M234 167h3M602 21h3M605 107h1.5M232 17h3M142 80h2M153 144h1.5M590 84h3M191 32h3M590 169h1.5M387 30h3M70 150h1.5M216 133h3M550 115h2M482 155h2M376 82h1.5M190 184h1.5M89 153h2M543 132h2M465 79h3M80 36h3M434 48h2M161 131h2M46 177h1.5M577 152h2M354 183h2M614 133h3M473 23h1.5M282 127h3M72 21h3M323 171h3M462 78h3M401 177h2M29 124h2M178 162h1.5M511 21h1.5M300 39h3M259 107h2M514 26h1.5M465 108h3M290 41h2M569 77h3M431 97h3M395 65h1.5M90 51h1.5M243 174h1.5M18 130h3M192 73h2M10 43h2M553 100h3M585 87h1.5M533 164h3M61 122h3M578 106h2M414 106h1.5M499 168h2M69 54h1.5M219 118h1.5M118 93h3M59 32h1.5M586 44h3M109 99h3M32 24h1.5"/>
+        <circle cx="336" cy="160" r="122" fill="var(--moon)" opacity=".16"/>
+        <circle cx="336" cy="160" r="98" fill="var(--moon)"/>
+        <g fill="var(--sky-middle)" opacity=".13"><circle cx="290" cy="112" r="16"/><circle cx="392" cy="128" r="11"/><circle cx="378" cy="206" r="20"/><circle cx="274" cy="172" r="9"/></g>
+        <path fill="url(#tail)" d="M548 44C450 50 330 62 190 98C330 74 450 62 549 58z"/><circle cx="549" cy="51" r="8" fill="#fff"/>
+        <path fill="var(--sky-low)" opacity=".5" d="M0 360V290V199h36V211h49V205h36V246h49V205h27V247h37V213h25V252h31V202h24V265h47V220h41V213h52V250h42V269h41V203h48V263h24V246h23V240h8V360z"/>
+        <path fill="var(--night)" opacity=".72" d="M0 360V312V288h41V282h45V260h47V251h52V263h45V271h51V251h22V255h36V289h52V301h42V294h50V281h25V249h37V280h29V298h39V289h27V360z"/>
+        <path stroke="var(--moon)" stroke-width="4" opacity=".7" d="M251 299h4M565 270h4M386 300h4M493 299h4M75 300h4M21 292h4M273 297h4M247 274h4M489 296h4M570 292h4M414 271h4M245 271h4M543 286h4M23 266h4M171 299h4M51 281h4M39 279h4M492 300h4M404 289h4M412 298h4M463 270h4M382 268h4M44 270h4M514 275h4M272 289h4M316 288h4M527 286h4M595 284h4M554 299h4M425 299h4M245 283h4M37 279h4M628 272h4M342 296h4M593 298h4M114 275h4M595 279h4M299 269h4M72 292h4M503 267h4M360 266h4M428 271h4M28 280h4M445 288h4M129 264h4M627 264h4"/>
+        <path fill="var(--night)" d="M0 318h640v42H0zM40 296h70v24H40zM52 276h8v22h-8zM520 290h84v30h-84z"/>
+        <g fill="var(--night)">
+          <path d="M338 128C318 124 304 138 305 158C304 172 296 180 280 184C262 189 246 184 230 192C246 194 254 198 262 199C246 204 236 212 226 224C244 216 262 218 280 212C274 220 268 226 262 236C284 230 304 216 316 196L352 180C364 172 368 156 364 144C360 132 350 128 338 128z"/>
+          <path d="M340 131C338 120 346 113 356 114C349 118 347 124 348 131z"/>
+          <path d="M324 186L352 184L361 232L314 234z"/>
+          <path d="M315 228L360 226L374 264C354 270 324 270 303 266z"/>
+          <path d="M320 264h14l-1 34h-11zM344 264h14l3 34h-11z"/>
+          <path d="M317 294h19v24h-22zM347 294h16l7 24h-22z"/>
+          <path d="M346 186L356 184L392 146L384 139z"/>
+          <path d="M326 190L316 196L306 226L315 230z"/>
+          <path d="M296 222h30v24h-30z"/>
+          <path d="M434 318C428 300 434 288 444 284C440 274 441 266 443 258L450 264H458L465 258C467 268 466 276 461 283C470 292 472 306 470 318zM470 314C486 316 492 304 488 292C496 302 494 322 474 320z"/>
+        </g>
+        <path fill="none" stroke="var(--moon)" stroke-width="2" opacity=".55" d="M351 190L312 224M297 230h28"/>
+        <path fill="var(--accent)" d="M322 180C334 188 346 186 356 178L359 188C346 197 332 198 321 192C300 200 284 196 266 206C250 215 236 212 214 220C232 204 244 206 258 196C278 184 300 192 322 180z"/>
+        <path fill="#fff" d="M378 122L404 114L410 134L384 142z"/><path fill="none" stroke="var(--accent)" stroke-width="2.5" d="M379 123L396 129L404 115"/>
+      </svg>
+    </section>
+    <section class="cast">
+      <div><b>星野</b>夜班信使</div>
+      <div><b>小黑</b>猫，领航员，爱吐槽</div>
+      <div><b>伊欧船长</b>星际邮局的负责人</div>
+    </section>
+  </main>
+</body>
+</html>
