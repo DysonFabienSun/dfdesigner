@@ -1,10 +1,10 @@
-# Start here · DFDesigner 1.2
+# Start here · DFDesigner 1.3
 
 Extract the whole folder to a permanent location. Open it in your coding agent and send this message.
 
 > Read ADAPT.md and walk me through setup. Ask where to install the skill and whether I want a Start menu shortcut. Verify the installation and show me how to open my first pass.
 
-DFDesigner opens HTML boards, images, GIFs and videos in a native Windows viewer. Choose options on a board and reply `picks` so your agent can read `selections.yaml`. Your chat reply wins. This is a frozen MIT-licensed source snapshot you can edit. The included DFShell host is MIT or Apache-2.0.
+DFDesigner opens HTML boards, images, GIFs and videos in a native Windows viewer. Choose options on a board and reply `picks` so your agent can read `selections.yaml`. Your chat reply wins. This is an MIT-licensed source release you can edit. The included DFShell host is MIT or Apache-2.0.
 
 ## Agent setup wizard
 
@@ -16,7 +16,7 @@ Run this once in chat. Reuse choices already given. Before making changes, confi
 
 ### Check the viewer
 
-Work from the extracted root in PowerShell 7 on Windows 11. Check Node.js 24, npm, WebView2 Evergreen and Microsoft Edge. If paths differ, set them in `config.local.json` or with `DFD_*` environment variables. Without it HTML snapshots and external links fail. Check for existing DFDesigner instances or overrides (`DFD_*`) before opening anything. Avoid disrupting another install.
+Work from the extracted root in PowerShell 7 on Windows 11. Check Node.js 24, npm, WebView2 Evergreen and Microsoft Edge. If Edge is missing or elsewhere, set `browser` in `config.local.json` to a Chromium browser. Without one, HTML snapshots and external links fail. Check for existing DFDesigner instances or overrides (`DFD_*`) before opening anything. Avoid disrupting another install.
 
 ```powershell
 Get-FileHash .\dfshell\dfshell.exe -Algorithm SHA256
