@@ -26,6 +26,7 @@ Status board for this repository. One plan is `in progress` at a time. Statuses:
 | P20 | [Narrow pane hint](020-narrow-pane-hint.md) | done | 2026-12-16 | Accepted after R4; Q10–Q11 owner revisions to the edge |
 | P21 | [Text answers on boards](021-text-answers.md) | done | 2026-12-25 | Planner-implemented at the owner's request |
 | P22 | [Local configuration for a public repository](022-public-configuration.md) | ready | 2026-12-25 | Starts after the uncommitted Darkroom Explorer work is committed |
+| P23 | [Board starter](023-board-starter.md) | draft | 2026-12-25 | After P22; waiting for owner approval |
 
 ## Ideas
 <!-- One line each, numbered F1, F2, … and never renumbered. When promoted, mark it "→ P<N>". -->
