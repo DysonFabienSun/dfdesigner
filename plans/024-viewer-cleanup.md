@@ -1,7 +1,7 @@
 # P24 — Foldable header and viewer cleanup
 
 Status: ready
-Base: e0bebee; update to the P23 merge before starting
+Base: 054127a (P23 merged)
 Created: 2026-12-25 · Approved: 2026-12-25
 
 > **Executor:** start only when Status is `ready` and P23 is accepted. Read this whole file and `AGENTS.md` first. Work the Steps in order on a `plan/024-viewer-cleanup` branch and tick a step only after its named check has run on committed work. Never remove plan text.
