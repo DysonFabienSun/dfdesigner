@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { DATA_DIR } from './config.mjs';
-import { EGO } from './ego.mjs';
+import { BROWSER } from './browser.mjs';
 import { parseDeclaredWidth } from './ui/fit-hint.js';
 
 function connect(browser, signal) {
@@ -19,7 +19,7 @@ function connect(browser, signal) {
   input.on('error', fail);
   output.on('error', fail);
   browser.on('error', fail);
-  browser.on('exit', code => fail(new Error('Headless Ego exited with code ' + code)));
+  browser.on('exit', code => fail(new Error('Headless browser exited with code ' + code)));
   signal.addEventListener('abort', () => fail(signal.reason), { once: true });
   output.on('data', chunk => {
     buffer += chunk;
@@ -82,7 +82,7 @@ async function capturePage(command, url) {
 
 export async function capture(url, shutdown) {
   shutdown.throwIfAborted();
-  const browser = spawn(EGO, [
+  const browser = spawn(BROWSER, [
     '--headless=new', '--disable-gpu', '--remote-debugging-pipe',
     '--user-data-dir=' + path.join(DATA_DIR, 'ego-headless-profile'), 'about:blank',
   ], { windowsHide: true, stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });

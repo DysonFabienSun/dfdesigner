@@ -10,13 +10,13 @@ export function normalizePath(value) {
 }
 
 function under(absolute, root) {
+  if (!root) return [];
   const prefix = normalizePath(root).replace(/\/$/, '') + '/';
   if (absolute.toLowerCase().startsWith(prefix.toLowerCase())) {
     return absolute.slice(prefix.length).split('/');
   }
   return [];
 }
-
 function stripDatePrefix(name) {
   return name.replace(/^\d{4}-\d{1,2}-\d{1,2}[-_ ](?=.)/s, '');
 }

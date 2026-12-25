@@ -3,7 +3,7 @@ import { EventEmitter } from 'node:events';
 import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import test from 'node:test';
-import { EGO } from '../src/ego.mjs';
+import { BROWSER } from '../src/browser.mjs';
 import { externalUrl, openExternal } from '../src/external.mjs';
 
 test('externalUrl normalizes only absolute HTTP and HTTPS URLs within the limit', () => {
@@ -27,7 +27,7 @@ test('openExternal passes only the URL to Ego and waits for spawn', async t => {
   const spawnImpl = t.mock.fn(() => child);
   const opening = openExternal(href, { spawnImpl });
   assert.equal(spawnImpl.mock.callCount(), 1);
-  assert.deepEqual(spawnImpl.mock.calls[0].arguments, [EGO, [href], { detached: true, stdio: 'ignore' }]);
+  assert.deepEqual(spawnImpl.mock.calls[0].arguments, [BROWSER, [href], { detached: true, stdio: 'ignore' }]);
   assert.equal(child.unref.mock.callCount(), 0);
   child.emit('spawn');
   await opening;

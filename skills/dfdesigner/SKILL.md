@@ -5,7 +5,7 @@ description: Show HTML boards, images, GIFs, and videos to the owner in DFDesign
 
 # DFDesigner
 
-DFDesigner is a local viewer for design passes. Use `dfd` if it is on PATH. Otherwise substitute `node "<this skill's folder>/../../bin/dfd.mjs"`, resolving the skill's folder to its location in the repository.
+DFDesigner is a local viewer for design passes. Use `dfd` if it is on PATH. Otherwise resolve this skill directory through any junction, then run `node "<resolved skill directory>/../../bin/dfd.mjs"`.
 
 ## Show a pass
 
@@ -28,6 +28,6 @@ In `selections.yaml` an answer is either an option (`Q1: b`) or, once text is ty
 
 Set a sidebar colour for a project's first pass or when the owner asks. Run `dfd project` to list colours, `dfd project <name> --color "#RRGGBB" [--ground <hex>] [--alias <folder>]...` to set one, and `dfd project <name> --clear` to remove the stored entry. A three-digit hex colour also works. Omitting `--ground` uses an automatic ground. Repeat `--alias` to replace the alias list with one or more folder names; without it, existing aliases are kept. The listing shows each project's colour as hex, so a new colour can avoid existing ones. Aliases group matching art folders and stray folders under the project.
 
-Set the app's Orca project icon with `dfd project <Name> --icon "D:/1. Workflow/2. Resources (for Projects)/DFS/DFDesign/art/project-icons/<app>.png"`. Use `dfd project <Name> --no-icon` to remove the icon. When no icon is set, the sidebar shows the project's initial in a tile.
+Set a project icon with `dfd project <Name> --icon "C:/path/to/icon.png"`. Use `dfd project <Name> --no-icon` to remove the icon. When no icon is set, the sidebar shows the project's initial in a tile.
 
 The viewer never edits pass files. Its only writes in a pass folder are `selections.yaml` and the HTML snapshots.

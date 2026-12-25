@@ -16,7 +16,7 @@ Run this once in chat. Reuse choices already given. Before making changes, confi
 
 ### Check the viewer
 
-Work from the extracted root in PowerShell 7 on Windows 11. Check Node.js 24, npm, WebView2 Evergreen and the browser in `src/ego.mjs`. If Edge lives elsewhere, update that file to a working Chromium executable. Without it HTML snapshots and external links fail. Check for existing DFDesigner instances or overrides (`DFD_*`) before opening anything. Avoid disrupting another install.
+Work from the extracted root in PowerShell 7 on Windows 11. Check Node.js 24, npm, WebView2 Evergreen and Microsoft Edge. If paths differ, set them in `config.local.json` or with `DFD_*` environment variables. Without it HTML snapshots and external links fail. Check for existing DFDesigner instances or overrides (`DFD_*`) before opening anything. Avoid disrupting another install.
 
 ```powershell
 Get-FileHash .\dfshell\dfshell.exe -Algorithm SHA256
@@ -61,7 +61,7 @@ Report what worked, paths created, skipped options and any checks still pending.
 
 | File | What to customize |
 |---|---|
-| `src/config.mjs` | Data defaults to LocalAppData under DFDesigner. Override with `DFD_DATA_DIR`. Set grouping roots in the data folder’s `config.json` using `{"roots":{"projects":"C:/Work"}}`. |
+| `config.local.json` | Copy `config.local.example.json` and keep only the keys you need: `dataDir`, `dfshell`, `browser` and grouping `roots`. Data defaults to LocalAppData under DFDesigner. `DFD_*` environment variables take precedence. Run `dfd stop` and `dfd open` after a change. |
 | `src/infer.mjs` | Project naming, GP research, art library, Claude scratchpad and Orca chat rules. Update synthetic tests if changing these. |
 | `src/ui/names.js`, `src/ui/tokens.css` | Built-in app spelling and colours. Add your own with `dfd project`. |
 | `src/activate-window.ps1` | Optional Orca sound with a system fallback. |

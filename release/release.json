@@ -4,6 +4,7 @@
   "adapt": "release/ADAPT.md",
   "include": [
     ".gitignore",
+    "config.local.example.json",
     "LICENSE",
     "README.md",
     "SPEC.md",

@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { appendFile } from 'node:fs/promises';
-import { EGO } from './ego.mjs';
+import { BROWSER } from './browser.mjs';
 
 export function externalUrl(value) {
   if (typeof value !== 'string' || value.length > 8192) return null;
@@ -13,7 +13,7 @@ export async function openExternal(href, { spawnImpl = spawn } = {}) {
   if (log) return appendFile(log, href + '\n');
 
   await new Promise((resolve, reject) => {
-    const child = spawnImpl(EGO, [href], { detached: true, stdio: 'ignore' });
+    const child = spawnImpl(BROWSER, [href], { detached: true, stdio: 'ignore' });
     child.once('error', reject);
     child.once('spawn', () => {
       child.unref();

@@ -3,12 +3,11 @@ import { mkdir, open } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { DATA_DIR, URL_BASE } from './config.mjs';
+import { DATA_DIR, URL_BASE, DFSHELL_PATH } from './config.mjs';
 import { writeAtomic } from './storage.mjs';
 
 const run = promisify(execFile);
-const defaultHost = 'D:/1. Workflow/2. Resources (for Projects)/DFS/DFShell-runtime/0.1.0-8d7dc6f/dfshell.exe';
-export const DFSHELL = path.resolve(process.env.DFD_DFSHELL_PATH || defaultHost);
+export const DFSHELL = DFSHELL_PATH;
 export const WINDOW_APP_ID = process.env.DFD_DFSHELL_APP_ID || 'DFS.DFDesigner';
 const windowDir = path.join(DATA_DIR, 'dfshell');
 export const manifestPath = path.join(windowDir, WINDOW_APP_ID + '.json');

@@ -14,3 +14,7 @@ dist/
 # --- secrets ---
 .env
 *.key
+
+
+config.local.json
+dfshell/

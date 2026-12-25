@@ -4,7 +4,9 @@ DFDesigner opens design passes in a native DFShell window. A pass is a folder co
 
 ## Run
 
-Use PowerShell 7, Node.js 24, Windows 11 with the WebView2 Evergreen Runtime, and DFShell 0.1.0 (release `8d7dc6f`). Ego Lite at `C:\Program Files\Citro Labs\ego lite\Application\ego.exe` supplies headless snapshots and opens external board links.
+For first-time setup, give `ADAPT.md` to your coding agent. It is in `release/` in the repository and at the root of the release zip.
+
+Use PowerShell 7, Node.js 24, Windows 11 with the WebView2 Evergreen Runtime, and the bundled DFShell 0.1.0. Microsoft Edge supplies headless snapshots and opens external board links by default. Configure local paths in `config.local.json` or with `DFD_DFSHELL_PATH` and `DFD_BROWSER_PATH`.
 
 ```powershell
 npm ci
@@ -15,9 +17,9 @@ node bin/dfd.mjs stop
 
 For the shorter `dfd show` and `dfd stop` commands, run `npm link` once from this checkout. Showing a folder opens its single HTML board or a grid of items. Showing a file opens its pass and focuses that item. Use `--project`, `--subject`, and `--title` to override inferred labels. Use `--no-window` to register a pass and capture its snapshots without opening a window.
 
-The visible viewer uses the shared pin at `D:/1. Workflow/2. Resources (for Projects)/DFS/DFShell-runtime/0.1.0-8d7dc6f/dfshell.exe`. On another machine set `DFD_DFSHELL_PATH` to the absolute path of the equivalent executable. The pinned release SHA-256 is `55E7D30045C432B108E550FFADA0101719BA85B63F336E70928DF6B1E9FBBBB3`.
+The visible viewer uses `dfshell/dfshell.exe` from the extraction by default. Set `DFD_DFSHELL_PATH` to an absolute path when using another executable. The pinned release SHA-256 is `55E7D30045C432B108E550FFADA0101719BA85B63F336E70928DF6B1E9FBBBB3`.
 
-DFDesigner stores data under `D:/1. Workflow/2. Resources (for Projects)/DFS/DFDesigner/` by default. Set `DFD_DATA_DIR` to use a different folder. DFShell uses the dark Windows caption and loading surface. It attaches to Node and keeps its generated manifest, WebView2 storage and launch log under `dfshell/` in that folder. The Node server writes `server.log` there at the data root and stays up until `dfd stop` or a stale-server restart through `dfd open`.
+DFDesigner stores data under `%LOCALAPPDATA%/DFDesigner/` by default. Set `DFD_DATA_DIR` to use a different folder. Optional `config.local.json` configures dataDir, dfshell, browser and grouping roots. Environment variables take precedence, and restart with `dfd stop` then `dfd open` after edits. DFShell uses the dark Windows caption and loading surface. It attaches to Node and keeps its generated manifest, WebView2 storage and launch log under `dfshell/` in that folder. The Node server writes `server.log` there at the data root and stays up until `dfd stop` or a stale-server restart through `dfd open`.
 
 The viewer binds to `127.0.0.1:47800`, and HTML boards load from `127.0.0.1:47801`. For an isolated fixture, set `DFD_PORT`, `DFD_BOARD_PORT`, `DFD_DATA_DIR` and a unique dot-separated `DFD_DFSHELL_APP_ID` together. Verify both listeners belong to the fixture before registering a pass.
 
@@ -31,7 +33,7 @@ New-Item -ItemType Junction -Path '<skills>/dfdesigner' -Target '<repo>/skills/d
 
 ## Prepare a pass
 
-Keep viewable items at the top level. A lone HTML board opens with other items in a thumbnail strip. Boards can load local scripts and other resources within their serving root, which is the project folder, GP topic, DFDesign root, or pass folder's grandparent. Links to outside websites open in the owner's main Ego browser.
+Keep viewable items at the top level. A lone HTML board opens with other items in a thumbnail strip. Boards can load local scripts and other resources within their serving root, which is the project folder, GP topic, DFDesign root, or pass folder's grandparent. Links to outside websites open in the configured browser.
 
 An optional `pass.yaml` can provide a title and order items:
 

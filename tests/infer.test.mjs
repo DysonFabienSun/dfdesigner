@@ -112,3 +112,10 @@ test('bounds serving by project, GP topic, DFDesign root, or grandparent', () =>
     assert.equal(servingRoot(folder, configured).toLowerCase(), expected.toLowerCase(), folder);
   }
 });
+
+test('groups with all, some, and no configured roots', () => {
+  const folder = 'E:/Projects/Toolkit/Pass';
+  assert.equal(inferGrouping(folder, roots).project, 'Toolkit');
+  assert.equal(inferGrouping(folder, { projects: roots.projects }).project, 'Toolkit');
+  assert.equal(inferGrouping(folder, {}).project, 'Projects');
+});

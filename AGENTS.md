@@ -5,8 +5,8 @@ Local viewer for design passes (HTML, PNG, GIF, video) that agents send with `df
 ## Environment
 - Use PowerShell 7 (`pwsh`) for shell commands. Node 24, npm.
 - Run: `node src/server.mjs` · Show a pass: `node bin/dfd.mjs show <path>` · Test one file: `node --test tests/<file>`. `dfd open` restarts the server after code changes.
-- The visible viewer uses the pinned DFShell executable documented in README.md. Its native caption uses WebView2 under the DFDesigner data folder. Use `DFD_DFSHELL_PATH` for an alternate pin.
-- Ego Lite at `C:\Program Files\Citro Labs\ego lite\Application\ego.exe` runs snapshots headless with a profile under the data folder. `src/external.mjs` hands clicked external board links to main Ego as `ego.exe <url>` (P17). Use isolated profiles for other Ego automation.
+- The visible viewer uses the bundled DFShell executable or the path configured in config.local.json or DFD_DFSHELL_PATH. Its native caption uses WebView2 under the DFDesigner data folder. Use `DFD_DFSHELL_PATH` for an alternate pin.
+- Microsoft Edge runs snapshots headless with a profile under the data folder. `src/external.mjs` hands clicked external board links to the configured browser (P17). Use isolated profiles for other Ego automation.
 
 ## Project rules
 - Viewer only. The app never moves, renames, deletes or edits files in a pass folder. Its only writes there are `selections.yaml` and the snapshot PNG (SPEC).
