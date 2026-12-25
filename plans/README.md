@@ -26,7 +26,8 @@ Status board for this repository. One plan is `in progress` at a time. Statuses:
 | P20 | [Narrow pane hint](020-narrow-pane-hint.md) | done | 2026-12-16 | Accepted after R4; Q10–Q11 owner revisions to the edge |
 | P21 | [Text answers on boards](021-text-answers.md) | done | 2026-12-25 | Planner-implemented at the owner's request |
 | P22 | [Local configuration for a public repository](022-public-configuration.md) | done | 2026-12-25 | Accepted after R4 |
-| P23 | [Board starter](023-board-starter.md) | ready | 2026-12-25 | Starts after P22 is accepted |
+| P23 | [Board starter](023-board-starter.md) | ready | 2026-12-25 | P22 merged; can start |
+| P24 | [Foldable header and viewer cleanup](024-viewer-cleanup.md) | ready | 2026-12-25 | Starts after P23 is accepted |
 
 ## Ideas
 <!-- One line each, numbered F1, F2, … and never renumbered. When promoted, mark it "→ P<N>". -->

@@ -1,7 +1,7 @@
 # P23 — Board starter
 
 Status: ready
-Base: 97aea4c; rebase on P22 before starting
+Base: e0bebee (P22 merged)
 Created: 2026-12-25 · Approved: 2026-12-25
 
 > **Executor:** start only when Status is `ready` and P22 is accepted. Read this whole file and `AGENTS.md` first. Work the Steps in order on a `plan/023-board-starter` branch and tick each step after its checks pass. Record baseline, results, deviations and follow-ups under Execution notes. Stop and ask if a step conflicts with the code. Set Status to `review` when done.
