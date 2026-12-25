@@ -3,12 +3,12 @@ import { mkdir, open } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { DATA_DIR, URL_BASE, DFSHELL_PATH } from './config.mjs';
+import { APP_ID, DATA_DIR, URL_BASE, DFSHELL_PATH } from './config.mjs';
 import { writeAtomic } from './storage.mjs';
 
 const run = promisify(execFile);
 export const DFSHELL = DFSHELL_PATH;
-export const WINDOW_APP_ID = process.env.DFD_DFSHELL_APP_ID || 'DFS.DFDesigner';
+export const WINDOW_APP_ID = APP_ID;
 const windowDir = path.join(DATA_DIR, 'dfshell');
 export const manifestPath = path.join(windowDir, WINDOW_APP_ID + '.json');
 export const windowLog = path.join(windowDir, 'launch.log');

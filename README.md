@@ -24,7 +24,7 @@ You can write DFD (or `dfd`) wherever you mean DFDesigner.
 
 Already downloaded the zip from the [latest release](https://github.com/DysonFabienSun/dfdesigner/releases/latest)? Extract it, open the folder in your agent and say "Install DFD and walk me through it."
 
-Your agent asks a few questions, including which language you want, checks your computer and opens the viewer. It finishes with a short guide you can try things out in. It asks before it adds the skill, a shortcut or a global command.
+Your agent asks a few questions, such as which language you want and where to keep your data, checks your computer and opens the viewer. It finishes with a short guide you can try things out in. It asks before it adds the skill, a shortcut or a global command.
 
 **You need** Windows 11, [Node.js 24](https://nodejs.org), PowerShell 7, the WebView2 Runtime and Microsoft Edge. Windows 11 normally includes the last two, and your agent checks them all.
 
@@ -92,8 +92,11 @@ The defaults work without any settings. To change them, copy `config.local.examp
 | `dfshell` | Path to the DFShell program |
 | `browser` | Path to the Chromium browser used for preview images and outside links |
 | `roots` | Your project folders, used for grouping in the sidebar |
+| `port` | Port for the viewer, normally 47800. Boards use the next one up |
 
-`DFD_DATA_DIR`, `DFD_DFSHELL_PATH` and `DFD_BROWSER_PATH` override the file. After a change, run `stop` and then `open`.
+`DFD_DATA_DIR`, `DFD_DFSHELL_PATH`, `DFD_BROWSER_PATH` and `DFD_PORT` override the file. Run `stop` before a change and `open` after it.
+
+To run a second copy, give it its own `port` and `dataDir`.
 
 ## For agents
 

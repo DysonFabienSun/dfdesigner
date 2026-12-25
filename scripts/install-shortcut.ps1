@@ -8,6 +8,10 @@ $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $node = (Get-Command node).Source
 . (Join-Path $repo 'src\shell-identity.ps1')
 $shellIdentity = Get-DfdShellIdentity $node $repo
+# A copy on another port has its own window ID.
+$configUrl = ([Uri] (Join-Path $repo 'src\config.mjs')).AbsoluteUri
+$shellIdentity.Id = & $node --input-type=module -e 'const { APP_ID } = await import(process.argv[1]); console.log(APP_ID)' $configUrl
+if (-not $shellIdentity.Id) { throw 'Could not read the DFDesigner window ID.' }
 
 $shortcutSource = @'
 using System;

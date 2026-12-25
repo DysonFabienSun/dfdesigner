@@ -51,6 +51,8 @@ One place to see what agents make for review: HTML boards, images, GIFs and vide
 
 ## Data folder
 
+`port` in `config.local.json` moves the viewer off 47800, with boards on the next port up. A copy on another port has its own window ID, so it can run beside the first.
+
 The DFDesigner data folder holds `registry.json` for registered passes, `state.json` for sidebar state including the saved order of project display names and the header fold, and `items.json` for item timestamps. Optional `config.json` sets the grouping roots, and optional `projects.json` holds stored project colours, grounds, aliases and icon filenames. The viewer copies project icons into `project-icons/` under names based on their contents and removes copies once no project references them.
 
 ## Selections (optional)

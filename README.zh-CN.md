@@ -24,7 +24,7 @@ DFD 还能显示图片、GIF 和视频，并按项目整理每一轮设计稿，
 
 已经从[最新版本](https://github.com/DysonFabienSun/dfdesigner/releases/latest)下载了 zip？解压后用智能体打开这个文件夹，对它说“安装 DFD，然后一步步教我怎么用”。
 
-智能体会先问几个问题（包括界面语言），然后检查电脑环境并打开应用，最后显示一份可以边看边试的入门指南。添加技能、快捷方式或全局命令之前，它都会先问过你。
+智能体会先问几个问题，例如使用哪种界面语言、数据保存在哪里，然后检查电脑环境并打开应用，最后显示一份可以边看边试的入门指南。添加技能、快捷方式或全局命令之前，它都会先问过你。
 
 **需要：** Windows 11、[Node.js 24](https://nodejs.org)、PowerShell 7、WebView2 运行时和 Microsoft Edge。Windows 11 通常自带后两项，智能体会逐一检查。
 
@@ -92,8 +92,11 @@ DFD 提供英文和简体中文界面，默认跟随 Windows 语言。点击应�
 | `dfshell` | DFShell 程序的路径 |
 | `browser` | Chromium 浏览器的路径，用于生成预览图和打开外部链接 |
 | `roots` | 你的项目文件夹，用于侧边栏分组 |
+| `port` | 应用使用的端口，默认为 47800，画板使用下一个端口 |
 
-环境变量 `DFD_DATA_DIR`、`DFD_DFSHELL_PATH` 和 `DFD_BROWSER_PATH` 优先于该文件。修改后请先运行 `stop`，再运行 `open`。
+环境变量 `DFD_DATA_DIR`、`DFD_DFSHELL_PATH`、`DFD_BROWSER_PATH` 和 `DFD_PORT` 优先于该文件。修改前请先运行 `stop`，改完再运行 `open`。
+
+如果要同时运行两份 DFDesigner，请为第二份单独设置 `port` 和 `dataDir`。
 
 ## 写给智能体
 

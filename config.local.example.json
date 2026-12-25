@@ -2,6 +2,7 @@
   "dataDir": "C:/Users/YourName/AppData/Local/DFDesigner",
   "dfshell": "C:/path/to/dfshell/dfshell.exe",
   "browser": "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  "port": 47800,
   "roots": {
     "projects": "C:/Work/Projects",
     "gp": "C:/Work/GP",

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -36,4 +36,16 @@ test('selects an action based on the running server root and version', () => {
   assert.equal(serverAction({ root: '/other/src/', version: 'old' }, local), 'foreign');
   assert.equal(serverAction({ root: '/other/src/' }, local), 'foreign');
   assert.equal(serverAction({}, local), 'restart');
+});
+
+test('the package, its lock file and the release have the same version', async t => {
+  const read = async name => JSON.parse(await readFile(new URL('../' + name, import.meta.url), 'utf8')).version;
+  const version = await read('package.json');
+  assert.equal(await read('package-lock.json'), version);
+  // The release folder is not part of the zip.
+  const release = await read('release/release.json').catch(error => {
+    if (error.code !== 'ENOENT') throw error;
+  });
+  if (release === undefined) return t.diagnostic('No release folder here.');
+  assert.equal(release, version);
 });

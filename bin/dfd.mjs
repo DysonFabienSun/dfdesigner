@@ -13,7 +13,7 @@ import { sidebarPlace } from '../src/ui/names.js';
 import { serverAction, sourceVersion } from '../src/version.mjs';
 
 const usage = 'Usage: dfd show <folder or file> [--project NAME] [--subject NAME] [--title NAME] [--no-window] [--explorer-manifest PATH] | dfd open | dfd stop | dfd project [<name> ([--color <#RRGGBB|#RGB> [--ground <hex>]] [--icon <png> | --no-icon] [--alias <folder>]... | --clear)] | dfd language [system|en|zh-CN] | dfd guide [en|zh-CN]';
-const portError = port => new Error(`Port ${port} is in use by a service other than DFDesigner.`);
+const portError = port => new Error(`Port ${port} is in use by a service other than DFDesigner. Set "port" in config.local.json to use another one.`);
 const timeoutError = () => new Error(`DFDesigner did not start within 5 seconds. See ${path.join(DATA_DIR, 'server.log')}.`);
 const root = fileURLToPath(new URL('../src/', import.meta.url));
 
@@ -112,7 +112,7 @@ async function startServer({ restart }) {
   const health = result.health ?? await waitForServer();
   const action = serverAction(health, { root, version: sourceVersion(root) });
   if (action === 'foreign') {
-    console.warn(`Warning: DFDesigner is running from "${health.root}". Using it from "${root}".`);
+    console.warn(`Warning: DFDesigner is running from "${health.root}". Using it from "${root}". To run both, set "port" in config.local.json.`);
   } else if (action === 'restart') {
     if (!restart) {
       console.warn('DFDesigner is running older code; dfd open restarts it.');

@@ -30,6 +30,8 @@ test('parses a valid local config and rejects invalid values', async t => {
     ['{"browser":"relative/browser.exe"}', /Invalid browser/],
     ['{"dataDir":"/no-drive"}', /Invalid dataDir/],
     ['{"roots":{"gp":"relative"}}', /Invalid roots\.gp/],
+    ['{"port":"47810"}', /Invalid port/],
+    ['{"port":65535}', /Invalid port/],
   ]) {
     await writeFile(file, text);
     await assert.rejects(parseLocalConfig(file), pattern);
@@ -66,6 +68,17 @@ test('environment overrides the local file, which overrides the defaults', async
   await writeFile(path.join(data, 'config.json'), '{"roots":{"gp":"C:/data/gp"}}');
   assert.deepEqual(await resolve({}), [data, 'C:\\local\\dfshell.exe', 'C:\\local\\browser.exe',
     { projects: 'C:\\local\\projects', gp: 'C:/data/gp' }]);
+
+  const ports = async overrides => {
+    const script = `const c = await import(${JSON.stringify(pathToFileURL(module).href)});
+      console.log(JSON.stringify([c.PORT, c.BOARD_PORT, c.APP_ID]));`;
+    const { stdout } = await run(process.execPath, ['--input-type=module', '-e', script], { env: { ...env, ...overrides } });
+    return JSON.parse(stdout);
+  };
+  assert.deepEqual(await ports({}), [47800, 47801, 'DFS.DFDesigner']);
+  await writeFile(path.join(repo, 'config.local.json'), JSON.stringify({ dataDir: data, port: 47810 }));
+  assert.deepEqual(await ports({}), [47810, 47811, 'DFS.DFDesigner.Port47810']);
+  assert.deepEqual(await ports({ DFD_PORT: '47820', DFD_DFSHELL_APP_ID: 'DFS.Test' }), [47820, 47821, 'DFS.Test']);
 
   const [envData, envShell, envBrowser] = await resolve({
     DFD_DATA_DIR: 'C:/env/data', DFD_DFSHELL_PATH: 'C:/env/dfshell.exe', DFD_BROWSER_PATH: 'C:/env/browser.exe',

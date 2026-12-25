@@ -1,4 +1,4 @@
-# Start here · DFDesigner 1.3
+# Start here · DFDesigner 1.3.1
 
 Extract the whole folder to a permanent location, open it in your coding agent and say:
 
@@ -10,14 +10,26 @@ DFDesigner, DFD (or `dfd`) for short, opens HTML boards, images, GIFs and videos
 
 Run this when the user asks to install or set up DFD (or `dfd`). They don't need to know this file exists, so ask the questions in plain words. Run it once and reuse choices already given. Before making changes, confirm the extracted folder will stay in place and collect the remaining choices together.
 
+First look for a DFDesigner that is already here, without changing it: `Invoke-RestMethod http://127.0.0.1:47800/api/health` gives the `root` of a running one, and the skill folders in the table below or the Start menu link may point to another. If you find one, follow "If DFDesigner is already installed" before the questions.
+
 1. **Which language should DFDesigner use?** Offer English, 简体中文, or the same as Windows, which is the default. Hold this conversation in the user's own language. Once the viewer has started, run `node .\bin\dfd.mjs language en`, `zh-CN` or `system`. If the user has no preference, skip it, because `system` is already set. The globe button beside the app title switches it later.
 2. **Which agent and where?** Offer Codex or Claude Code, then one or more named repositories, all projects for this Windows user, or viewer only. Recommend one repository for a first try. Ask for missing repository paths. Explain that scope controls skill discovery. The viewer and its history are shared across projects.
-3. **Add DFDesigner to Start → Programs → DFSuite?** Default to no. Create it only on explicit request.
-4. **Enable the short `dfd` command globally?** Optional, default no. Neither the skill nor the shortcut needs it.
+3. **Where should DFDesigner keep its data?** This is its list of designs, settings and browser profile. The default is `%LOCALAPPDATA%\DFDesigner` on the Windows user's drive. If the user wants another folder, write it to `config.local.json` in this folder as `{ "dataDir": "D:/path/to/DFDesigner-data" }` before the first start.
+4. **Add DFDesigner to Start → Programs → DFSuite?** Default to no. Create it only on explicit request.
+5. **Enable the short `dfd` command globally?** Optional, default no. Neither the skill nor the shortcut needs it.
+
+### If DFDesigner is already installed
+
+Tell the user which folder it runs from, and ask whether to **update it** (recommended) or **keep both**.
+
+- **Update:** Copy the old folder's `config.local.json`, if it has one, into this folder. The list of designs and settings are in the data folder, so they carry over. Run `node .\bin\dfd.mjs stop` from the old folder, point the existing skill links and Start menu shortcut at this folder, and skip the questions already settled. Leave the old folder for the user to delete.
+- **Keep both:** Give this copy its own port and data folder in `config.local.json` before the first start, for example `{ "port": 47810, "dataDir": "D:/path/to/second-data" }`. Boards use the next port up. If the user already has a `dfdesigner` skill for all projects, it can win over one in a single repository, so install this copy's skill under another name, as a copy with its `name` changed and the absolute path to this folder's CLI. Give a second Start menu shortcut its own `-Path`.
+
+If another program uses 47800 or 47801, set `port` the same way.
 
 ### Check the viewer
 
-Work from the extracted root in PowerShell 7 on Windows 11. Check Node.js 24, npm, WebView2 Evergreen and Microsoft Edge. If Edge is missing or elsewhere, set `browser` in `config.local.json` to a Chromium browser. Without one, HTML snapshots and external links fail. Check for existing DFDesigner instances or overrides (`DFD_*`) before opening anything. Avoid disrupting another install.
+Work from the extracted root in PowerShell 7 on Windows 11. Check Node.js 24, npm, WebView2 Evergreen and Microsoft Edge. If Edge is missing or elsewhere, set `browser` in `config.local.json` to a Chromium browser. Without one, HTML snapshots and external links fail. Check for overrides (`DFD_*` environment variables) before opening anything.
 
 ```powershell
 Get-FileHash .\dfshell\dfshell.exe -Algorithm SHA256
@@ -33,7 +45,7 @@ node --test tests/index.js
 node .\bin\dfd.mjs open
 ```
 
-Check that the window opens and both loopback listeners (47800 and 47801) belong to this server. Show a trusted sample with `node .\bin\dfd.mjs show "C:\path\to\pass"`. For HTML check `.dfd/snapshots/<file>.png` in the pass. Use a disposable nested example folder if needed. Boards can load files under their serving root, often the pass folder’s grandparent.
+Check that the window opens and that `/api/health` on this copy's port (47800 unless changed) reports this folder as its `root`. The guide at the end checks the rest: after it opens, look at `guide/<language>/.dfd/snapshots/guide.html.png`.
 
 ### Apply only the selected integrations
 
@@ -53,7 +65,7 @@ Get-Content (Join-Path $destination SKILL.md) -Head 4
 
 Keep machine-specific junctions out of commits. Resolve the junction target before following the skill’s relative CLI path. Reload the agent and check discovery in the selected scope. If a client cannot follow junctions, copy the skill and replace its relative CLI reference with the absolute path to this installation.
 
-- **Start menu, if requested** — Run `pwsh -File scripts/install-shortcut.ps1` after checking for a conflicting link. Inspect `$env:APPDATA\Microsoft\Windows\Start Menu\Programs\DFSuite\DFDesigner.lnk` and test that it opens or focuses the viewer. It runs the equivalent of `dfd open` with the bundled icon and window ID `DFS.DFDesigner`. Use `-Path` for a custom location. Change the ID in `src/dfshell.mjs` before creating the shortcut if needed.
+- **Start menu, if requested** — Run `pwsh -File scripts/install-shortcut.ps1` after checking for a conflicting link. Inspect `$env:APPDATA\Microsoft\Windows\Start Menu\Programs\DFSuite\DFDesigner.lnk` and test that it opens or focuses the viewer. It runs the equivalent of `dfd open` with the bundled icon and window ID `DFS.DFDesigner`. Use `-Path` for a custom location. A copy on another port gets its own window ID.
 - **Global command, if requested** — Check `Get-Command dfd -All -ErrorAction SilentlyContinue` for conflicts. Run `npm link` and confirm the command points here. Otherwise use Node with the absolute path to `bin/dfd.mjs`.
 
 ### Finish with the guide
@@ -72,7 +84,7 @@ It opens in the language chosen in question 1. Add `en` or `zh-CN` if the user h
 
 | File | What to customize |
 |---|---|
-| `config.local.json` | Copy `config.local.example.json` and keep only the keys you need: `dataDir`, `dfshell`, `browser` and grouping `roots`. Data defaults to LocalAppData under DFDesigner. `DFD_*` environment variables take precedence. Run `dfd stop` and `dfd open` after a change. |
+| `config.local.json` | Copy `config.local.example.json` and keep only the keys you need: `dataDir`, `dfshell`, `browser`, `port` and grouping `roots`. Data defaults to LocalAppData under DFDesigner. `DFD_*` environment variables take precedence. Run `dfd stop` before a change and `dfd open` after it. |
 | `src/infer.mjs` | Project naming, GP research, art library, Claude scratchpad and Orca chat rules. Update synthetic tests if changing these. |
 | `src/ui/i18n.js` | All interface text, one table per language. Add a language to every table and to `languageSettings` in `src/state.mjs`. |
 | `src/ui/names.js`, `src/ui/tokens.css` | Built-in app spelling and colours. Add your own with `dfd project`. |
