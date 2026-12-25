@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { createQueue, readJson, writeAtomic } from './storage.mjs';
 
+const languageSettings = ['system', 'en', 'zh-CN'];
 const fields = ['starred', 'hidden', 'expanded', 'collapsed'];
 
 function validName(name) {
@@ -17,6 +18,7 @@ export function createState(dataDir) {
       ...await readJson(file, {}),
     };
     if (state.header !== 'compact') state.header = 'expanded';
+    if (!languageSettings.includes(state.language)) state.language = 'system';
     return state;
   };
   const enqueue = createQueue();
@@ -46,6 +48,10 @@ export function createState(dataDir) {
     setHeader(value) {
       if (value !== 'expanded' && value !== 'compact') return Promise.resolve(null);
       return save(state => { state.header = value; });
+    },
+    setLanguage(value) {
+      if (!languageSettings.includes(value)) return Promise.resolve(null);
+      return save(state => { state.language = value; });
     },
   };
 }

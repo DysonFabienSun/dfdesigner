@@ -1,5 +1,6 @@
 import { element, isRasterImage, itemTime, route } from './dom.js';
 import { fitHint } from './fit-hint.js';
+import { localized, serverText, t } from './i18n.js';
 import { closeLightbox, openLightbox } from './lightbox.js';
 import { displayName, subjectName } from './names.js';
 import { pixelScale } from './pixel-scale.js';
@@ -24,7 +25,7 @@ let compactHeader = false;
 let saveHeader = () => {};
 
 function labelFold(button) {
-  button.setAttribute('aria-label', compactHeader ? 'Expand header' : 'Collapse header');
+  button.setAttribute('aria-label', t(compactHeader ? 'expandHeader' : 'collapseHeader'));
   button.title = button.getAttribute('aria-label');
   button.setAttribute('aria-expanded', !compactHeader);
 }
@@ -61,12 +62,20 @@ export function boardFrame() {
   return activeFrame;
 }
 
+// Translated labels change width, so the compact header has to be fitted again.
+export function refitHeader() {
+  fitHeader(pane.querySelector('.pass-header'));
+}
+
 export function setBoardFit(fit) {
   if (!activeFrame) return;
   const { fitEdge, fitBadge } = activeFrame;
-  const { show, label, title } = fitHint(fit);
-  fitBadge.textContent = label;
-  fitBadge.title = title;
+  const { show } = fitHint(fit);
+  localized(fitBadge, () => {
+    const { label, title } = fitHint(fit);
+    fitBadge.textContent = label;
+    fitBadge.title = title;
+  });
   fitBadge.hidden = !show;
   fitEdge.style.right = Number.isInteger(fit.scrollbar) ? fit.scrollbar + 'px' : '';
   fitEdge.hidden = !show;
@@ -113,37 +122,44 @@ function header(pass, backLabel, shown) {
   title.title = title.textContent;
   labels.append(title);
   // One button for both states: the full path when expanded, "Copy path" when compact.
-  const copy = element('button', 'pass-path');
-  copy.title = 'Copy folder path';
+  const copy = localized(element('button', 'pass-path'), node => { node.title = t('copyFolderPath'); });
   const fullPath = element('span', 'path-full', pass.path);
-  const shortPath = element('span', 'path-short', 'Copy path');
+  let copied = false;
+  const labelPaths = () => {
+    fullPath.textContent = copied ? t('copied') : pass.path;
+    shortPath.textContent = t(copied ? 'copied' : 'copyPath');
+  };
+  const shortPath = element('span', 'path-short');
   shortPath.title = pass.path;
+  localized(shortPath, labelPaths);
   copy.append(fullPath, shortPath);
   copy.onclick = async () => {
     await navigator.clipboard.writeText(pass.path);
-    fullPath.textContent = shortPath.textContent = 'Copied';
+    copied = true;
+    labelPaths();
     setTimeout(() => {
-      fullPath.textContent = pass.path;
-      shortPath.textContent = 'Copy path';
+      copied = false;
+      labelPaths();
     }, 900);
   };
   labels.append(copy);
   if (pass.notice) {
-    const notice = element('p', 'pass-notice', pass.notice);
-    notice.title = pass.notice;
+    const notice = localized(element('p', 'pass-notice'), node => {
+      node.title = node.textContent = serverText(pass.notice);
+    });
     labels.append(notice);
   }
   const time = shown && itemTime(shown, 'item-time');
   if (time) labels.append(time);
   heading.append(labels);
   if (backLabel) {
-    const back = element('a', 'back', backLabel);
+    const back = localized(element('a', 'back'), node => { node.textContent = t(backLabel); });
     back.href = route(pass.id);
     heading.append(back);
   }
   const fold = element('button', 'header-fold');
   fold.type = 'button';
-  labelFold(fold);
+  localized(fold, labelFold);
   fold.onclick = () => {
     setHeaderFold(!compactHeader);
     saveHeader(compactHeader ? 'compact' : 'expanded');
@@ -205,27 +221,33 @@ function clearPane() {
   document.title = 'DFDesigner';
 }
 
+// `message` returns the text, so it can follow a language switch.
 export function displayMessage(message) {
   clearPane();
-  pane.replaceChildren(element('p', 'empty', message));
+  pane.replaceChildren(localized(element('p', 'empty'), node => { node.textContent = message(); }));
 }
 
 // Shown while no pass is registered.
 export function displayFirstRun() {
   clearPane();
-  const request = 'Show me two layout options in DFD.';
   const view = element('section', 'first-run');
-  view.append(element('h1', '', 'Nothing to show yet'));
-  view.append(element('p', '', 'HTML pages, images, GIFs and videos from your agent open here. Ask it for something, for example:'));
+  const text = (tag, key) => localized(element(tag), node => { node.textContent = t(key); });
+  view.append(text('h1', 'firstRunTitle'), text('p', 'firstRunText'));
   const example = element('div', 'first-run-request');
-  const copy = element('button', '', 'Copy');
+  let copied = false;
+  const labelCopy = node => { node.textContent = t(copied ? 'copied' : 'copy'); };
+  const copy = localized(element('button'), labelCopy);
   copy.type = 'button';
   copy.onclick = async () => {
-    await navigator.clipboard.writeText(request);
-    copy.textContent = 'Copied';
-    setTimeout(() => { copy.textContent = 'Copy'; }, 900);
+    await navigator.clipboard.writeText(t('firstRunRequest'));
+    copied = true;
+    labelCopy(copy);
+    setTimeout(() => {
+      copied = false;
+      labelCopy(copy);
+    }, 900);
   };
-  example.append(element('span', '', request), copy);
+  example.append(text('span', 'firstRunRequest'), copy);
   view.append(example);
   pane.replaceChildren(view);
 }
@@ -239,15 +261,14 @@ export function displayPass(pass, itemName) {
   const lightboxItem = requested?.kind === 'image' ? requested : undefined;
   const focused = requested === board || lightboxItem ? undefined : requested;
   const onlyImage = pass.items.length === 1 && pass.items[0].kind === 'image' ? pass.items[0] : undefined;
-  const heading = header(pass, focused && (board ? 'Back to board' : 'Back to grid'), focused ?? board ?? onlyImage);
+  const heading = header(pass, focused && (board ? 'backToBoard' : 'backToGrid'), focused ?? board ?? onlyImage);
   pane.replaceChildren(heading);
   headerObserver.observe(heading);
   if (pass.missing || !pass.items.length) {
-    pane.append(element('p', 'empty', pass.missing ? 'Pass folder is missing.' : 'No viewable files in this folder.'));
+    pane.append(localized(element('p', 'empty'), node => { node.textContent = t(pass.missing ? 'folderMissing' : 'noFiles'); }));
   } else if (focused || board) {
     if (!focused && pass.items.length > 1) {
-      const strip = element('nav', 'side-items');
-      strip.setAttribute('aria-label', 'Pass media');
+      const strip = localized(element('nav', 'side-items'), node => node.setAttribute('aria-label', t('passMedia')));
       strip.append(...pass.items.filter(item => item !== board).map(item => tile(pass, item, true)));
       pane.append(strip);
       thumbnailObserver.observe(strip);

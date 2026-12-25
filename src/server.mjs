@@ -270,7 +270,9 @@ async function handle(request, response, pathname) {
       const body = await readBody(request, 1_205_000);
       const saved = body && await (body.field === 'order' ? state.setOrder(body.value)
         : body.field === 'header' ? state.setHeader(body.value)
+        : body.field === 'language' ? state.setLanguage(body.value)
         : state.set(body.field, body.key, body.enabled));
+      if (saved && body.field === 'language') events.send('language', { language: saved.language });
       return saved ? json(response, 200, saved) : json(response, 400, { error: 'Invalid sidebar state change.' });
     }
   }

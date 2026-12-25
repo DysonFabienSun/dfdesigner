@@ -10,9 +10,10 @@ DFDesigner, DFD (or `dfd`) for short, opens HTML boards, images, GIFs and videos
 
 Run this when the user asks to install or set up DFD (or `dfd`). They don't need to know this file exists, so ask the questions in plain words. Run it once and reuse choices already given. Before making changes, confirm the extracted folder will stay in place and collect the remaining choices together.
 
-1. **Which agent and where?** Offer Codex or Claude Code, then one or more named repositories, all projects for this Windows user, or viewer only. Recommend one repository for a first try. Ask for missing repository paths. Explain that scope controls skill discovery. The viewer and its history are shared across projects.
-2. **Add DFDesigner to Start → Programs → DFSuite?** Default to no. Create it only on explicit request.
-3. **Enable the short `dfd` command globally?** Optional, default no. Neither the skill nor the shortcut needs it.
+1. **Which language should DFDesigner use?** Offer English, 简体中文, or the same as Windows, which is the default. Hold this conversation in the user's own language. Once the viewer has started, run `node .\bin\dfd.mjs language en`, `zh-CN` or `system`. If the user has no preference, skip it, because `system` is already set. The globe button beside the app title switches it later.
+2. **Which agent and where?** Offer Codex or Claude Code, then one or more named repositories, all projects for this Windows user, or viewer only. Recommend one repository for a first try. Ask for missing repository paths. Explain that scope controls skill discovery. The viewer and its history are shared across projects.
+3. **Add DFDesigner to Start → Programs → DFSuite?** Default to no. Create it only on explicit request.
+4. **Enable the short `dfd` command globally?** Optional, default no. Neither the skill nor the shortcut needs it.
 
 ### Check the viewer
 
@@ -63,6 +64,7 @@ Report what worked, paths created, skipped options and any checks still pending.
 |---|---|
 | `config.local.json` | Copy `config.local.example.json` and keep only the keys you need: `dataDir`, `dfshell`, `browser` and grouping `roots`. Data defaults to LocalAppData under DFDesigner. `DFD_*` environment variables take precedence. Run `dfd stop` and `dfd open` after a change. |
 | `src/infer.mjs` | Project naming, GP research, art library, Claude scratchpad and Orca chat rules. Update synthetic tests if changing these. |
+| `src/ui/i18n.js` | All interface text, one table per language. Add a language to every table and to `languageSettings` in `src/state.mjs`. |
 | `src/ui/names.js`, `src/ui/tokens.css` | Built-in app spelling and colours. Add your own with `dfd project`. |
 | `src/activate-window.ps1` | Optional Orca sound with a system fallback. |
 | `src/external.mjs` | Opens website links with the browser used for snapshots. |

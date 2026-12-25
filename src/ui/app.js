@@ -1,14 +1,15 @@
 import { api, route } from './dom.js';
+import { currentLanguage, localized, resolveLanguage, serverText, setLanguage, t } from './i18n.js';
 import { incomingShow } from './incoming.js';
 import { renderSidebar } from './sidebar.js';
-import { boardFrame, displayFirstRun, displayMessage, displayPass, setBoardFit, setHeaderFold } from './viewer.js';
+import { boardFrame, displayFirstRun, displayMessage, displayPass, refitHeader, setBoardFit, setHeaderFold } from './viewer.js';
 
 const showHidden = document.querySelector('#show-hidden');
 const sidebarStatus = document.querySelector('#sidebar-status');
 let passes = [];
 // Passes shown while another page was in front, until they are opened.
 const unopened = new Set();
-let state = { starred: [], hidden: [], expanded: [], order: [], header: 'expanded' };
+let state = { starred: [], hidden: [], expanded: [], order: [], header: 'expanded', language: 'system' };
 let routeVersion = 0;
 let passesVersion = 0;
 let stateQueue = Promise.resolve();
@@ -52,14 +53,18 @@ function drawSidebar() {
   renderSidebar(passes, state, currentRoute().id, showHidden.checked, updateState, reorderProjects, unopened);
 }
 
+function setStatus(message = () => '') {
+  localized(sidebarStatus, node => { node.textContent = message(); });
+}
+
 function saveState(change) {
   stateQueue = stateQueue.then(async () => {
     const saved = await api('/api/state', change);
-    // A reorder or fold made while this request was pending is already visible.
-    state = { ...saved, order: state.order, header: state.header };
-    sidebarStatus.textContent = '';
+    // A reorder, fold or language switch made while this request was pending is already visible.
+    state = { ...saved, order: state.order, header: state.header, language: state.language };
+    setStatus();
     drawSidebar();
-  }).catch(() => { sidebarStatus.textContent = 'Could not save sidebar state.'; });
+  }).catch(() => { setStatus(() => t('saveStateFailed')); });
 }
 
 function updateState(field, key, enabled) {
@@ -70,6 +75,16 @@ function reorderProjects(value) {
   state = { ...state, order: value };
   drawSidebar();
   saveState({ field: 'order', value });
+}
+
+const textLabels = () => ({ saved: t('textSaved'), notSaved: t('textNotSaved') });
+
+function applyLanguage(setting) {
+  state = { ...state, language: setting };
+  setLanguage(resolveLanguage(setting, navigator.languages));
+  drawSidebar();
+  refitHeader();
+  boardFrame()?.frame.contentWindow.postMessage({ type: 'dfd-labels', labels: textLabels() }, boardOrigin);
 }
 
 function foldHeader(value) {
@@ -86,7 +101,7 @@ async function openRoute(updateWatch = true) {
   unopened.delete(id);
   drawSidebar();
   if (!id) {
-    if (passes.length) displayMessage('Select a pass.');
+    if (passes.length) displayMessage(() => t('selectPass'));
     else displayFirstRun();
     if (updateWatch) api('/api/watch', { id: null }).catch(console.error);
     return;
@@ -99,7 +114,7 @@ async function openRoute(updateWatch = true) {
     }
   } catch (error) {
     if (version === routeVersion) {
-      displayMessage(error.message);
+      displayMessage(() => serverText(error.message));
       if (updateWatch) api('/api/watch', { id: null }).catch(console.error);
     }
   }
@@ -110,6 +125,17 @@ function backToPass() {
   if (id && item) location.hash = route(id);
 }
 
+localized(document.querySelector('#show-hidden-label'), node => { node.textContent = t('showHidden'); });
+localized(document.querySelector('#pass-navigation'), node => node.setAttribute('aria-label', t('passes')));
+const languageSwitch = localized(document.querySelector('#language'), node => {
+  node.title = t('switchLanguage');
+  node.setAttribute('aria-label', node.title);
+});
+languageSwitch.onclick = () => {
+  const value = currentLanguage() === 'en' ? 'zh-CN' : 'en';
+  applyLanguage(value);
+  saveState({ field: 'language', value });
+};
 showHidden.onchange = drawSidebar;
 window.addEventListener('hashchange', () => openRoute());
 window.addEventListener('keydown', event => {
@@ -134,7 +160,7 @@ window.addEventListener('message', event => {
       }
     };
     api('/api/pass/' + board.id + '/explorer', { item: board.item, id })
-      .then(() => reply(''), error => reply(error.message));
+      .then(() => reply(''), error => reply(serverText(error.message)));
     return;
   }
   if (type !== 'dfd-restore' && type !== 'dfd-select' && type !== 'dfd-text') return;
@@ -143,7 +169,7 @@ window.addEventListener('message', event => {
     const result = type === 'dfd-restore'
       ? await api(url + '?item=' + encodeURIComponent(board.item))
       : await api(url, { item: board.item, question, ...(type === 'dfd-text' ? { text } : { option }) });
-    if (board === boardFrame()) event.source.postMessage({ type: 'dfd-selections', ...result }, boardOrigin);
+    if (board === boardFrame()) event.source.postMessage({ type: 'dfd-selections', labels: textLabels(), ...result }, boardOrigin);
   }).catch(error => {
     console.error('Could not load or save selections:', error);
     if (type === 'dfd-text' && board === boardFrame()) event.source.postMessage({ type: 'dfd-text-failed', question }, boardOrigin);
@@ -155,9 +181,10 @@ try {
   setPasses(result.passes);
   state = saved;
   setHeaderFold(state.header === 'compact', foldHeader);
+  applyLanguage(state.language);
   await openRoute();
 } catch (error) {
-  sidebarStatus.textContent = error.message;
+  setStatus(() => serverText(error.message));
 }
 
 const events = new EventSource('/api/events' + (windowId ? '?viewer=' + encodeURIComponent(windowId) : ''));
@@ -196,6 +223,7 @@ events.addEventListener('show', event => {
   refreshPasses();
 });
 events.addEventListener('projects', refreshPasses);
+events.addEventListener('language', event => applyLanguage(JSON.parse(event.data).language));
 
 async function refreshPasses() {
   const version = ++passesVersion;
@@ -205,6 +233,6 @@ async function refreshPasses() {
     setPasses(result.passes);
     drawSidebar();
   } catch (error) {
-    if (version === passesVersion) sidebarStatus.textContent = error.message;
+    if (version === passesVersion) setStatus(() => serverText(error.message));
   }
 }

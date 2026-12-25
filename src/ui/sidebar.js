@@ -1,4 +1,5 @@
 import { element, route } from './dom.js';
+import { t } from './i18n.js';
 import { ago, displayName, subjectName } from './names.js';
 
 // Missing or empty passes are kept out of view like hidden ones, until they have files again.
@@ -29,18 +30,18 @@ function passRow(pass, context) {
   const { text, tag } = displayName(pass.title);
   link.append(element('span', 'pass-name', text));
   if (recent) link.append(element('span', 'recent-project', pass.project));
-  if (pass.missing || pass.empty) link.append(element('span', 'missing-label', pass.missing ? 'Missing' : 'Empty'));
-  if (unopened.has(pass.id)) link.append(element('span', 'new-label', 'New'));
+  if (pass.missing || pass.empty) link.append(element('span', 'missing-label', t(pass.missing ? 'missing' : 'empty')));
+  if (unopened.has(pass.id)) link.append(element('span', 'new-label', t('new')));
   if (tag) link.append(element('span', 'pass-tag', tag));
 
   const star = element('button', 'row-action star', isStarred ? '★' : '☆');
-  star.title = isStarred ? 'Unstar pass' : 'Star pass';
+  star.title = t(isStarred ? 'unstar' : 'star');
   star.setAttribute('aria-label', star.title);
   star.setAttribute('aria-pressed', isStarred);
   star.onclick = () => update('starred', pass.id, !isStarred);
 
   const hide = element('button', 'row-action hide', isHidden ? '↶' : '×');
-  hide.title = isHidden ? 'Unhide pass' : 'Hide pass';
+  hide.title = t(isHidden ? 'unhide' : 'hide');
   hide.setAttribute('aria-label', hide.title);
   hide.onclick = () => update('hidden', pass.id, !isHidden);
   const slot = element('div', 'row-slot');
@@ -61,9 +62,9 @@ function passRow(pass, context) {
 const DAY = 24 * 60 * 60 * 1000;
 
 const bands = [
-  { label: 'Last 24 hours', limit: DAY },
-  { label: 'This week', limit: 7 * DAY },
-  { label: 'Earlier', limit: Infinity },
+  { label: 'lastDay', limit: DAY },
+  { label: 'lastWeek', limit: 7 * DAY },
+  { label: 'earlier', limit: Infinity },
 ];
 
 let drag;
@@ -203,7 +204,7 @@ function renderProject(project, passes, defaultOpen, context, collapsed, expande
   if (misc) subjects.set('', misc);
   for (const [subject, entries] of subjects) {
     const group = element('section', 'subject');
-    group.append(element('h3', 'subject-label', subject ? subjectName(subject) : 'Misc'));
+    group.append(element('h3', 'subject-label', subject ? subjectName(subject) : t('misc')));
     group.append(...entries.map(pass => passRow(pass, context)));
     section.append(group);
   }
@@ -232,7 +233,7 @@ export function renderSidebar(passes, state, chosen, showingHidden, update, reor
   const now = new Date();
   const context = { chosen, starred, hidden, update, now, unopened };
   const recent = element('section', 'recent');
-  recent.append(element('h2', 'section-label', 'Recent'));
+  recent.append(element('h2', 'section-label', t('recent')));
   for (const pass of passes.filter(pass => !concealed(pass, hidden)).slice(0, 5)) {
     recent.append(passRow(pass, { ...context, recent: true }));
   }
@@ -249,7 +250,7 @@ export function renderSidebar(passes, state, chosen, showingHidden, update, reor
     if (!projects.length) continue;
     const defaultOpen = tree.childElementCount === 0;
     const block = element('section', defaultOpen ? 'band' : 'band later-band');
-    block.append(element('h2', 'section-label band-label', bands[index].label));
+    block.append(element('h2', 'section-label band-label', t(bands[index].label)));
     projects.sort(([a], [b]) => (orderIndex.get(a) ?? -1) - (orderIndex.get(b) ?? -1));
     const names = projects.map(([name]) => name);
     const bandNames = new Set(names);

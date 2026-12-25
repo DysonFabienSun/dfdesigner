@@ -8,6 +8,7 @@
     "config.local.example.json",
     "LICENSE",
     "README.md",
+    "README.zh-CN.md",
     "SPEC.md",
     "package.json",
     "package-lock.json",

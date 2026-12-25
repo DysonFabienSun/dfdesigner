@@ -18,10 +18,20 @@ Local viewer for design passes (HTML, PNG, GIF, video) that agents send with `df
 - No UI framework and no build step: plain HTML, CSS and JS modules. Add an npm dependency only when a plan names it.
 - Out of scope for v1 (record as F-ideas in `plans/README.md`, don't build): annotations or pins, in-place editing, MCP, auto-scanning folders.
 - Keep UI text impersonal and short.
+- Interface text lives in `src/ui/i18n.js` in every language. Wrap text that stays on screen in `localized()`, so switching never rebuilds the board.
 
 ## Plans
 - Multi-step work comes as `plans/NNN-topic.md`, indexed in `plans/README.md`. When executing a plan: read it fully, follow its Decisions and step order, make one commit per step where practical, tick each step as it lands, and record baseline, results, deviations and follow-ups under `## Execution notes`. Set Status to `review` when done.
 - Stop and ask when a step conflicts with the code or a Decision looks wrong. Do not expand scope; record follow-ups instead.
+
+## Localization
+Follow the `dfs-localization` zh-CN rules. Terms here:
+- pass → 设计稿 (counted 份) · board → 画板 · viewer → 查看器 · agent → 智能体 · skill → 技能
+- option → 选项 · deny → 都不合适 (not 否决, too heavy) · default → 默认选项 · snapshot → 快照
+- header → 标题栏 · sidebar → 侧边栏 · grid → 总览 · star → 星标
+- click → 点击 · DFShell is a 小工具, never 小程序 (WeChat mini program)
+- Keep `DFDesigner`, DFD, `dfd`, `picks`, DFShell, file names and pass names in English.
+- Update `README.zh-CN.md` with `README.md`.
 
 ## Verification
 - Run the smallest checks that cover the changed behavior. Do not run the full suite by default; broaden only when a failure or a concrete dependency requires it.

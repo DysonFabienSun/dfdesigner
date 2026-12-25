@@ -20,6 +20,8 @@
   // Text the viewer hasn't confirmed yet, by question.
   const unsaved = new Map();
   const textTimers = new Map();
+  // The viewer sends these in its own language.
+  let labels = { saved: 'Saved', notSaved: 'Not saved. Copy this text before leaving.' };
 
   function saveText(field) {
     const { q } = field.dataset;
@@ -39,15 +41,17 @@
     textTimers.set(q, setTimeout(saveText, 400, field));
   }
 
-  function showText(field, message) {
+  function showText(field, label) {
     let status = field.nextElementSibling;
     if (!status?.hasAttribute('data-dfd-text-status')) {
-      if (!message) return;
+      if (!label) return;
       status = document.createElement('small');
       status.setAttribute('data-dfd-text-status', '');
       status.setAttribute('role', 'status');
       field.after(status);
     }
+    status.setAttribute('data-dfd-text-status', label);
+    const message = labels[label] ?? '';
     if (status.textContent !== message) status.textContent = message;
   }
 
@@ -57,7 +61,7 @@
       const { text = '' } = answer(q);
       if (unsaved.get(q)?.trim() === text) {
         unsaved.delete(q);
-        showText(field, text ? 'Saved' : '');
+        showText(field, text ? 'saved' : '');
       }
       // Never replace what the owner is typing.
       if (!unsaved.has(q) && field !== document.activeElement && field.value !== text) field.value = text;
@@ -226,11 +230,17 @@
       if (event.source !== window.parent || event.origin !== viewerOrigin) return;
       if (event.data?.type === 'dfd-selections') {
         selections = event.data.selections;
+        labels = event.data.labels ?? labels;
         applySelections();
         if (event.data.explorer) addExplorerActions(event.data.explorer);
+      } else if (event.data?.type === 'dfd-labels') {
+        labels = event.data.labels;
+        for (const status of document.querySelectorAll('[data-dfd-text-status]')) {
+          showText(status.previousElementSibling, status.getAttribute('data-dfd-text-status'));
+        }
       } else if (event.data?.type === 'dfd-text-failed') {
         for (const field of document.querySelectorAll(textSelector)) {
-          if (field.dataset.q === event.data.question && unsaved.has(field.dataset.q)) showText(field, 'Not saved. Copy this text before leaving.');
+          if (field.dataset.q === event.data.question && unsaved.has(field.dataset.q)) showText(field, 'notSaved');
         }
       } else if (event.data?.type === 'dfd-explorer-result') {
         const status = explorerStatus.get(event.data.id);

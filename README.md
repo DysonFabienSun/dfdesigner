@@ -2,6 +2,8 @@
 
 <img src="assets/icon/dfdesigner-256.svg" alt="DFDesigner icon" width="72">
 
+**English** · [简体中文](README.zh-CN.md)
+
 **DFDesigner, DFD (or `dfd`) for short, is a Windows viewer for the designs your coding agent makes.** Your agent shows you options, you click the ones you like, and it reads your choices.
 
 ![DFDesigner showing two design questions, with one option selected in each](assets/readme/viewer.png)
@@ -22,7 +24,7 @@ You can write DFD (or `dfd`) wherever you mean DFDesigner.
 
 Already downloaded the zip from the [latest release](https://github.com/DysonFabienSun/dfdesigner/releases/latest)? Extract it, open the folder in your agent and say "Install DFD and walk me through it."
 
-Your agent asks a few questions, checks your computer, opens the viewer and shows you your first board. It asks before it adds the skill, a shortcut or a global command.
+Your agent asks a few questions, including which language you want, checks your computer, opens the viewer and shows you your first board. It asks before it adds the skill, a shortcut or a global command.
 
 **You need** Windows 11, [Node.js 24](https://nodejs.org), PowerShell 7, the WebView2 Runtime and Microsoft Edge. Windows 11 normally includes the last two, and your agent checks them all.
 
@@ -45,6 +47,7 @@ Your agent normally runs these. Run them from the DFDesigner folder.
 | `node bin/dfd.mjs open` | Open the viewer, and restart it after an update |
 | `node bin/dfd.mjs stop` | Stop the background server |
 | `node bin/dfd.mjs project` | List project colours and icons |
+| `node bin/dfd.mjs language zh-CN` | Set the language: `en`, `zh-CN` or `system` |
 
 Run `npm link` once if you want to type `dfd` instead of `node bin/dfd.mjs`.
 
@@ -84,13 +87,15 @@ The [skill](skills/dfdesigner/SKILL.md) teaches your agent all of this. [SPEC.md
 
 ## Settings
 
+DFD is in English and Simplified Chinese. It follows Windows until you choose, and the globe button beside the app title switches it.
+
 The defaults work without any settings. To change them, copy `config.local.example.json` to `config.local.json` and keep only what you need:
 
 | Key | Sets |
 |---|---|
 | `dataDir` | Where DFDesigner keeps its data |
-| `dfshell` | Which DFShell to use |
-| `browser` | The Chromium browser used for preview images and outside links |
+| `dfshell` | Path to the DFShell program |
+| `browser` | Path to the Chromium browser used for preview images and outside links |
 | `roots` | Your project folders, used for grouping in the sidebar |
 
 `DFD_DATA_DIR`, `DFD_DFSHELL_PATH` and `DFD_BROWSER_PATH` override the file. After a change, run `stop` and then `open`.
@@ -101,7 +106,7 @@ When the user asks you to install DFD (or `dfd`):
 
 1. Ask where to keep it. Suggest a permanent folder, not Downloads or a temporary one.
 2. Download the zip attached to the [latest release](https://github.com/DysonFabienSun/dfdesigner/releases/latest) and extract it there. Don't clone the repository, which has no DFShell.
-3. Read `ADAPT.md` in the extracted folder and run its setup wizard with the user.
+3. Read `ADAPT.md` in the extracted folder and run its setup wizard with the user, in their language.
 
 ## Licence
 

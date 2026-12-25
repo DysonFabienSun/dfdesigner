@@ -10,7 +10,7 @@ import { BOARD_PORT, DATA_DIR, ensureDataDir, HOST, PORT, URL_BASE } from '../sr
 import { projectError } from '../src/projects.mjs';
 import { serverAction, sourceVersion } from '../src/version.mjs';
 
-const usage = 'Usage: dfd show <folder or file> [--project NAME] [--subject NAME] [--title NAME] [--no-window] [--explorer-manifest PATH] | dfd open | dfd stop | dfd project [<name> ([--color <#RRGGBB|#RGB> [--ground <hex>]] [--icon <png> | --no-icon] [--alias <folder>]... | --clear)]';
+const usage = 'Usage: dfd show <folder or file> [--project NAME] [--subject NAME] [--title NAME] [--no-window] [--explorer-manifest PATH] | dfd open | dfd stop | dfd project [<name> ([--color <#RRGGBB|#RGB> [--ground <hex>]] [--icon <png> | --no-icon] [--alias <folder>]... | --clear)] | dfd language [system|en|zh-CN]';
 const portError = port => new Error(`Port ${port} is in use by a service other than DFDesigner.`);
 const timeoutError = () => new Error(`DFDesigner did not start within 5 seconds. See ${path.join(DATA_DIR, 'server.log')}.`);
 const root = fileURLToPath(new URL('../src/', import.meta.url));
@@ -204,6 +204,19 @@ async function project(args) {
   }
 }
 
+async function language([value, ...rest]) {
+  if (rest.length || (value !== undefined && !['system', 'en', 'zh-CN'].includes(value))) throw new Error(usage);
+  await startServer({ restart: false });
+  const response = await fetch(`${URL_BASE}/api/state`, value && {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ field: 'language', value }),
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error);
+  console.log(result.language);
+}
+
 async function stop() {
   const { status } = await checkHealth();
   if (status === 'absent') return;
@@ -225,6 +238,7 @@ try {
   const [command, ...args] = process.argv.slice(2);
   if (command === 'show') await show(args);
   else if (command === 'project') await project(args);
+  else if (command === 'language') await language(args);
   else if (command === 'open' && args.length === 0) await openViewer();
   else if (command === 'stop' && args.length === 0) await stop();
   else throw new Error(usage);

@@ -14,7 +14,7 @@ async function fixture(t) {
 
 test('new and legacy sidebar state default to an empty order', async t => {
   const { state, file } = await fixture(t);
-  const empty = { starred: [], hidden: [], expanded: [], collapsed: [], order: [], header: 'expanded' };
+  const empty = { starred: [], hidden: [], expanded: [], collapsed: [], order: [], header: 'expanded', language: 'system' };
   assert.deepEqual(await state.read(), empty);
   await writeFile(file, JSON.stringify({ starred: ['p1'], hidden: [], expanded: [], collapsed: ['project:One'] }));
   assert.deepEqual(await state.read(), { ...empty, starred: ['p1'], collapsed: ['project:One'] });
@@ -42,7 +42,7 @@ test('trims and deduplicates order while set fields still persist', async t => {
     state.set('hidden', 'p2', false),
   ]);
   assert.equal(await state.set('order', 'Two', true), null);
-  const saved = { starred: ['p1'], hidden: [], expanded: ['project:One'], collapsed: ['project:Two'], order: ['Two', 'One', 'one'], header: 'expanded' };
+  const saved = { starred: ['p1'], hidden: [], expanded: ['project:One'], collapsed: ['project:Two'], order: ['Two', 'One', 'one'], header: 'expanded', language: 'system' };
   assert.deepEqual(JSON.parse(await readFile(file, 'utf8')), saved);
   assert.deepEqual(await state.read(), saved);
 });
@@ -57,11 +57,23 @@ test('stores the header fold, reads unknown values as expanded and keeps other f
   assert.deepEqual(JSON.parse(await readFile(file, 'utf8')), legacy);
 
   await state.setHeader('compact');
-  assert.deepEqual(JSON.parse(await readFile(file, 'utf8')), { ...legacy, header: 'compact' });
+  assert.deepEqual(JSON.parse(await readFile(file, 'utf8')), { ...legacy, header: 'compact', language: 'system' });
   await state.set('starred', 'p3', true);
   assert.equal((await state.read()).header, 'compact');
   assert.deepEqual((await state.setHeader('expanded')).starred, ['p1', 'p3']);
 
   await writeFile(file, JSON.stringify({ ...legacy, header: 'tall' }));
   assert.equal((await state.read()).header, 'expanded');
+});
+
+test('stores the language and reads unknown values as system', async t => {
+  const { state, file } = await fixture(t);
+  assert.equal((await state.read()).language, 'system');
+  for (const invalid of [undefined, 'fr', 'zh', ['en']]) assert.equal(await state.setLanguage(invalid), null);
+  await state.setHeader('compact');
+  assert.equal((await state.setLanguage('zh-CN')).header, 'compact');
+  assert.equal((await state.read()).language, 'zh-CN');
+  assert.equal((await state.setLanguage('system')).language, 'system');
+  await writeFile(file, JSON.stringify({ language: 'fr' }));
+  assert.equal((await state.read()).language, 'system');
 });

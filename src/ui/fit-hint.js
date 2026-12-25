@@ -1,3 +1,5 @@
+import { t } from './i18n.js';
+
 export function parseDeclaredWidth(content) {
   if (typeof content !== 'string' || !/^\d+$/.test(content.trim())) return null;
   const width = Number(content);
@@ -10,13 +12,13 @@ export function fitHint({ declared, width, clipped }) {
   if (declared === null) {
     return {
       show: true,
-      label: `${pane} px · clipped ⟷`,
-      title: 'Content is clipped at this width. Widen the window to see everything.',
+      label: t('clipped', { pane }),
+      title: t('clippedHint'),
     };
   }
   return {
     show: true,
-    label: `${pane} / ${declared} px ⟷`,
-    title: `Designed for ${declared} px. Widen the window to see everything.`,
+    label: t('tooNarrow', { pane, declared }),
+    title: t('tooNarrowHint', { declared }),
   };
 }

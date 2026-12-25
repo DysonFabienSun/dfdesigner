@@ -35,6 +35,20 @@ button, .pass-link { border-radius: var(--dfs-radius); }
   font-weight: 650;
 }
 
+.language-switch {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: -6px -8px -6px auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--dfs-night-muted);
+}
+.language-switch svg { fill: none; stroke: currentColor; stroke-width: 1.25; }
+.language-switch:hover { background: var(--dfs-night-c2); color: var(--dfs-night-text); }
+
 #pass-navigation {
   flex: 1;
   overflow: auto;
@@ -51,6 +65,9 @@ button, .pass-link { border-radius: var(--dfs-radius); }
   font-variant-caps: all-small-caps;
   letter-spacing: .1em;
 }
+
+/* Synthetic small caps would shrink Chinese text. */
+:lang(zh) .section-label { font-variant-caps: normal; letter-spacing: 0; }
 
 .band { position: relative; margin-top: 14px; }
 .band-label { display: flex; align-items: center; gap: 6px; }
@@ -315,6 +332,7 @@ button, .pass-link { border-radius: var(--dfs-radius); }
   font: 600 12px/1.4 var(--dfs-font-mono);
   white-space: nowrap;
 }
+:lang(zh) .fit-badge { font-family: var(--dfs-font-ui); }
 .pass-header h1 { margin: 2px 0 4px; font-size: 26px; font-weight: 650; overflow-wrap: anywhere; }
 .breadcrumb { color: var(--dfs-night-text2); font-size: 13px; overflow-wrap: anywhere; }
 .pass-path {
@@ -516,7 +534,7 @@ button, .pass-link { border-radius: var(--dfs-radius); }
 
 .first-run { width: min(520px, 100% - 48px); margin: auto; padding-bottom: 56px; }
 .first-run h1 { margin: 0; font-size: 24px; font-weight: 650; }
-.first-run p { margin: 8px 0 0; color: var(--dfs-night-text2); font-size: 15px; line-height: 22px; }
+.first-run p { text-wrap: pretty; margin: 8px 0 0; color: var(--dfs-night-text2); font-size: 15px; line-height: 22px; }
 .first-run-request {
   display: flex;
   align-items: center;

@@ -1,4 +1,5 @@
 import { element, isRasterImage, itemTime, route } from './dom.js';
+import { localized, t } from './i18n.js';
 import { displayName, subjectName } from './names.js';
 
 const maxZoom = 16; // Largest zoom, relative to the image's natural size.
@@ -12,12 +13,6 @@ export function closeLightbox() {
   for (const node of document.body.children) node.inert = false;
 }
 
-function button(className, text, title) {
-  const node = element('button', className, text);
-  node.title = title;
-  return node;
-}
-
 // 16 px icons whose ink is the 9 px cap height of the 13 px UI text, so icons and digits share one centre line.
 const icons = {
   previous: 'M9.5 4.25 5.75 8l3.75 3.75',
@@ -26,11 +21,13 @@ const icons = {
   zoomIn: 'M4.25 8h7.5M8 4.25v7.5',
 };
 
-function iconButton(className, icon, title) {
-  const node = button(className, undefined, title);
-  node.setAttribute('aria-label', title);
+function iconButton(className, icon, label) {
+  const node = element('button', className);
   node.innerHTML = `<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="${icons[icon]}"/></svg>`;
-  return node;
+  return localized(node, () => {
+    node.title = t(label);
+    node.setAttribute('aria-label', node.title);
+  });
 }
 
 // Full-window viewer for the pass's image items; the route keeps pointing at the image shown.
@@ -40,7 +37,7 @@ export function openLightbox(pass, item) {
   const root = element('div', 'lightbox');
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-modal', 'true');
-  root.setAttribute('aria-label', 'Image viewer');
+  root.setAttribute('aria-label', t('imageViewer'));
   root.tabIndex = -1;
 
   const stage = element('div', 'lightbox-stage');
@@ -50,15 +47,15 @@ export function openLightbox(pass, item) {
 
   const footer = element('div', 'lightbox-footer');
   const controls = element('div', 'lightbox-controls');
-  const previous = iconButton('lightbox-icon lightbox-previous', 'previous', 'Previous image (←)');
-  const next = iconButton('lightbox-icon lightbox-next', 'next', 'Next image (→)');
+  const previous = iconButton('lightbox-icon lightbox-previous', 'previous', 'previousImage');
+  const next = iconButton('lightbox-icon lightbox-next', 'next', 'nextImage');
   previous.hidden = next.hidden = images.length < 2;
   const counter = element('span', 'lightbox-counter');
   counter.style.minWidth = String(images.length).length * 2 + 2 + 'ch';
-  const zoomOut = iconButton('lightbox-icon lightbox-zoom-out', 'zoomOut', 'Zoom out (−)');
+  const zoomOut = iconButton('lightbox-icon lightbox-zoom-out', 'zoomOut', 'zoomOut');
   const level = element('span', 'lightbox-level');
-  const zoomIn = iconButton('lightbox-icon lightbox-zoom-in', 'zoomIn', 'Zoom in (+)');
-  const sizeToggle = button('lightbox-size-toggle', '1:1', '');
+  const zoomIn = iconButton('lightbox-icon lightbox-zoom-in', 'zoomIn', 'zoomIn');
+  const sizeToggle = element('button', 'lightbox-size-toggle');
   const navigation = element('div', 'lightbox-navigation');
   navigation.append(previous, counter, next);
   const zoom = element('div', 'lightbox-zoom');
@@ -73,6 +70,12 @@ export function openLightbox(pass, item) {
     [pass.project, subjectName(pass.subject), displayName(pass.title).text].filter(Boolean).join(' / '));
   footer.append(controls, details, source);
   root.append(stage, footer);
+
+  function labelSizeToggle(node) {
+    const toFit = nearActual();
+    node.textContent = toFit ? t('fit') : '1:1';
+    node.title = t(toFit ? 'fitWindow' : 'actualSize');
+  }
 
   let index = images.indexOf(item);
   let scale = 1;
@@ -113,9 +116,7 @@ export function openLightbox(pass, item) {
     const renderedScale = fitRatio() * scale;
     image.classList.toggle('pixel', renderedScale > 1 && isRasterImage(images[index]));
     level.textContent = Math.round(renderedScale * 100) + '%';
-    const toFit = nearActual();
-    sizeToggle.textContent = toFit ? 'Fit' : '1:1';
-    sizeToggle.title = toFit ? 'Fit to window (0)' : 'Actual size (1)';
+    localized(sizeToggle, labelSizeToggle);
     sizeToggle.disabled = scale === 1 && fitRatio() >= 1;
     zoomOut.disabled = scale <= 1;
     zoomIn.disabled = scale >= maxScale();

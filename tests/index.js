@@ -13,5 +13,6 @@ import './events.test.mjs';
 import './config.test.mjs';
 import './explorer.test.mjs';
 import './fit-hint.test.mjs';
+import './i18n.test.mjs';
 import './incoming.test.mjs';
 import './state.test.mjs';

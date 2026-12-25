@@ -1,3 +1,5 @@
+import { currentLanguage, t } from './i18n.js';
+
 export const APPS = {
   dfsorter: { name: 'DFSorter' },
   dfvox: { name: 'DFVox' },
@@ -41,8 +43,11 @@ const shortDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'sho
 export function ago(time, now) {
   const date = new Date(time);
   const minutes = Math.max(0, Math.floor((now - date) / 60_000));
-  if (minutes < 60) return `${minutes}m`;
-  if (minutes < 1440) return `${Math.floor(minutes / 60)}h`;
-  if (minutes < 10080) return `${Math.floor(minutes / 1440)}d`;
+  if (minutes < 1) return t('now');
+  if (minutes < 60) return t('minutes', { count: minutes });
+  if (minutes < 1440) return t('hours', { count: Math.floor(minutes / 60) });
+  if (minutes < 10080) return t('days', { count: Math.floor(minutes / 1440) });
+  // The age column has no room for 12月25日.
+  if (currentLanguage() === 'zh-CN') return `${date.getMonth() + 1}/${date.getDate()}`;
   return shortDate.format(date);
 }

@@ -1,0 +1,113 @@
+# DFDesigner
+
+<img src="assets/icon/dfdesigner-256.svg" alt="DFDesigner 图标" width="72">
+
+[English](README.md) · **简体中文**
+
+**DFDesigner，简称 DFD（或 `dfd`），是一款 Windows 应用，用来查看编程智能体为你制作的设计稿。** 智能体给出选项，你点选喜欢的，它再读取你的选择。
+
+![DFDesigner 显示两个设计问题，每个问题已选中一个选项](assets/readme/viewer.zh-CN.png)
+
+1. 让智能体设计点什么，例如：“用 DFD 给我出三种卡片布局。”
+2. 选项会在 DFD 中打开。点击即可选择，右键点击表示都不合适；如果画板提供了输入框，也可以直接写下回答。
+3. 在对话中回复 `picks`，智能体就会读取你的选择并继续。
+
+DFD 还能显示图片、GIF 和视频，并按项目整理每一轮设计稿，方便随时回看。
+
+## 让智能体帮你安装
+
+把这句话发给你电脑上的编程智能体，例如 Codex 或 Claude Code：
+
+> 从 https://github.com/DysonFabienSun/dfdesigner 安装 DFD，然后一步步教我怎么用。
+
+凡是提到 DFDesigner 的地方，都可以写成 DFD（或 `dfd`）。
+
+已经从[最新版本](https://github.com/DysonFabienSun/dfdesigner/releases/latest)下载了 zip？解压后用智能体打开这个文件夹，对它说“安装 DFD，然后一步步教我怎么用”。
+
+智能体会先问几个问题（包括界面语言），然后检查电脑环境、打开应用，并带你看第一个画板。添加技能、快捷方式或全局命令之前，它都会先问过你。
+
+**需要：** Windows 11、[Node.js 24](https://nodejs.org)、PowerShell 7、WebView2 运行时和 Microsoft Edge。Windows 11 通常自带后两项，智能体会逐一检查。
+
+**请使用 zip，不要克隆仓库。** zip 里包含 DFShell（负责显示窗口的小工具），仓库里没有。如果你克隆了仓库，请把 zip 里的 `dfshell` 文件夹复制进去。
+
+## 它会在你的电脑上做什么
+
+- 只在本机运行，也只接受来自本机的连接（`127.0.0.1`，端口 47800 和 47801）。
+- 不会改动你的设计稿，只会在设计稿文件夹中写入你的选择（`selections.yaml`）和预览图（`.dfd/snapshots/`）。
+- 应用自己的数据保存在 `%LOCALAPPDATA%\DFDesigner`。
+- HTML 画板就是网页，可以运行脚本，因此请只打开你信任的画板。
+
+## 命令
+
+这些命令通常由智能体运行。请在 DFDesigner 文件夹中执行。
+
+| 命令 | 作用 |
+|---|---|
+| `node bin/dfd.mjs show "C:\path\to\folder"` | 显示一个文件夹，或其中的某个文件 |
+| `node bin/dfd.mjs open` | 打开应用；更新后运行会自动重启 |
+| `node bin/dfd.mjs stop` | 停止后台服务 |
+| `node bin/dfd.mjs project` | 列出各项目的颜色和图标 |
+| `node bin/dfd.mjs language zh-CN` | 设置语言：`en`、`zh-CN` 或 `system`（跟随系统） |
+
+如果想用 `dfd` 代替 `node bin/dfd.mjs`，运行一次 `npm link` 即可。
+
+## 制作画板
+
+一个装有设计内容的文件夹就是一份**设计稿**（英文文档中称为 pass）。放入 HTML 页面、图片、GIF 或视频，然后用上面的命令显示。需要提供选项时，从 `skills/dfdesigner/reference/` 复制一个模板：
+
+- `board-questions.html`：问题自上而下排列。
+- `board-preview.html`：提供一个大预览区，内容随当前选项变化。
+
+每个选项是一个按钮，带有问题编号和选项字母。`data-rec` 用来标记默认选项：
+
+```html
+<button data-q="Q1" data-opt="a">堆叠</button>
+<button data-q="Q1" data-opt="b" data-rec>分栏</button>
+```
+
+答案无法一一列出时，可以使用输入框，内容会边输入边保存：
+
+```html
+<textarea data-q="Q2" data-text></textarea>
+```
+
+选择会保存在画板同目录的 `selections.yaml` 中。未改动的问题保留默认选项；如果你在对话中另有说明，以对话为准。
+
+还可以添加 `pass.yaml`，设置标题和顺序：
+
+```yaml
+title: 布局研究
+items:
+  - file: board.html
+    title: 构图
+  - file: palette.png
+```
+
+[技能文件](skills/dfdesigner/SKILL.md)会教智能体完成以上所有操作，完整的行为说明见 [SPEC.md](SPEC.md)。这两份文档为英文。
+
+## 设置
+
+DFD 提供英文和简体中文界面，默认跟随 Windows 语言。点击应用标题旁的地球按钮即可切换。
+
+默认设置无需改动即可使用。如需调整，请把 `config.local.example.json` 复制为 `config.local.json`，只保留需要的项：
+
+| 配置项 | 作用 |
+|---|---|
+| `dataDir` | DFDesigner 的数据保存位置 |
+| `dfshell` | DFShell 程序的路径 |
+| `browser` | Chromium 浏览器的路径，用于生成预览图和打开外部链接 |
+| `roots` | 你的项目文件夹，用于侧边栏分组 |
+
+环境变量 `DFD_DATA_DIR`、`DFD_DFSHELL_PATH` 和 `DFD_BROWSER_PATH` 优先于该文件。修改后请先运行 `stop`，再运行 `open`。
+
+## 写给智能体
+
+用户要求安装 DFD（或 `dfd`）时：
+
+1. 询问安装位置。建议选择长期保留的文件夹，不要放在“下载”或临时文件夹中。
+2. 从[最新版本](https://github.com/DysonFabienSun/dfdesigner/releases/latest)下载附带的 zip 并解压到该位置。不要克隆仓库，其中没有 DFShell。
+3. 阅读解压后文件夹中的 `ADAPT.md`，按其中的安装向导与用户一起完成设置，并使用用户的语言交流。
+
+## 许可证
+
+DFDesigner 采用 [MIT](LICENSE) 许可证。随附的 DFShell 采用 MIT 或 Apache-2.0 许可证，源代码和许可证文件都在 zip 中。

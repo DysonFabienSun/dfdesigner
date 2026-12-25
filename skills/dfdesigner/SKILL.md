@@ -18,7 +18,7 @@ DFDesigner, DFD (or `dfd`) for short, is a local viewer for design passes. Run t
 
 ## Board starters
 
-Copy `reference/board-questions.html` when choices should run down the page. Copy `reference/board-preview.html` when a large preview should stay beside a side panel. Replace the neutral sample content, keep native buttons, and retain the short interaction hint. New boards do not label or badge the default option as recommended.
+Copy `reference/board-questions.html` when choices should run down the page. Copy `reference/board-preview.html` when a large preview should stay beside a side panel. Replace the neutral sample content, keep native buttons, and retain the short interaction hint. Write the board, the hint included, in the language you use with the owner, and set `lang` on the page to match. New boards do not label or badge the default option as recommended.
 
 ## Read picks
 

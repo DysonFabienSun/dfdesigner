@@ -18,10 +18,13 @@
     <header class="sidebar-header">
       <img src="/dfdesigner-20.svg" width="20" height="20" alt="">
       <span>DFDesigner</span>
+      <button id="language" class="language-switch" type="button">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><ellipse cx="8" cy="8" rx="2.75" ry="6.25"/><path d="M1.75 8h12.5"/></svg>
+      </button>
     </header>
-    <nav id="pass-navigation" aria-label="Passes"></nav>
+    <nav id="pass-navigation"></nav>
     <footer class="sidebar-footer">
-      <label><input id="show-hidden" type="checkbox"> Show hidden</label>
+      <label><input id="show-hidden" type="checkbox"> <span id="show-hidden-label"></span></label>
       <div id="sidebar-status" role="status"></div>
     </footer>
   </aside>
