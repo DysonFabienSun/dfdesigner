@@ -1,25 +1,24 @@
 # DFDesigner
 
-**A Windows viewer for the designs your coding agent makes.** Your agent shows you options, you click the ones you like, and it reads your choices.
+**DFDesigner, or DFD for short, is a Windows viewer for the designs your coding agent makes.** Your agent shows you options, you click the ones you like, and it reads your choices.
 
 ![DFDesigner showing two design questions, with one option selected in each](assets/readme/viewer.png)
 
-1. Ask your agent for something visual, such as "Show me three card layouts in DFDesigner."
-2. The options open in DFDesigner. Click to choose, right-click to reject them all, or type an answer where the board asks for one.
+1. Ask your agent for something visual, such as "Show me three card layouts in DFD."
+2. The options open in DFD. Click to choose, right-click to reject them all, or type an answer where the board asks for one.
 3. Reply `picks` in chat. Your agent reads your choices and carries on.
 
 It also shows images, GIFs and videos, and keeps every round grouped by project so you can go back to it.
 
 ## Install with your agent
 
-DFDesigner is made to be installed by a coding agent, such as Codex or Claude Code.
+Send this to a coding agent on your computer, such as Codex or Claude Code:
 
-1. Download the zip from the [latest release](https://github.com/DysonFabienSun/dfdesigner/releases/latest) and extract it somewhere permanent.
-2. Open the extracted folder in your agent and send:
+> Install DFD from https://github.com/DysonFabienSun/dfdesigner and walk me through it.
 
-> Read ADAPT.md and walk me through setup. Ask where to install the skill and whether I want a Start menu shortcut. Verify the installation and show me how to open my first pass.
+Already downloaded the zip from the [latest release](https://github.com/DysonFabienSun/dfdesigner/releases/latest)? Extract it, open the folder in your agent and say "Install DFD and walk me through it."
 
-Your agent runs the tests, opens the viewer, and asks before it adds the skill, a shortcut or a global command.
+Your agent asks a few questions, checks your computer, opens the viewer and shows you your first board. It asks before it adds the skill, a shortcut or a global command.
 
 **You need** Windows 11, [Node.js 24](https://nodejs.org), PowerShell 7, the WebView2 Runtime and Microsoft Edge. Windows 11 normally includes the last two, and your agent checks them all.
 
@@ -91,6 +90,14 @@ The defaults work without any settings. To change them, copy `config.local.examp
 | `roots` | Your project folders, used for grouping in the sidebar |
 
 `DFD_DATA_DIR`, `DFD_DFSHELL_PATH` and `DFD_BROWSER_PATH` override the file. After a change, run `stop` and then `open`.
+
+## For agents
+
+When the user asks you to install DFD:
+
+1. Ask where to keep it. Suggest a permanent folder, not Downloads or a temporary one.
+2. Download the zip attached to the [latest release](https://github.com/DysonFabienSun/dfdesigner/releases/latest) and extract it there. Don't clone the repository, which has no DFShell.
+3. Read `ADAPT.md` in the extracted folder and run its setup wizard with the user.
 
 ## Licence
 

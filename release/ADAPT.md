@@ -1,14 +1,14 @@
 # Start here · DFDesigner 1.3
 
-Extract the whole folder to a permanent location. Open it in your coding agent and send this message.
+Extract the whole folder to a permanent location, open it in your coding agent and say:
 
-> Read ADAPT.md and walk me through setup. Ask where to install the skill and whether I want a Start menu shortcut. Verify the installation and show me how to open my first pass.
+> Install DFD and walk me through it.
 
-DFDesigner opens HTML boards, images, GIFs and videos in a native Windows viewer. Choose options on a board and reply `picks` so your agent can read `selections.yaml`. Your chat reply wins. This is an MIT-licensed source release you can edit. The included DFShell host is MIT or Apache-2.0.
+DFDesigner (DFD for short) opens HTML boards, images, GIFs and videos in a native Windows viewer. Choose options on a board and reply `picks` so your agent can read `selections.yaml`. Your chat reply wins. This is an MIT-licensed source release you can edit. The included DFShell host is MIT or Apache-2.0.
 
 ## Agent setup wizard
 
-Run this once in chat. Reuse choices already given. Before making changes, confirm the extracted folder will stay in place and collect the remaining choices together.
+Run this when the user asks to install or set up DFD. They don't need to know this file exists, so ask the questions in plain words. Run it once and reuse choices already given. Before making changes, confirm the extracted folder will stay in place and collect the remaining choices together.
 
 1. **Which agent and where?** Offer Codex or Claude Code, then one or more named repositories, all projects for this Windows user, or viewer only. Recommend one repository for a first try. Ask for missing repository paths. Explain that scope controls skill discovery. The viewer and its history are shared across projects.
 2. **Add DFDesigner to Start → Programs → DFSuite?** Default to no. Create it only on explicit request.
@@ -55,7 +55,7 @@ Keep machine-specific junctions out of commits. Resolve the junction target befo
 - **Start menu, if requested** — Run `pwsh -File scripts/install-shortcut.ps1` after checking for a conflicting link. Inspect `$env:APPDATA\Microsoft\Windows\Start Menu\Programs\DFSuite\DFDesigner.lnk` and test that it opens or focuses the viewer. It runs the equivalent of `dfd open` with the bundled icon and window ID `DFS.DFDesigner`. Use `-Path` for a custom location. Change the ID in `src/dfshell.mjs` before creating the shortcut if needed.
 - **Global command, if requested** — Check `Get-Command dfd -All -ErrorAction SilentlyContinue` for conflicts. Run `npm link` and confirm the command points here. Otherwise use Node with the absolute path to `bin/dfd.mjs`.
 
-Report what worked, paths created, skipped options and any checks still pending. Give the user a working show command and `node .\bin\dfd.mjs stop` from this folder. To undo, remove only the junctions created here (leave their targets intact), delete the created shortcut and run `npm unlink -g dfdesigner` only if linked here. Keep user data.
+Report what worked, paths created, skipped options and any checks still pending. Then offer to show a first board: copy `skills/dfdesigner/reference/board-questions.html` into a new folder of its own, show it, and explain clicking, right-clicking and replying `picks`. Give the user a working show command and `node .\bin\dfd.mjs stop` from this folder. To undo, remove only the junctions created here (leave their targets intact), delete the created shortcut and run `npm unlink -g dfdesigner` only if linked here. Keep user data.
 
 ## Optional adaptations
 

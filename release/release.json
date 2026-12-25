@@ -2,6 +2,7 @@
   "name": "dfdesigner",
   "version": "1.3.0",
   "adapt": "release/ADAPT.md",
+  "agentStart": "release/AGENT-START.md",
   "include": [
     ".gitignore",
     "config.local.example.json",

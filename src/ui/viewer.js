@@ -213,7 +213,7 @@ export function displayMessage(message) {
 // Shown while no pass is registered.
 export function displayFirstRun() {
   clearPane();
-  const request = 'Show me two layout options in DFDesigner.';
+  const request = 'Show me two layout options in DFD.';
   const view = element('section', 'first-run');
   view.append(element('h1', '', 'Nothing to show yet'));
   view.append(element('p', '', 'HTML pages, images, GIFs and videos from your agent open here. Ask it for something, for example:'));

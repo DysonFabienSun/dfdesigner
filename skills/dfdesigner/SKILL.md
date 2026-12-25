@@ -1,6 +1,6 @@
 ---
 name: dfdesigner
-description: Show HTML boards, images, GIFs, and videos to the owner in DFDesigner. Use for design passes, interpreting a reply of "picks", or setting a project's sidebar colour or icon.
+description: Show HTML boards, images, GIFs, and videos to the owner in DFDesigner (DFD). Use when asked to show something in DFD, for design passes, interpreting a reply of "picks", or setting a project's sidebar colour or icon.
 ---
 
 # DFDesigner
