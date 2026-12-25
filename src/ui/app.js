@@ -1,10 +1,13 @@
 import { api, route } from './dom.js';
+import { incomingShow } from './incoming.js';
 import { renderSidebar } from './sidebar.js';
 import { boardFrame, displayFirstRun, displayMessage, displayPass, setBoardFit, setHeaderFold } from './viewer.js';
 
 const showHidden = document.querySelector('#show-hidden');
 const sidebarStatus = document.querySelector('#sidebar-status');
 let passes = [];
+// Passes shown while another page was in front, until they are opened.
+const unopened = new Set();
 let state = { starred: [], hidden: [], expanded: [], order: [], header: 'expanded' };
 let routeVersion = 0;
 let passesVersion = 0;
@@ -46,7 +49,7 @@ function setPasses(records) {
 }
 
 function drawSidebar() {
-  renderSidebar(passes, state, currentRoute().id, showHidden.checked, updateState, reorderProjects);
+  renderSidebar(passes, state, currentRoute().id, showHidden.checked, updateState, reorderProjects, unopened);
 }
 
 function saveState(change) {
@@ -80,6 +83,7 @@ async function openRoute(updateWatch = true) {
     if (mostRecent) history.replaceState(null, '', route(mostRecent.id));
   }
   const { id, item } = currentRoute();
+  unopened.delete(id);
   drawSidebar();
   if (!id) {
     if (passes.length) displayMessage('Select a pass.');
@@ -180,9 +184,14 @@ events.addEventListener('snapshot', event => {
   if (currentRoute().id === JSON.parse(event.data).id && document.querySelector('.item-grid')) openRoute(false);
 });
 events.addEventListener('show', event => {
-  const { id, item } = JSON.parse(event.data);
-  const target = route(id, item);
-  if (location.hash === target) openRoute();
+  const { front, ...show } = JSON.parse(event.data);
+  const target = route(show.id, show.item);
+  const action = incomingShow({
+    // The page has no focus until it is clicked, even when its window is in front.
+    focused: front || document.hasFocus(), sinceLoad: performance.now(), viewing: currentRoute(), show,
+  });
+  if (action === 'mark') unopened.add(show.id);
+  else if (action === 'refresh' || location.hash === target) openRoute();
   else location.hash = target;
   refreshPasses();
 });

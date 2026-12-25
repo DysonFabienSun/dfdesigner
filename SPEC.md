@@ -22,7 +22,7 @@ One place to see what agents make for review: HTML boards, images, GIFs and vide
 - On show, the app saves a PNG snapshot of each HTML item, so the pass keeps a record of what the owner saw even if shared files (tokens, generators) change later. Copying shared files into a pass to freeze it is optional and done by the agent that writes the board, not by the app.
 
 ## Window
-- `dfd show` switches an open viewer to the pass without taking focus. If the window is not in front, its taskbar button flashes until it is opened. `dfd open` and the Start menu shortcut bring it to the front.
+- `dfd show` never replaces the page someone is looking at. While the viewer is in front with a pass open, showing another pass leaves that page alone and marks the new pass `New` in the sidebar until it is opened. Showing the open pass again refreshes it in place. In the background, or with no pass open, the viewer switches to the shown pass without taking focus. If the window is not in front, its taskbar button flashes until it is opened. `dfd open` and the Start menu shortcut bring it to the front.
 - The viewer uses DFShell with a dark native Windows caption and loading surface, a WebView2 profile under the DFDesigner data folder, and a caption that follows the displayed pass. DFShell attaches to the Node server. Closing the window releases the viewer's pass watcher. The Node server runs until `dfd stop` or a stale restart through `dfd open`.
 - Links to outside websites in a board open as tabs in the configured browser.
 - The DFDesigner icon and AppUserModelID `DFS.DFDesigner` appear on the native window and the Start menu shortcut. The window's taskbar relaunch command runs `dfd open`, which starts the server if needed.

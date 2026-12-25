@@ -9,7 +9,7 @@ const run = promisify(execFile);
 const script = fileURLToPath(new URL('./activate-window.ps1', import.meta.url));
 const repo = fileURLToPath(new URL('..', import.meta.url));
 
-async function nativeWindow(mode, caption) {
+async function nativeWindow(mode, { caption, onResult } = {}) {
   const args = [
     '-NoProfile', '-NonInteractive', '-File', script,
     '-HostPath', DFSHELL, '-AppId', WINDOW_APP_ID,
@@ -17,7 +17,10 @@ async function nativeWindow(mode, caption) {
   ];
   if (caption !== undefined) args.push('-Caption', caption);
   try {
-    const { stdout } = await run('pwsh', args, { windowsHide: true, timeout: 5000 });
+    const running = run('pwsh', args, { windowsHide: true, timeout: 5000 });
+    // The result is printed before the notification sound, which would hold up the show.
+    if (onResult) running.child.stdout.once('data', chunk => onResult(String(chunk)));
+    const { stdout } = await running;
     if (stdout.trim()) console.log(stdout.trim());
     return true;
   } catch (error) {
@@ -28,14 +31,19 @@ async function nativeWindow(mode, caption) {
 
 export function createViewerWindow(events, signal) {
   const enqueueNative = createQueue();
-  let pendingShow;
+  const pendingShows = new Map();
+  // Whether the window is in front. Shows wait until this is known.
+  let front;
   let operation;
   let focusRequested;
   let wake;
   let caption;
 
   function deliver() {
-    if (pendingShow && events.send('show', pendingShow, { viewerOnly: true })) pendingShow = undefined;
+    if (front === undefined) return;
+    for (const [id, show] of pendingShows) {
+      if (events.send('show', { ...show, front }, { viewerOnly: true })) pendingShows.delete(id);
+    }
   }
 
   async function ensureWindow() {
@@ -46,9 +54,14 @@ export function createViewerWindow(events, signal) {
     signal.throwIfAborted();
     const mode = focusRequested ? 'focus' : 'attention';
     let focused = mode === 'focus';
-    if (await enqueueNative(() => nativeWindow(mode))) {
+    const onResult = result => {
+      front = mode === 'attention' && result.includes('foreground');
+      deliver();
+    };
+    if (await enqueueNative(() => nativeWindow(mode, { onResult }))) {
       await waitForViewer(signal);
     } else {
+      front = false;
       const child = await startWindowHost(signal);
       const exit = new AbortController();
       const onExit = code => exit.abort(new Error(`DFShell exited before the viewer connected (code ${code}). See ${windowLog}.`));
@@ -81,11 +94,14 @@ export function createViewerWindow(events, signal) {
 
   return {
     show(show, { focus = false } = {}) {
-      if (show) pendingShow = show;
+      if (show) {
+        pendingShows.delete(show.id);
+        pendingShows.set(show.id, show);
+      }
       focusRequested ||= focus;
-      deliver();
       operation ??= ensureWindow().finally(() => {
         operation = undefined;
+        front = undefined;
         focusRequested = false;
         wake = undefined;
       });
@@ -93,14 +109,17 @@ export function createViewerWindow(events, signal) {
     },
     connected() {
       wake?.();
+      // A show left over from a failed attempt opens in the window that connects next.
+      if (!operation) front = false;
       deliver();
+      if (!operation) front = undefined;
     },
     setTitle(title) {
       if (caption === title) return;
       caption = title;
       enqueueNative(async () => {
         if (caption !== title || signal.aborted) return;
-        if (!await nativeWindow('title', title) && caption === title) caption = undefined;
+        if (!await nativeWindow('title', { caption: title }) && caption === title) caption = undefined;
       }).catch(error => {
         if (caption === title) caption = undefined;
         console.error('Could not update the DFShell caption:', error.message);

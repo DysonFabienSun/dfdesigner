@@ -10,7 +10,7 @@ function setProjectColours(node, { colour, ground }) {
 }
 
 function passRow(pass, context) {
-  const { chosen, starred, hidden, update, recent, now } = context;
+  const { chosen, starred, hidden, update, recent, now, unopened } = context;
   const isStarred = starred.has(pass.id);
   const isHidden = hidden.has(pass.id);
   const row = element('div', 'pass-row');
@@ -30,6 +30,7 @@ function passRow(pass, context) {
   link.append(element('span', 'pass-name', text));
   if (recent) link.append(element('span', 'recent-project', pass.project));
   if (pass.missing || pass.empty) link.append(element('span', 'missing-label', pass.missing ? 'Missing' : 'Empty'));
+  if (unopened.has(pass.id)) link.append(element('span', 'new-label', 'New'));
   if (tag) link.append(element('span', 'pass-tag', tag));
 
   const star = element('button', 'row-action star', isStarred ? '★' : '☆');
@@ -209,9 +210,9 @@ function renderProject(project, passes, defaultOpen, context, collapsed, expande
   return section;
 }
 
-export function renderSidebar(passes, state, chosen, showingHidden, update, reorder) {
+export function renderSidebar(passes, state, chosen, showingHidden, update, reorder, unopened) {
   if (drag) {
-    deferredRender = () => renderSidebar(passes, state, chosen, showingHidden, update, reorder);
+    deferredRender = () => renderSidebar(passes, state, chosen, showingHidden, update, reorder, unopened);
     return;
   }
   const scroller = document.querySelector('#pass-navigation');
@@ -229,7 +230,7 @@ export function renderSidebar(passes, state, chosen, showingHidden, update, reor
   const order = state.order ?? [];
   const orderIndex = new Map(order.map((name, index) => [name, index]));
   const now = new Date();
-  const context = { chosen, starred, hidden, update, now };
+  const context = { chosen, starred, hidden, update, now, unopened };
   const recent = element('section', 'recent');
   recent.append(element('h2', 'section-label', 'Recent'));
   for (const pass of passes.filter(pass => !concealed(pass, hidden)).slice(0, 5)) {
