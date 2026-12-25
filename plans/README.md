@@ -27,7 +27,7 @@ Status board for this repository. One plan is `in progress` at a time. Statuses:
 | P21 | [Text answers on boards](021-text-answers.md) | done | 2026-12-25 | Planner-implemented at the owner's request |
 | P22 | [Local configuration for a public repository](022-public-configuration.md) | done | 2026-12-25 | Accepted after R4 |
 | P23 | [Board starter](023-board-starter.md) | done | 2026-12-25 | Accepted after R4 |
-| P24 | [Foldable header and viewer cleanup](024-viewer-cleanup.md) | ready | 2026-12-25 | P23 merged; can start |
+| P24 | [Foldable header and viewer cleanup](024-viewer-cleanup.md) | done | 2026-12-25 | Accepted after R1 |
 
 ## Ideas
 <!-- One line each, numbered F1, F2, … and never renumbered. When promoted, mark it "→ P<N>". -->

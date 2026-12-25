@@ -14,7 +14,7 @@ async function fixture(t) {
 
 test('new and legacy sidebar state default to an empty order', async t => {
   const { state, file } = await fixture(t);
-  const empty = { starred: [], hidden: [], expanded: [], collapsed: [], order: [] };
+  const empty = { starred: [], hidden: [], expanded: [], collapsed: [], order: [], header: 'expanded' };
   assert.deepEqual(await state.read(), empty);
   await writeFile(file, JSON.stringify({ starred: ['p1'], hidden: [], expanded: [], collapsed: ['project:One'] }));
   assert.deepEqual(await state.read(), { ...empty, starred: ['p1'], collapsed: ['project:One'] });
@@ -42,7 +42,26 @@ test('trims and deduplicates order while set fields still persist', async t => {
     state.set('hidden', 'p2', false),
   ]);
   assert.equal(await state.set('order', 'Two', true), null);
-  const saved = { starred: ['p1'], hidden: [], expanded: ['project:One'], collapsed: ['project:Two'], order: ['Two', 'One', 'one'] };
+  const saved = { starred: ['p1'], hidden: [], expanded: ['project:One'], collapsed: ['project:Two'], order: ['Two', 'One', 'one'], header: 'expanded' };
   assert.deepEqual(JSON.parse(await readFile(file, 'utf8')), saved);
   assert.deepEqual(await state.read(), saved);
+});
+
+test('stores the header fold, reads unknown values as expanded and keeps other fields', async t => {
+  const { state, file } = await fixture(t);
+  const legacy = { starred: ['p1'], hidden: ['p2'], expanded: [], collapsed: [], order: ['One'] };
+  await writeFile(file, JSON.stringify(legacy));
+  assert.equal((await state.read()).header, 'expanded');
+
+  for (const invalid of [undefined, 'folded', true, ['compact']]) assert.equal(await state.setHeader(invalid), null);
+  assert.deepEqual(JSON.parse(await readFile(file, 'utf8')), legacy);
+
+  await state.setHeader('compact');
+  assert.deepEqual(JSON.parse(await readFile(file, 'utf8')), { ...legacy, header: 'compact' });
+  await state.set('starred', 'p3', true);
+  assert.equal((await state.read()).header, 'compact');
+  assert.deepEqual((await state.setHeader('expanded')).starred, ['p1', 'p3']);
+
+  await writeFile(file, JSON.stringify({ ...legacy, header: 'tall' }));
+  assert.equal((await state.read()).header, 'expanded');
 });

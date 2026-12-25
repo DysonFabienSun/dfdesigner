@@ -268,8 +268,8 @@ async function handle(request, response, pathname) {
     if (request.url === '/api/state') {
       // A 1,000-name order can contain 200 UTF-16 code units per name, escaped as six characters each.
       const body = await readBody(request, 1_205_000);
-      const saved = body && await (body.field === 'order'
-        ? state.setOrder(body.value)
+      const saved = body && await (body.field === 'order' ? state.setOrder(body.value)
+        : body.field === 'header' ? state.setHeader(body.value)
         : state.set(body.field, body.key, body.enabled));
       return saved ? json(response, 200, saved) : json(response, 400, { error: 'Invalid sidebar state change.' });
     }

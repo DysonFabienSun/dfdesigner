@@ -278,13 +278,14 @@ button, .pass-link { border-radius: var(--dfs-radius); }
 #sidebar-status { margin-top: 6px; color: var(--dfs-night-muted); }
 .empty { margin: 24px; color: var(--dfs-night-muted); }
 
-#pass { display: flex; flex-direction: column; min-height: 0; }
+#pass { display: flex; flex-direction: column; min-height: 0; container-type: inline-size; }
 .pass-header {
+  position: relative;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  padding: 18px 24px;
+  padding: 18px 56px 18px 24px;
   border-bottom: 1px solid var(--dfs-night-line);
   background: var(--dfs-night-c1);
 }
@@ -329,6 +330,80 @@ button, .pass-link { border-radius: var(--dfs-radius); }
   text-decoration: none;
 }
 .back:hover { border-color: var(--dfs-lead); }
+.path-short { display: none; }
+
+/* The same spot in both states, so the fold can be toggled without moving the pointer. */
+.header-fold {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.header-fold::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border: solid var(--dfs-night-muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+.header-compact .header-fold::before { transform: translateX(-1px) rotate(-45deg); }
+.header-fold:hover { background: var(--dfs-night-c2); }
+.header-fold:hover::before { border-color: var(--dfs-night-text); }
+
+/* Compact: a 56 px row above the rule. The labels join the header row and take their order from it. */
+#pass.header-compact .pass-header {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 16px;
+  height: 57px;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  padding: 0 16px 0 24px;
+}
+.header-compact .pass-labels { display: contents; }
+.header-compact .pass-header::before { content: ''; flex: 1; order: 3; }
+.header-compact .pass-header h1 {
+  order: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.header-compact .breadcrumb { position: relative; top: 2px; order: 2; flex: none; margin-inline-start: -6px; white-space: nowrap; }
+.header-compact .pass-notice { order: 4; flex: none; margin: 0; white-space: nowrap; }
+.header-compact .fit-badge { order: 5; }
+.header-compact .item-time { order: 6; margin: 0; font-size: 13px; }
+.header-compact .pass-path, .header-compact .back {
+  flex: none;
+  box-sizing: border-box;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--dfs-night-line2);
+  border-radius: var(--dfs-radius);
+  background: var(--dfs-night-c2);
+  color: var(--dfs-night-text);
+  font: 13px/30px var(--dfs-font-ui);
+  white-space: nowrap;
+}
+.header-compact .pass-path { order: 7; overflow: visible; }
+.header-compact .back { order: 8; padding: 0 12px; }
+.header-compact .pass-path:hover, .header-compact .back:hover { border-color: var(--dfs-lead); }
+.header-compact .path-full { display: none; }
+.header-compact .path-short { display: block; box-sizing: border-box; min-width: 84px; padding: 0 12px; }
+.header-compact .header-fold { position: static; order: 9; margin-inline-start: -8px; }
+.header-compact .drop-project .breadcrumb, .header-compact .drop-time .item-time { display: none; }
+#pass.header-compact .pass-header.drop-time { gap: 8px; }
+.header-compact .drop-time .header-fold { margin-inline-start: 0; }
 
 .item-grid {
   display: grid;
@@ -338,6 +413,10 @@ button, .pass-link { border-radius: var(--dfs-radius); }
   gap: 16px;
   overflow: auto;
   padding: 24px;
+}
+
+@container (min-width: 700px) {
+  .item-grid.two-items { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 .tile {
@@ -415,6 +494,41 @@ button, .pass-link { border-radius: var(--dfs-radius); }
 .full-pane iframe { width: 100%; height: 100%; border: 0; background: white; }
 .full-pane :is(img, video) { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
 
+.single-image {
+  position: absolute;
+  inset: 24px;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+}
+.single-image img.pixel { image-rendering: pixelated; }
+
+.first-run { width: min(520px, 100% - 48px); margin: auto; padding-bottom: 56px; }
+.first-run h1 { margin: 0; font-size: 24px; font-weight: 650; }
+.first-run p { margin: 8px 0 0; color: var(--dfs-night-text2); font-size: 15px; line-height: 22px; }
+.first-run-request {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 21px;
+  padding: 12px 12px 12px 16px;
+  border: 1px solid var(--dfs-night-line2);
+  border-radius: var(--dfs-radius);
+  background: var(--dfs-night-c1);
+  font-size: 15px;
+}
+.first-run-request button {
+  flex: none;
+  min-width: 56px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--dfs-night-line2);
+  background: var(--dfs-night-c2);
+  font-size: 13px;
+}
+.first-run-request button:hover { border-color: var(--dfs-lead); }
+
 .fit-edge {
   position: absolute;
   inset: 0 0 0 auto;
@@ -436,6 +550,23 @@ button, .pass-link { border-radius: var(--dfs-radius); }
 .item-time { display: block; margin-top: 2px; }
 .side-items .tile-caption { flex-direction: column; gap: 0; padding: 4px 8px; }
 .side-items .tile-caption .tile-title { padding: 0; }
+
+/* Compact file row: small previews with names, 56 px above the rule even when it scrolls sideways. */
+.header-compact .side-items {
+  align-items: center;
+  gap: 20px;
+  height: 57px;
+  box-sizing: border-box;
+  padding-block: 0;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--dfs-night-line2) transparent;
+}
+.header-compact .side-items .tile { display: flex; align-items: center; flex: none; gap: 10px; border: 0; background: transparent; }
+.header-compact .side-items .thumbnail { flex: none; width: 58px; height: 36px; }
+.header-compact .side-items .tile-caption { min-width: 0; padding: 0; }
+.header-compact .side-items .tile-title { max-width: 220px; overflow: hidden; padding-inline-end: 4px; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.header-compact .side-items :is(.tile-time, .thumbnail-scale) { display: none; }
 
 .lightbox {
   position: fixed;

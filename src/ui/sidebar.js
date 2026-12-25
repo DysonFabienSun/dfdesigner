@@ -263,7 +263,8 @@ export function renderSidebar(passes, state, chosen, showingHidden, update, reor
     wireBandOrder(block, sections, names, move);
     tree.append(block);
   }
-  scroller.replaceChildren(recent, tree);
+  // The label alone says nothing when there is no recent pass.
+  scroller.replaceChildren(...(recent.childElementCount > 1 ? [recent, tree] : [tree]));
   scroller.scrollTop = previousScroll;
   if (row) {
     const replacement = [...scroller.querySelectorAll('.pass-row')].find(candidate =>

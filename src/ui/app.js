@@ -1,11 +1,11 @@
 import { api, route } from './dom.js';
 import { renderSidebar } from './sidebar.js';
-import { boardFrame, displayMessage, displayPass, setBoardFit } from './viewer.js';
+import { boardFrame, displayFirstRun, displayMessage, displayPass, setBoardFit, setHeaderFold } from './viewer.js';
 
 const showHidden = document.querySelector('#show-hidden');
 const sidebarStatus = document.querySelector('#sidebar-status');
 let passes = [];
-let state = { starred: [], hidden: [], expanded: [], order: [] };
+let state = { starred: [], hidden: [], expanded: [], order: [], header: 'expanded' };
 let routeVersion = 0;
 let passesVersion = 0;
 let stateQueue = Promise.resolve();
@@ -52,8 +52,8 @@ function drawSidebar() {
 function saveState(change) {
   stateQueue = stateQueue.then(async () => {
     const saved = await api('/api/state', change);
-    // A reorder made while this request was pending is already visible.
-    state = { ...saved, order: state.order };
+    // A reorder or fold made while this request was pending is already visible.
+    state = { ...saved, order: state.order, header: state.header };
     sidebarStatus.textContent = '';
     drawSidebar();
   }).catch(() => { sidebarStatus.textContent = 'Could not save sidebar state.'; });
@@ -68,6 +68,11 @@ function reorderProjects(value) {
   drawSidebar();
   saveState({ field: 'order', value });
 }
+
+function foldHeader(value) {
+  state = { ...state, header: value };
+  saveState({ field: 'header', value });
+}
 async function openRoute(updateWatch = true) {
   const version = ++routeVersion;
   if (!location.hash) {
@@ -77,7 +82,8 @@ async function openRoute(updateWatch = true) {
   const { id, item } = currentRoute();
   drawSidebar();
   if (!id) {
-    displayMessage('Select a pass.');
+    if (passes.length) displayMessage('Select a pass.');
+    else displayFirstRun();
     if (updateWatch) api('/api/watch', { id: null }).catch(console.error);
     return;
   }
@@ -144,6 +150,7 @@ try {
   const [result, saved] = await Promise.all([api('/api/passes'), api('/api/state')]);
   setPasses(result.passes);
   state = saved;
+  setHeaderFold(state.header === 'compact', foldHeader);
   await openRoute();
 } catch (error) {
   sidebarStatus.textContent = error.message;

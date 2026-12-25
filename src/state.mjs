@@ -11,10 +11,14 @@ function validName(name) {
 
 export function createState(dataDir) {
   const file = path.join(dataDir, 'state.json');
-  const read = async () => ({
-    starred: [], hidden: [], expanded: [], collapsed: [], order: [],
-    ...await readJson(file, {}),
-  });
+  const read = async () => {
+    const state = {
+      starred: [], hidden: [], expanded: [], collapsed: [], order: [],
+      ...await readJson(file, {}),
+    };
+    if (state.header !== 'compact') state.header = 'expanded';
+    return state;
+  };
   const enqueue = createQueue();
   const save = mutate => enqueue(async () => {
     const state = await read();
@@ -38,6 +42,10 @@ export function createState(dataDir) {
       if (!Array.isArray(value) || value.length > 1000 || !Array.from(value).every(validName)) return Promise.resolve(null);
       const order = [...new Set(value.map(name => name.trim()))];
       return save(state => { state.order = order; });
+    },
+    setHeader(value) {
+      if (value !== 'expanded' && value !== 'compact') return Promise.resolve(null);
+      return save(state => { state.header = value; });
     },
   };
 }
