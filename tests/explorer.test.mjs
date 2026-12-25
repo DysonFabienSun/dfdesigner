@@ -19,6 +19,25 @@ test('scope Explorer actions to one registered board and reject reparse points',
   await mkdir(outside);
   await writeFile(tiff, 'fixture bytes');
   await symlink(outside, path.join(root, 'rolls', 'L2-junction'), process.platform === 'win32' ? 'junction' : 'dir');
+  for (const folder of ['S8-colour.curves/results', 'summary/final']) {
+    const relative = 'rolls/L1-fixture/steps/' + folder;
+    const dir = path.join(root, relative);
+    await mkdir(dir, { recursive: true });
+    const name = '03 - C (L1b).tif';
+    await writeFile(path.join(dir, name), 'fixture');
+    const manifest = await explorerManifest({ root, actions: [
+      { id: 'folder', label: 'Open', relative },
+      { id: 'file', label: 'Select', relative: relative + '/' + name },
+    ] });
+    assert.deepEqual(await explorerTarget(manifest, 'folder'), { target: dir, select: false });
+    assert.deepEqual(await explorerTarget(manifest, 'file'), { target: path.join(dir, name), select: true });
+  }
+  for (const tail of ['summary/final/../01 - A.tif', 'summary/final/01 - A.exe',
+                      'S8-colour.curves/img/01 - A.tif', 'summary/final/01 - A:stream.tif']) {
+    await assert.rejects(explorerManifest({ root, actions: [
+      { id: 'bad', label: 'Bad', relative: 'rolls/L1-fixture/steps/' + tail },
+    ] }), /Expected a roll directory/);
+  }
   const actions = [
     { id: 'roll-L1', label: 'Open roll in Explorer', relative: 'rolls/L1-fixture' },
     { id: 'tiff-0', label: 'Show TIFF in Explorer', relative: 'cache/fixture.A/0123456789abcdef.tif' },

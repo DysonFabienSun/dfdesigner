@@ -7,6 +7,8 @@ import { promisify } from 'node:util';
 const run = promisify(execFile);
 const selectScript = fileURLToPath(new URL('./select-in-explorer.ps1', import.meta.url));
 
+// Darkroom owns these files. Only allow named outputs in the two published locations.
+const published = /^rolls\/L\d+-[a-z0-9]+(?:-[a-z0-9]+)*\/steps\/(?:S\d+-[a-z][a-z0-9.]*\/results|summary\/final)(?:\/\d{2,} - [^<>:"/\\|?*\x00-\x1f]+\.tif)?$/;
 const actionId = /^[a-zA-Z0-9_-]{1,64}$/;
 const localDrive = /^[a-z]:[\\/]/i;
 
@@ -27,10 +29,10 @@ export async function explorerManifest(input) {
     }
     const { id, label, relative } = action;
     if (typeof relative !== 'string' ||
-        !(/^rolls\/L\d+-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(relative) ||
+        !(published.test(relative) || /^rolls\/L\d+-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(relative) ||
           /^cache\/[^<>:"/\\|?*\x00-\x1f]+\/[0-9a-f]{16}\.tif$/i.test(relative)) ||
         relative.split('/').some(part => part === '..' || part === '.' || /[. ]$/.test(part))) {
-      throw new Error('Expected a roll directory or approved cache TIFF.');
+      throw new Error('Expected a roll directory or approved Darkroom output.');
     }
     seen.add(id);
     return { id, label, relative };
@@ -44,7 +46,7 @@ export async function explorerTarget(manifest, id) {
   const candidate = path.join(manifest.root, action.relative);
   const target = await realpath(candidate).catch(() => null);
   const entry = target && await stat(target).catch(() => null);
-  const select = action.relative.startsWith('cache/');
+  const select = /\.tif$/i.test(action.relative);
   // Do not follow redirected components, including directory junctions.
   if (target !== candidate || !(select ? entry?.isFile() : entry?.isDirectory())) {
     throw new Error('Explorer target is missing or moved. Refresh this board from Darkroom.');
