@@ -1,7 +1,7 @@
 # P22 — Local configuration for a public repository
 
 Status: ready
-Base: c6bcdfb
+Base: c099c64
 Created: 2026-12-25 · Approved: 2026-12-25
 
 > **Executor:** read this whole file and `AGENTS.md` first. The Decisions are settled. Work the Steps in order on a `plan/022-public-configuration` branch, one commit per step where practical, and tick each step after its checks pass. Record baseline, results, deviations and follow-ups under Execution notes. Stop and ask if a step conflicts with the code. Set Status to `review` when done.
@@ -17,7 +17,7 @@ Anyone can clone or unzip DFDesigner and run it without editing source, and the 
 - `release/clean.ps1` rewrites these values with regexes for each export, plus passages in README, SPEC, the skill and `assets/icon/SOURCE.md`. `release/export.ps1` patches the shared exporter to call it.
 - Owner paths also appear in `README.md`, `assets/icon/SOURCE.md` and `skills/dfdesigner/SKILL.md`.
 - Baseline: `node --test tests/index.js` passes 49 of 49.
-- At planning time `SPEC.md`, `src/explorer.mjs` and `tests/explorer.test.mjs` held uncommitted Darkroom work from another session. S4 edits `SPEC.md`.
+- The Darkroom Explorer change that blocked this plan was committed as c099c64 (49 of 49 tests pass there).
 - `sourceVersion()` hashes `src/` only, so editing the local file does not trigger a restart.
 - The live skill is a junction into this repo, so skill edits affect the owner's agents immediately.
 
@@ -38,7 +38,7 @@ Anyone can clone or unzip DFDesigner and run it without editing source, and the 
 - Parsing lives in a function that takes the file path, so tests use synthetic files and never read the owner's file.
 
 ## Constraints
-- Do not start while the uncommitted Darkroom work above is still in the tree.
+- Start from a clean tree. Keep the Darkroom Explorer behaviour from c099c64.
 - Create and verify the owner's `config.local.json` before any default changes. The owner's registry, state, project icons and window profile must stay in use.
 - Preserve existing `DFD_*` variables, ports, app ID, registry format and pass format.
 - No dependency, build step or automatic data migration.

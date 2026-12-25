@@ -25,7 +25,7 @@ Status board for this repository. One plan is `in progress` at a time. Statuses:
 | P19 | [`dfd show` glows on the taskbar instead of taking focus](019-show-glows-in-background.md) | done | 2026-12-12 | Accepted after R1; visible cases confirmed by owner |
 | P20 | [Narrow pane hint](020-narrow-pane-hint.md) | done | 2026-12-16 | Accepted after R4; Q10–Q11 owner revisions to the edge |
 | P21 | [Text answers on boards](021-text-answers.md) | done | 2026-12-25 | Planner-implemented at the owner's request |
-| P22 | [Local configuration for a public repository](022-public-configuration.md) | ready | 2026-12-25 | Starts after the uncommitted Darkroom Explorer work is committed |
+| P22 | [Local configuration for a public repository](022-public-configuration.md) | ready | 2026-12-25 | Unblocked by c099c64 |
 | P23 | [Board starter](023-board-starter.md) | ready | 2026-12-25 | Starts after P22 is accepted |
 
 ## Ideas
