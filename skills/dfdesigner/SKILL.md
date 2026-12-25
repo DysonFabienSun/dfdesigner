@@ -20,7 +20,7 @@ DFDesigner is a local viewer for design passes. Use `dfd` if it is on PATH. Othe
 
 Mark each board option with `data-q="Q1"` and `data-opt="a"`. Add `data-rec` to the recommended option. When the owner replies `picks`, read `selections.yaml` beside the board. An unclicked question uses its recommendation.
 
-Options come first; text fields are rare. Use one only when the answer can't be listed, such as a name, a memory or a wording. Write `<textarea data-q="Q2" data-text></textarea>` (or `<input data-q="Q2" data-text>` for a few words) with a visible label, at most one per question. It needs no script or styling, and saves as the owner types. Don't add a button or a copy step.
+Options come first; text fields are rare. Use one only when the answer can't be listed, such as a name, a memory or a wording. Write `<textarea data-q="Q2" data-text></textarea>` (or `<input data-q="Q2" data-text>` for a few words) with a visible label, at most one per question. It needs no script or styling, and saves as the owner types. The viewer adds the look, so snapshots show a plain browser field. Don't add a button or a copy step.
 
 In `selections.yaml` an answer is either an option (`Q1: b`) or, once text is typed, a map: `Q2: { text: … }` or `Q2: { option: b, text: … }`. Text alone is the answer. Text beside an option qualifies it, and beside `deny` says what to do instead. An empty text-only question is unanswered: leave it open and don't guess. The owner's chat reply overrides the file. Ask about a `deny` entry if the chat reply gives no choice for it.
 
