@@ -33,7 +33,7 @@ Status board for this repository. One plan is `in progress` at a time. Statuses:
 | P27 | [Tags that match what agents say](027-matching-tags.md) | done | 2026-12-25 | Planner-implemented at the owner's request |
 | P28 | [Getting started guide](028-startup-guide.md) | done | 2026-12-25 | Planner-implemented at the owner's request |
 | P29 | [Install gaps](029-install-gaps.md) | done | 2026-12-25 | Planner-implemented at the owner's request |
-| P30 | [Folder buttons in the header, handoff rule](030-folder-header.md) | ready | 2026-12-26 | D7 picks: Q1a, Q2b, Q3b |
+| P30 | [Folder buttons in the header, handoff rule](030-folder-header.md) | done | 2026-12-26 | Accepted after R2; R1-C → F13 |
 
 ## Ideas
 <!-- One line each, numbered F1, F2, … and never renumbered. When promoted, mark it "→ P<N>". -->
@@ -49,3 +49,4 @@ Status board for this repository. One plan is `in progress` at a time. Statuses:
 - F10 Split drag ordering (`wireProjectOrder`, `wireBandOrder`, `projectInsertion`) out of `src/ui/sidebar.js` if the sidebar grows again (P18-R1-B; 290 lines at acceptance).
 - F11 `dfd project` lists a stored non-built-in project without a colour (GP) as `(built-in)` with blank colours; should read `(set)` with `none` (P18-R2-A).
 - F12 Board fit scan runs on every attribute or text mutation; throttle or skip when a board mutates every frame (P20-R1-B).
+- F13 If `pass.yaml` becomes invalid while a pass with `files` is open, Open folder uses the pass folder until the next `dfd show`, although the header still names the Files folder (P30-R1-C).

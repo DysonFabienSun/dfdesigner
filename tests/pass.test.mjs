@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import test from 'node:test';
-import { injectScript, inspectPass, passFileUrl, safePassFile } from '../src/pass.mjs';
+import { currentPassFolder, injectScript, inspectPass, passFileUrl, resolvePassFolder, safePassFile } from '../src/pass.mjs';
 import { URL_BASE } from '../src/config.mjs';
 
 async function fixture(t) {
@@ -34,6 +34,37 @@ test('ignores invalid pass.yaml and reports a notice', async t => {
   const result = await inspectPass(pass);
   assert.equal(result.notice, 'Invalid pass.yaml');
   assert.deepEqual(result.items.map(item => item.file), ['apple.png', 'board.HTML', 'Zebra.gif']);
+});
+
+test('resolves files folders and checks their availability only when requested', async t => {
+  const { root, pass } = await fixture(t);
+  const output = path.join(root, 'finished files');
+  const manifest = path.join(pass, 'pass.yaml');
+  await mkdir(output);
+  for (const [value, target, missing, separate] of [
+    [output, output, false, true],
+    ['../finished files', output, false, true],
+    ['.', pass, false, false],
+    ['missing', path.join(pass, 'missing'), true, true],
+    ['notes.txt', path.join(pass, 'notes.txt'), true, true],
+  ]) {
+    await writeFile(manifest, 'files: ' + JSON.stringify(value));
+    const inspected = await inspectPass(pass);
+    assert.equal(inspected.files, value);
+    const expected = { target, missing, separate };
+    assert.deepEqual(await resolvePassFolder(pass, inspected.files), expected);
+    assert.deepEqual(await currentPassFolder(pass), expected);
+  }
+});
+
+test('reports invalid manifest files values', async t => {
+  const { pass } = await fixture(t);
+  for (const value of [null, 42, ' ', '//server/share']) {
+    await writeFile(path.join(pass, 'pass.yaml'), 'files: ' + JSON.stringify(value));
+    const inspected = await inspectPass(pass);
+    assert.equal(inspected.notice, 'Invalid pass.yaml');
+    assert.equal(inspected.files, undefined);
+  }
 });
 
 test('returns 403 for escaped paths and external directory links', async t => {

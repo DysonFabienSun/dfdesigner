@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { BOARD_PORT, BOARD_URL, DATA_DIR, ensureDataDir, HOST, PORT, readRoots, URL_BASE } from './config.mjs';
 import { createRegistry } from './registry.mjs';
 import { createProjects, iconFilename } from './projects.mjs';
-import { inspectPass, itemKind, passFileUrl, safePassFile, servePassFile } from './pass.mjs';
+import { currentPassFolder, inspectPass, itemKind, passFileUrl, resolvePassFolder, safePassFile, servePassFile } from './pass.mjs';
 import { servingRoot } from './infer.mjs';
 import { createState } from './state.mjs';
 import { createItemTimes } from './items.mjs';
@@ -46,7 +46,11 @@ const uiFiles = new Map([
 ]);
 
 async function passDetails(pass, roots) {
-  const { title, ...details } = await inspectPass(pass.path);
+  const { title, files, ...details } = await inspectPass(pass.path);
+  if (files !== undefined) {
+    const { target, missing, separate } = await resolvePassFolder(pass.path, files);
+    if (separate) details.files = { path: target.split(path.sep).join('/'), missing };
+  }
   const times = await itemTimes.record(pass.id, pass.path, details.items.map(item => item.file));
   for (const item of details.items) {
     item.firstSeenAt = times[item.file];
@@ -222,11 +226,12 @@ async function handle(request, response, pathname) {
       if (request.headers.origin !== URL_BASE) return json(response, 403, { error: 'Open folders from the viewer.' });
       const pass = await registry.get(folderPath[1], await readRoots());
       if (!pass) return json(response, 404, { error: 'Unknown pass' });
-      if (!(await stat(pass.path).catch(() => null))?.isDirectory()) {
-        return json(response, 400, { error: 'Pass folder is missing.' });
+      const { target, missing } = await currentPassFolder(pass.path);
+      if (missing) {
+        return json(response, 400, { error: 'Folder not found.' });
       }
       try {
-        await openExplorer({ target: path.normalize(pass.path), select: false });
+        await openExplorer({ target, select: false });
       } catch (error) {
         console.error('Could not open the pass folder:', error.message);
         return json(response, 500, { error: 'Could not open the folder.' });

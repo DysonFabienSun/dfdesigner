@@ -68,17 +68,18 @@ DFD 还能显示图片、GIF 和视频，并按项目整理每一轮设计稿，
 
 选择会保存在画板同目录的 `selections.yaml` 中。未改动的问题保留默认选项；如果你在对话中另有说明，以对话为准。
 
-还可以添加 `pass.yaml`，设置标题和顺序：
+还可以通过 `pass.yaml` 设置标题和顺序，并让标题栏指向成品文件所在的文件夹：
 
 ```yaml
 title: 布局研究
+files: ../finished
 items:
   - file: board.html
     title: 构图
   - file: palette.png
 ```
 
-[技能文件](skills/dfdesigner/SKILL.md)会教智能体完成以上所有操作，完整的行为说明见 [SPEC.md](SPEC.md)。这两份文档为英文。
+标题栏展开或收起时，都可以使用**打开文件夹**和**复制文件夹路径**。设置了 `files` 时，两个按钮都指向该文件夹，否则指向设计稿文件夹。[技能文件](skills/dfdesigner/SKILL.md)介绍如何交付成品，完整说明见 [SPEC.md](SPEC.md)。这两份文档为英文。
 
 ## 设置
 

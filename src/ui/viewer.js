@@ -7,15 +7,6 @@ import { pixelScale } from './pixel-scale.js';
 
 const pane = document.querySelector('#pass');
 let activeFrame;
-let ctrlHeld = false;
-let labelPath = () => {};
-
-export function setCtrlHeld(held) {
-  if (held === ctrlHeld) return;
-  ctrlHeld = held;
-  labelPath();
-}
-
 function fitThumbnail(image) {
   const preview = image.parentElement;
   const { width, height } = preview.getBoundingClientRect();
@@ -51,10 +42,10 @@ export function setHeaderFold(compact, save = saveHeader) {
 // A title longer than this truncates beside them.
 function fitHeader(heading) {
   if (!heading) return;
-  heading.classList.remove('drop-project', 'drop-time');
+  heading.classList.remove('drop-project', 'drop-time', 'drop-folder-labels');
   if (!compactHeader) return;
   const title = heading.querySelector('h1');
-  for (const name of ['drop-project', 'drop-time']) {
+  for (const name of ['drop-project', 'drop-time', 'drop-folder-labels']) {
     if (title.clientWidth >= Math.min(title.scrollWidth, readableTitle)) break;
     heading.classList.add(name);
   }
@@ -120,6 +111,62 @@ function media(pass, item, miniature = false) {
   return image;
 }
 
+function folderRow(path, label) {
+  const row = element('div', 'folder-row');
+  if (label) row.append(localized(element('span', 'folder-label'), node => {
+    node.textContent = t(label);
+  }));
+  const button = element('button', 'pass-path');
+  button.type = 'button';
+  button.title = path;
+  const value = element('span', '', path);
+  const feedback = element('span', 'path-feedback');
+  button.append(value, feedback);
+  let timer;
+  localized(button, () => { feedback.textContent = t('copied'); });
+  button.onclick = async () => {
+    await navigator.clipboard.writeText(path);
+    button.classList.add('flashing');
+    clearTimeout(timer);
+    timer = setTimeout(() => button.classList.remove('flashing'), 900);
+  };
+  row.append(button);
+  return row;
+}
+
+function folderAction(key, icon, path, action, disabled = false) {
+  const button = element('button', 'folder-action');
+  button.type = 'button';
+  button.disabled = disabled;
+  button.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">' +
+    '<path d="' + icon + '"/></svg>';
+  const label = element('span', 'folder-action-label');
+  const feedback = element('span', 'folder-action-feedback');
+  const glyph = element('span', 'folder-action-glyph');
+  glyph.setAttribute('aria-hidden', 'true');
+  button.append(label, feedback, glyph);
+  let result, timer;
+  const render = () => {
+    label.textContent = t(key);
+    feedback.textContent = result ? t(result) : '';
+    glyph.textContent = result === 'copied' ? '✓' : '✕';
+    button.classList.toggle('flashing', Boolean(result));
+    button.title = t(disabled ? 'folderNotFound' : key) + ': ' + path;
+    button.setAttribute('aria-label', t(result ?? key));
+  };
+  localized(button, render);
+  button.onclick = () => action(key => {
+    result = key;
+    render();
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      result = undefined;
+      render();
+    }, 900);
+  });
+  return button;
+}
+
 function header(pass, backLabel, shown) {
   const heading = element('header', 'pass-header');
   const labels = element('div', 'pass-labels');
@@ -131,43 +178,28 @@ function header(pass, backLabel, shown) {
   const title = element('h1', '', text);
   title.title = title.textContent;
   labels.append(title);
-  // One button for both states: the full path when expanded, "Copy path" when compact.
-  // Ctrl opens the folder instead.
-  const copy = element('button', 'pass-path');
-  const fullPath = element('span', 'path-full');
-  const shortPath = element('span', 'path-short');
-  shortPath.title = pass.path;
-  copy.append(fullPath, shortPath);
-  let result;
-  labelPath = () => {
-    fullPath.textContent = result ? t(result) : pass.path;
-    shortPath.textContent = t(result ?? (ctrlHeld ? 'openPath' : 'copyPath'));
-    copy.title = t(ctrlHeld ? 'openFolder' : 'copyFolderPath');
-  };
-  localized(copy, labelPath);
-  const relabel = labelPath;
-  const flash = key => {
-    result = key;
-    relabel();
-    setTimeout(() => {
-      result = undefined;
-      relabel();
-    }, 900);
-  };
-  copy.onclick = async event => {
-    if (event.ctrlKey) {
-      try {
-        await api('/api/pass/' + pass.id + '/open-folder', {});
-      } catch (error) {
-        console.error('Could not open the folder:', error);
-        flash('notOpened');
-      }
-      return;
+  const folder = pass.files ?? { path: pass.path };
+  const open = folderAction('openFolder', 'M2 12.5v-9h4l1.5 2H14v7z', folder.path, async flash => {
+    try {
+      await api('/api/pass/' + pass.id + '/open-folder', {});
+    } catch {
+      flash('notOpened');
     }
-    await navigator.clipboard.writeText(pass.path);
-    flash('copied');
-  };
-  labels.append(copy);
+  }, folder.missing);
+  const copy = folderAction('copyFolderPath', 'M5.5 5.5h7v8h-7zM3.5 10.5v-8h7', folder.path,
+    async flash => {
+      await navigator.clipboard.writeText(folder.path);
+      flash('copied');
+    });
+  const actions = element('div', 'folder-actions');
+  actions.append(open, copy);
+  const row = folderRow(folder.path, pass.files && 'filesLabel');
+  if (folder.missing) row.append(localized(element('span', 'folder-missing'), node => {
+    node.textContent = t('folderNotFound');
+  }));
+  row.append(actions);
+  labels.append(row);
+  if (pass.files) labels.append(folderRow(pass.path, 'boardLabel'));
   if (pass.notice) {
     const notice = localized(element('p', 'pass-notice'), node => {
       node.title = node.textContent = serverText(pass.notice);

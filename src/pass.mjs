@@ -1,5 +1,5 @@
 import { createReadStream } from 'node:fs';
-import { readFile, readdir, realpath, stat } from 'node:fs/promises';
+import { opendir, readFile, readdir, realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { parse } from 'yaml';
 import { servingRoot } from './infer.mjs';
@@ -29,6 +29,7 @@ const assetTypes = new Map([
 
 const nameOrder = new Intl.Collator('en', { sensitivity: 'base' });
 const notFound = error => ['ENOENT', 'ENOTDIR'].includes(error.code);
+const localDrive = /^[a-z]:[\\/]/i;
 
 export function itemKind(name) {
   return mediaTypes.get(path.extname(name).toLowerCase())?.[0];
@@ -62,7 +63,39 @@ export async function inspectPass(folder) {
       files.delete(key);
     }
   }
-  return { missing: false, items: [...ordered, ...files.values()], title: manifest?.title, notice };
+  return { missing: false, items: [...ordered, ...files.values()], title: manifest?.title, files: manifest?.files, notice };
+}
+
+function filesPath(folder, value) {
+  if (typeof value !== 'string' || !value.trim() || value.includes('\0') || /^[\\/]{2}/.test(value)) {
+    throw new Error('Invalid files folder');
+  }
+  const target = path.resolve(folder, value);
+  if (process.platform === 'win32' && (!localDrive.test(target) ||
+      (/^[a-z]:|^[\\/]/i.test(value) && !localDrive.test(value)))) {
+    throw new Error('Expected a local files folder');
+  }
+  return target;
+}
+
+export async function resolvePassFolder(folder, files) {
+  const target = files === undefined ? path.normalize(folder) : filesPath(folder, files);
+  let missing = false;
+  try {
+    const resolved = files === undefined ? target : await realpath(target);
+    if (files !== undefined && process.platform === 'win32' && !localDrive.test(resolved)) {
+      throw new Error('Expected a local files folder');
+    }
+    await (await opendir(resolved)).close();
+  } catch {
+    missing = true;
+  }
+  return { target, missing, separate: path.relative(folder, target) !== '' };
+}
+
+export async function currentPassFolder(folder) {
+  const { manifest } = await readManifest(folder);
+  return resolvePassFolder(folder, manifest?.files);
 }
 
 async function readManifest(folder) {
@@ -79,6 +112,7 @@ async function readManifest(folder) {
             (item.title !== undefined && typeof item.title !== 'string'))))) {
       throw new Error('Invalid pass.yaml structure');
     }
+    if (manifest.files !== undefined) filesPath(folder, manifest.files);
     return { manifest };
   } catch {
     return { notice: 'Invalid pass.yaml' };

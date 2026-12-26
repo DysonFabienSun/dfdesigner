@@ -318,9 +318,9 @@ button, .pass-link { border-radius: var(--dfs-radius); }
   background: var(--dfs-night-c1);
 }
 
-.pass-labels { min-width: 0; }
+.pass-labels { flex: 1; min-width: 0; }
 .pass-header:has(.fit-badge:not([hidden])) { flex-wrap: wrap; row-gap: 0; }
-.pass-header:has(.fit-badge:not([hidden])) .pass-labels { flex: 1 1 12rem; }
+.pass-header:has(.fit-badge:not([hidden])) .pass-labels { flex: 1 1 17rem; }
 .fit-badge {
   flex: none;
   align-self: center;
@@ -335,8 +335,19 @@ button, .pass-link { border-radius: var(--dfs-radius); }
 :lang(zh) .fit-badge { font-family: var(--dfs-font-ui); }
 .pass-header h1 { margin: 2px 0 4px; font-size: 26px; font-weight: 650; overflow-wrap: anywhere; }
 .breadcrumb { color: var(--dfs-night-text2); font-size: 13px; overflow-wrap: anywhere; }
+.folder-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  min-height: 28px;
+}
+.folder-row + .folder-row { min-height: 22px; }
+.folder-label { flex: none; width: 52px; color: var(--dfs-night-text2); font-size: 12px; }
+.folder-missing { flex: none; color: var(--dfs-status-attention); font-size: 12px; }
 .pass-path {
-  display: block;
+  position: relative;
+  min-width: 0;
   max-width: 100%;
   overflow: hidden;
   padding: 4px 0;
@@ -344,8 +355,47 @@ button, .pass-link { border-radius: var(--dfs-radius); }
   border: 0;
   color: var(--dfs-night-muted);
   font: 12px var(--dfs-font-mono);
-  text-overflow: ellipsis;
   white-space: nowrap;
+}
+.pass-path > span:first-child { display: block; overflow: hidden; text-overflow: ellipsis; }
+.path-feedback { position: absolute; inset: 4px 0 auto; visibility: hidden; }
+.pass-path.flashing > span:first-child { visibility: hidden; }
+.pass-path.flashing .path-feedback { visibility: visible; }
+.folder-actions { display: flex; flex: none; gap: 6px; margin-inline-start: 6px; }
+.folder-action {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--dfs-night-line2);
+  border-radius: var(--dfs-radius);
+  background: var(--dfs-night-c2);
+  color: var(--dfs-night-text);
+  font: 12px/1 var(--dfs-font-ui);
+  white-space: nowrap;
+}
+/* Provide a text baseline before the icon, including when the label is hidden. */
+.folder-action::before { content: '\200b'; width: 0; margin-inline-end: -6px; }
+.folder-action:hover:not(:disabled) { border-color: var(--dfs-lead); }
+.folder-action:disabled { color: var(--dfs-night-muted); cursor: default; opacity: .6; }
+.folder-action svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.25; }
+.folder-action-feedback, .folder-action-glyph { display: none; position: absolute; inset: 0; place-items: center; }
+.folder-action.flashing :is(svg, .folder-action-label) { visibility: hidden; }
+.folder-action.flashing .folder-action-feedback { display: grid; }
+
+#pass:not(.header-compact) { --folder-icon-width: 28px; }
+.header-compact .drop-folder-labels { --folder-icon-width: 32px; }
+.header-compact .drop-folder-labels .folder-action { width: var(--folder-icon-width); padding: 0; }
+.header-compact .drop-folder-labels .folder-action-label,
+.header-compact .drop-folder-labels .folder-action-feedback { display: none; }
+.header-compact .drop-folder-labels .flashing .folder-action-glyph { display: grid; }
+@container (max-width: 640px) {
+  #pass:not(.header-compact) .folder-action { width: var(--folder-icon-width); padding: 0; }
+  #pass:not(.header-compact) :is(.folder-action-label, .folder-action-feedback) { display: none; }
+  #pass:not(.header-compact) .flashing .folder-action-glyph { display: grid; }
 }
 
 .pass-path:hover { color: var(--dfs-lead); }
@@ -359,7 +409,6 @@ button, .pass-link { border-radius: var(--dfs-radius); }
   text-decoration: none;
 }
 .back:hover { border-color: var(--dfs-lead); }
-.path-short { display: none; }
 
 /* The same spot in both states, so the fold can be toggled without moving the pointer. */
 .header-fold {
@@ -412,7 +461,7 @@ button, .pass-link { border-radius: var(--dfs-radius); }
 .header-compact .pass-notice { order: 4; flex: none; margin: 0; white-space: nowrap; }
 .header-compact .fit-badge { order: 5; }
 .header-compact .item-time { order: 6; margin: 0; font-size: 13px; }
-.header-compact .pass-path, .header-compact .back {
+.header-compact .back {
   flex: none;
   box-sizing: border-box;
   height: 32px;
@@ -424,11 +473,11 @@ button, .pass-link { border-radius: var(--dfs-radius); }
   font: 13px/30px var(--dfs-font-ui);
   white-space: nowrap;
 }
-.header-compact .pass-path { order: 7; overflow: visible; }
+.header-compact .folder-row { display: contents; }
+.header-compact .folder-row > :not(.folder-actions), .header-compact .folder-row + .folder-row { display: none; }
+.header-compact .folder-actions { order: 7; margin: 0; }
+.header-compact .folder-action { height: 32px; min-width: 32px; padding: 0 12px; font-size: 13px; }
 .header-compact .back { order: 8; padding: 0 12px; }
-.header-compact .pass-path:hover, .header-compact .back:hover { border-color: var(--dfs-lead); }
-.header-compact .path-full { display: none; }
-.header-compact .path-short { display: block; box-sizing: border-box; min-width: 84px; padding: 0 12px; }
 .header-compact .header-fold { position: static; order: 9; margin-inline-start: -8px; }
 .header-compact .drop-project .breadcrumb, .header-compact .drop-time .item-time { display: none; }
 #pass.header-compact .pass-header.drop-time { gap: 8px; }

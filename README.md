@@ -68,17 +68,18 @@ Each option is a button with a question and a letter. `data-rec` marks the one t
 
 Choices are saved beside the board in `selections.yaml`. A question you leave alone keeps the option that started selected, and anything you say in chat comes first.
 
-An optional `pass.yaml` sets the title and order:
+An optional `pass.yaml` sets the title and order, and can point the header at a separate folder of finished files:
 
 ```yaml
 title: Layout studies
+files: ../finished
 items:
   - file: board.html
     title: Composition
   - file: palette.png
 ```
 
-The [skill](skills/dfdesigner/SKILL.md) teaches your agent all of this. [SPEC.md](SPEC.md) describes the full behaviour.
+Use **Open folder** or **Copy folder path** in either header mode. Both use the `files` folder when set and the pass folder otherwise. The [skill](skills/dfdesigner/SKILL.md) teaches your agent how to hand over finished files. [SPEC.md](SPEC.md) describes the full behaviour.
 
 ## Settings
 
