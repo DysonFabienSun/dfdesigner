@@ -21,3 +21,4 @@ import './guide.test.mjs';
 
 import './sidebar.test.mjs';
 import './rename.test.mjs';
+import './colours.test.mjs';

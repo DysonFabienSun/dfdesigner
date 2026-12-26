@@ -1,8 +1,7 @@
 import { api, element } from './dom.js';
+import { PALETTE, setProjectColours } from './colours.js';
 import { localized, t } from './i18n.js';
 import { boardName } from './names.js';
-
-const colours = ['#FF7A59', '#F2B544', '#B8D94C', '#4FC98A', '#43B6C3', '#4C9BFF', '#8B8CFF', '#C07BF0', '#E3A1B8', '#E05561', '#B99A7A'];
 
 export function wireContextMenu(getContext, refresh, update) {
   let menu;
@@ -81,14 +80,14 @@ export function wireContextMenu(getContext, refresh, update) {
     const projectPass = getContext().passes.find(entry => entry.project === project);
     const projectIcon = projectPass?.icon ? element('img', 'project-icon') : element('span', 'project-icon project-initial', [...project][0]?.toUpperCase());
     if (projectPass?.icon) { projectIcon.src = projectPass.icon; projectIcon.alt = ''; }
-    if (projectPass?.colour) projectHeading.style.setProperty('--project-colour', projectPass.colour);
+    if (projectPass) setProjectColours(projectHeading, projectPass);
     projectHeading.append(projectIcon, element('span', 'context-heading-name', project));
     menu.append(projectHeading);
     action('renameProject', () => edit('renameProject', project, async name => saveProject({ name: project, rename: name })));
     menu.append(localized(element('p', 'context-caption'), node => { node.textContent = t('projectColour'); }));
     const swatches = element('div', 'colour-swatches');
     const first = getContext().passes.find(entry => entry.project === project);
-    for (const color of colours) {
+    for (const color of PALETTE) {
       const button = element('button');
       button.style.background = color;
       button.setAttribute('aria-label', color);

@@ -12,6 +12,7 @@ import { languages, resolveLanguage } from '../src/ui/i18n.js';
 import { sidebarPlace } from '../src/ui/names.js';
 import { serverAction, sourceVersion } from '../src/version.mjs';
 import { picks } from '../src/picks.mjs';
+import { freeColours, similarColour } from '../src/ui/colours.js';
 
 const usage = 'Usage: dfd show <folder or file> [--page] [--tag TAG] [--project NAME] [--subject NAME] [--title NAME] [--no-window] [--explorer-manifest PATH] | dfd picks <folder or file> | dfd open | dfd stop | dfd project [<name> ([--color <#RRGGBB|#RGB> [--ground <hex>]] [--icon <png> | --no-icon] [--alias <folder>]... | --clear)] | dfd language [system|en|zh-CN] | dfd guide [en|zh-CN]';
 const portError = port => new Error(`Port ${port} is in use by a service other than DFDesigner. Set "port" in config.local.json to use another one.`);
@@ -170,9 +171,18 @@ async function show(args) {
     const pass = result.pass;
     if (pass.formerProject) console.warn(`The owner renamed "${pass.formerProject}" to "${pass.project}". Use the new name.`);
     if (pass.ownerTitle) console.warn(`The owner named this board "${pass.ownerTitle}".`);
-    if (!pass.colour && !pass.icon && !['Scratchpad', 'Orca chat'].includes(pass.project)) console.warn(`"${pass.project}" has no colour. Set one with: dfd project "${pass.project}" --color "#RRGGBB"`);
+    if (!pass.colour && !pass.icon && !['Scratchpad', 'Orca chat'].includes(pass.project)) {
+      const free = freeColours(await listProjects());
+      console.warn(`"${pass.project}" has no colour. Set one with: dfd project "${pass.project}" --color "#RRGGBB"` +
+        (free.length ? '. Different from the colours in use: ' + free.join(', ') : ''));
+    }
   }
   if (!response.ok) throw new Error(result.pass ? 'Pass registered, but the viewer could not open. ' + result.error : result.error);
+}
+
+async function listProjects() {
+  const response = await fetch(`${URL_BASE}/api/projects`);
+  return (await response.json()).projects;
 }
 
 function printProject({ name, color, ground, aliases, source, icon }) {
@@ -213,6 +223,10 @@ async function project(args) {
   if (!response.ok) throw new Error(result.error);
   if (change) {
     if (result.project) printProject(result.project);
+    if (change.color !== undefined) {
+      const near = similarColour(change.color, (await listProjects()).filter(entry => entry.name !== result.project.name));
+      if (near) console.warn(`This is nearly the same as ${near.name} (${near.color}). Choose another colour unless the owner picked this one.`);
+    }
   } else {
     result.projects.forEach(printProject);
   }

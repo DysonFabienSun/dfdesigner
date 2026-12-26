@@ -1,6 +1,6 @@
 import { groupBy, projectBoards, timeGroups } from './sidebar-groups.js';
 import { currentLanguage, localized } from './i18n.js';
-import { lightProjectColour } from './colours.js';
+import { setProjectColours } from './colours.js';
 import { wireBandOrder, deferDuringDrag } from './sidebar-order.js';
 import { fitRecentCount, wireRecentResize } from './sidebar-resize.js';
 import { element, route } from './dom.js';
@@ -9,15 +9,6 @@ import { ago, boardName, subjectName } from './names.js';
 
 // Missing or empty passes are kept out of view like hidden ones, until they have files again.
 const concealed = (pass, hidden) => hidden.has(pass.id) || pass.missing || pass.empty;
-
-function setProjectColours(node, { colour, ground }) {
-  if (colour && document.documentElement.dataset.theme === 'light') {
-    const token = /^var\((--[^)]+)\)$/.exec(colour);
-    colour = lightProjectColour(token ? getComputedStyle(document.documentElement).getPropertyValue(token[1]).trim() : colour);
-  }
-  if (colour) node.style.setProperty('--project-colour', colour);
-  if (ground) node.style.setProperty('--project-ground', ground);
-}
 
 function passRow(pass, context) {
   const { chosen, starred, hidden, update, recent, now, unopened } = context;
