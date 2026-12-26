@@ -17,6 +17,7 @@ One click saves the open board as a single HTML file that anyone can open. Dropp
 ## Decisions
 - Q1 `Share a copy` is always in the header of an HTML board, not a setting. The app builds the file itself; the same board gives the same file (owner: D8-share).
 - Q2 It packs the version on screen, with the picks visible but not clickable. Nothing is uploaded.
+- Q9 The copy keeps the theme on screen when it is made (owner, chat 2026-12-26).
 - Q3 It saves to `shared/` in the data folder and opens Explorer with the file selected. The same project, name and tag overwrite the earlier copy.
 - Q4 It then opens the copy offline and compares. Missing files, internet use, errors or local paths in the text are reported on the button and in its tooltip; the copy is still saved.
 - Q5 Dropping one or more `.html` files anywhere on the window plays the effect and adds each to the top of Recent as Imported, marked Temporary. The effect plays even with Windows animations off (shown on D8).
