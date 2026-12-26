@@ -74,13 +74,14 @@ code, kbd {
 
 /* Pictures of the viewer, cut from one screenshot */
 .tour { display: grid; grid-template-columns: 350px 1fr; gap: 44px; align-items: start; margin-top: 24px; }
+.tour + p { margin-top: 24px; }
 .cut { position: relative; }
 .cut > div { overflow: hidden; border: 1px solid var(--dfs-night-line); }
-.cut-sidebar > div { aspect-ratio: 300 / 900; }
-.cut-sidebar img { width: calc(1160 / 300 * 100%); max-width: none; }
+.cut-sidebar > div { aspect-ratio: 302 / 712; }
+.cut-sidebar img { width: calc(1280 / 302 * 100%); max-width: none; }
 .cut-header { margin-top: 40px; }
-.cut-header > div { aspect-ratio: 860 / 57; }
-.cut-header img { width: calc(1160 / 860 * 100%); max-width: none; margin-left: calc(-300 / 860 * 100%); }
+.cut-header > div { aspect-ratio: 978 / 57; }
+.cut-header img { width: calc(1280 / 978 * 100%); max-width: none; margin-left: calc(-302 / 978 * 100%); }
 .mark {
   position: absolute;
   display: grid;
