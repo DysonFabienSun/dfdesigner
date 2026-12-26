@@ -296,6 +296,9 @@ button, .pass-link { border-radius: var(--dfs-radius); }
 :lang(zh) .stamp { font-size: 11px; letter-spacing: 0; }
 .stamp-dot { flex: none; align-self: center; box-sizing: border-box; width: 7px; height: 7px; border: 1.5px solid var(--dfs-lead); border-radius: 50%; }
 .stamp-dot.new { background: var(--dfs-lead); }
+/* Stamps sit against the tag, or at the right edge of a board without one. */
+.pass-link :is(.stamp, .stamp-dot) { margin-inline-start: auto; }
+.pass-link :is(.stamp, .stamp-dot) + .pass-tag { margin-inline-start: 0; }
 
 .row-slot { display: block; flex: 0 0 48px; }
 .row-meta {
