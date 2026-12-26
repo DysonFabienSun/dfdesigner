@@ -280,16 +280,22 @@ button, .pass-link { border-radius: var(--dfs-radius); }
   white-space: nowrap;
 }
 
-.new-label {
+.stamp {
   flex: none;
+  border: 1px solid var(--dfs-lead);
   border-radius: var(--dfs-radius);
-  padding: 0 5px;
-  background: var(--dfs-lead);
-  color: var(--dfs-on-lead);
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 16px;
+  padding: 0 4px;
+  color: var(--dfs-lead);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  line-height: 14px;
+  text-transform: uppercase;
 }
+.stamp.new { background: var(--dfs-lead); color: var(--dfs-on-lead); }
+:lang(zh) .stamp { font-size: 11px; letter-spacing: 0; }
+.stamp-dot { flex: none; align-self: center; box-sizing: border-box; width: 7px; height: 7px; border: 1.5px solid var(--dfs-lead); border-radius: 50%; }
+.stamp-dot.new { background: var(--dfs-lead); }
 
 .row-slot { display: block; flex: 0 0 48px; }
 .row-meta {
@@ -806,7 +812,8 @@ body { grid-template-columns: var(--sidebar-width, 300px) 2px minmax(0, 1fr); }
 .sidebar:hover ::-webkit-scrollbar-thumb { background: var(--dfs-night-line2); }
 .project-name, .project-meta, .pass-name { min-width: 0; }
 .project-meta { flex-shrink: 0; }
-.recent-bottom .pass-name, .time-group .pass-name { flex: 1; }
+.recent-bottom .pass-name, .time-group .pass-name { flex: 0 1 auto; }
+.recent-bottom .pass-tag, .time-group .pass-tag { margin-inline-start: auto; }
 .setting-row small[hidden] { display: none !important; }
 .language-switch svg { width: 20px; height: 20px; stroke-width: 1.8; }
 .tag, .pass-tag { color: var(--dfs-night-text); font-weight: 600; }

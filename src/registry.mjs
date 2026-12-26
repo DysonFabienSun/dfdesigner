@@ -70,6 +70,15 @@ export function createRegistry(dataDir) {
         return pass;
       });
     },
+    clearMark(id) {
+      return enqueue(async () => {
+        const registry = await read();
+        const pass = registry.passes.find(pass => pass.id === id);
+        if (!pass?.mark) return;
+        delete pass.mark;
+        await writeAtomic(file, JSON.stringify(registry, null, 2) + '\n');
+      });
+    },
     rename(id, name) {
       if (typeof name !== 'string' || (name.trim() && !validProjectName(name))) return Promise.resolve(null);
       return enqueue(async () => {
@@ -111,6 +120,8 @@ export function createRegistry(dataDir) {
           overrides,
           registeredAt: existing?.registeredAt ?? timestamp,
           lastShownAt: timestamp,
+          // Kept until the owner leaves the board, so a second show does not turn "new" into "updated".
+          mark: existing ? existing.mark ?? 'updated' : 'new',
         };
 
         if (explorer !== undefined) pass.explorer = explorer;

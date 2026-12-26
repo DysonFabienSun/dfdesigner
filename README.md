@@ -99,7 +99,7 @@ The gear beside the app title opens Settings. Choose System, English or 简体�
 
 Recent holds up to 20 boards. Settings or its bottom handle chooses how many cards fit at once, from 1 to 20. The panel line changes the sidebar width. Double-click either handle to reset it, or use the arrow keys while focused.
 
-All boards switches between Project and Feed, which lists boards as they came in. Each project or day shows eight boards and an expansion button. Selected, starred and New boards stay visible in project view. Right-click a board to rename, open, star or hide it. Right-click a project to rename it or choose a colour. Renaming to an existing project joins them. Board names and project names stay saved, and files keep their paths.
+All boards switches between Project and Feed, which lists boards as they came in. Each project or day shows eight boards and an expansion button. Selected, starred, new and updated boards stay visible in project view. Right-click a board to rename, open, star or hide it. Right-click a project to rename it or choose a colour. Renaming to an existing project joins them. Board names and project names stay saved, and files keep their paths.
 
 The defaults work without any settings. To change them, copy `config.local.example.json` to `config.local.json` and keep only what you need:
 

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { createRegistry, isPage, passId } from '../src/registry.mjs';
@@ -43,7 +44,7 @@ test('registers atomically and re-show updates time and explicit fields', async 
     ...initial, ...overrides, lastShownAt: '2026-12-09T00:00:01.000Z',
   });
   assert.deepEqual(JSON.parse(await readFile(file, 'utf8')).passes, [{
-    id: initial.id, path: folder, overrides, registeredAt: initial.registeredAt, lastShownAt: updated.lastShownAt,
+    id: initial.id, path: folder, overrides, registeredAt: initial.registeredAt, lastShownAt: updated.lastShownAt, mark: 'new',
   }]);
   await Promise.all(['A', 'B'].map(name => registry.register(folder + name, roots)));
   assert.equal((await registry.list(roots)).length, 3);
@@ -116,4 +117,17 @@ test('resolves stored projects for existing passes and preserves built-in keys',
   assert.equal(passes.get(icon.id).ground, 'color-mix(in srgb, #e0a040 22%, var(--dfs-night-c0))');
   assert.equal(passes.get(flow.id).app, 'dflow');
   assert.deepEqual(await registry.get(icon.id, roots), passes.get(icon.id));
+});
+
+test('a shown pass stays new or updated until the owner leaves it', async context => {
+  const directory = await mkdtemp(path.join(tmpdir(), 'dfd-marks-'));
+  context.after(() => rm(directory, { recursive: true, force: true }));
+  const registry = createRegistry(directory);
+  const show = () => registry.register('D:/fixture/project/passes/d01-first', {});
+  const { id, mark } = await show();
+  assert.equal(mark, 'new');
+  assert.equal((await show()).mark, 'new');
+  await registry.clearMark(id);
+  assert.equal((await registry.get(id, {})).mark, undefined);
+  assert.equal((await show()).mark, 'updated');
 });

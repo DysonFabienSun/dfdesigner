@@ -5,7 +5,7 @@ import { fitRecentCount } from '../src/ui/sidebar-resize.js';
 
 test('project limits retain selected, starred and new boards beyond the newest eight', () => {
   const passes = Array.from({ length: 15 }, (_, index) => ({ id: String(index), project: 'One' }));
-  const context = { chosen: '10', starred: new Set(['11']), unopened: new Set(['12']) };
+  const context = { chosen: '10', starred: new Set(['11']), marked: new Set(['12']) };
   assert.equal(projectBoards(passes, context, true).length, 11);
   assert.deepEqual(projectBoards(passes, context, false).map(pass => pass.id), ['10', '11', '12']);
   assert.equal(projectBoards(passes, context, true, true).length, 15);

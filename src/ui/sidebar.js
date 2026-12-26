@@ -11,7 +11,7 @@ import { ago, boardName, subjectName } from './names.js';
 const concealed = (pass, hidden) => hidden.has(pass.id) || pass.missing || pass.empty;
 
 function passRow(pass, context) {
-  const { chosen, starred, hidden, update, recent, now, unopened } = context;
+  const { chosen, starred, hidden, update, recent, now, marked } = context;
   const isStarred = starred.has(pass.id);
   const isHidden = hidden.has(pass.id);
   const row = element('div', 'pass-row');
@@ -36,7 +36,15 @@ function passRow(pass, context) {
   words.append(element('span', 'pass-name', text));
   if (recent) link.append(words);
   if (pass.missing || pass.empty) words.append(element('span', 'missing-label', t(pass.missing ? 'missing' : 'empty')));
-  if (unopened.has(pass.id)) words.append(element('span', 'new-label', t('new')));
+  if (marked.has(pass.id)) {
+    // Recent has room for the word; the full list gets a dot.
+    const stamp = localized(element('span', (recent ? 'stamp ' : 'stamp-dot ') + pass.mark), node => {
+      if (recent) node.textContent = t(pass.mark);
+      else node.title = t(pass.mark);
+      node.setAttribute('aria-label', t(pass.mark));
+    });
+    words.append(stamp);
+  }
   if (tag) words.append(element('span', 'pass-tag', tag));
 
   const star = element('button', 'row-action star', isStarred ? '★' : '☆');
@@ -152,8 +160,8 @@ function renderProject(project, passes, defaultOpen, context, collapsed, expande
   return section;
 }
 
-export function renderSidebar(passes, state, chosen, showingHidden, update, reorder, unopened, preference) {
-  if (deferDuringDrag(() => renderSidebar(passes, state, chosen, showingHidden, update, reorder, unopened, preference))) return;
+export function renderSidebar(passes, state, chosen, showingHidden, update, reorder, preference) {
+  if (deferDuringDrag(() => renderSidebar(passes, state, chosen, showingHidden, update, reorder, preference))) return;
   const scroller = document.querySelector('#pass-navigation');
   const previousScroll = scroller.querySelector('.pass-tree')?.scrollTop ?? 0;
   const recentScroll = scroller.querySelector('.recent-cards')?.scrollTop ?? 0;
@@ -171,12 +179,14 @@ export function renderSidebar(passes, state, chosen, showingHidden, update, reor
   const order = state.order ?? [];
   const orderIndex = new Map(order.map((name, index) => [name, index]));
   const now = new Date();
-  const redraw = () => renderSidebar(passes, state, chosen, showingHidden, update, reorder, unopened, preference);
-  const context = { chosen, starred, hidden, update, now, unopened, redraw };
+  const visibleRecent = passes.filter(pass => !concealed(pass, hidden)).slice(0, 20);
+  // A stamp lasts while its board is in Recent, so old ones never pile up in the full list.
+  const marked = new Set(visibleRecent.filter(pass => pass.mark).map(pass => pass.id));
+  const redraw = () => renderSidebar(passes, state, chosen, showingHidden, update, reorder, preference);
+  const context = { chosen, starred, hidden, update, now, marked, redraw };
   const recent = element('section', 'recent');
   recent.append(element('h2', 'section-label recent-heading', t('recent')));
   const cards = element('div', 'recent-cards');
-  const visibleRecent = passes.filter(pass => !concealed(pass, hidden)).slice(0, 20);
   const fit = fitRecentCount(scroller.clientHeight, state.recentCount, visibleRecent.length);
   scroller.dataset.recentFit = fit;
   cards.style.height = Math.max(0, fit * 70 - 8) + 'px';

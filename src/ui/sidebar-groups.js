@@ -8,9 +8,9 @@ export function groupBy(passes, field) {
   return groups;
 }
 
-export function projectBoards(passes, { chosen, starred, unopened }, open, expanded = false) {
+export function projectBoards(passes, { chosen, starred, marked }, open, expanded = false) {
   return passes.filter((pass, index) => (open && (expanded || index < 8)) ||
-    pass.id === chosen || starred.has(pass.id) || unopened.has(pass.id));
+    pass.id === chosen || starred.has(pass.id) || marked.has(pass.id));
 }
 
 const localDay = value => {

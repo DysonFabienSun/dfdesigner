@@ -12,8 +12,9 @@ import { cancelFrameRestore } from './frame-scroll.js';
 const showHidden = document.querySelector('#show-hidden');
 const sidebarStatus = document.querySelector('#sidebar-status');
 let passes = [];
-// Passes shown while another page was in front, until they are opened.
-const unopened = new Set();
+let openId;
+// Set while an agent's show changes the page, which does not count as the owner leaving it.
+let shownByAgent = false;
 let state = { starred: [], hidden: [], expanded: [], order: [], header: 'expanded', language: 'system', theme: 'dark', recentCount: 5, sort: 'project', sidebarWidth: 300 };
 let routeVersion = 0;
 let passesVersion = 0;
@@ -55,7 +56,7 @@ function setPasses(records) {
 }
 
 function drawSidebar() {
-  renderSidebar(passes, state, currentRoute().id, showHidden.checked, updateState, reorderProjects, unopened, changePreference);
+  renderSidebar(passes, state, currentRoute().id, showHidden.checked, updateState, reorderProjects, changePreference);
 }
 
 function setStatus(message = () => '') {
@@ -107,7 +108,7 @@ async function openRoute(updateWatch = true, refresh = false) {
     if (mostRecent) history.replaceState(null, '', route(mostRecent.id));
   }
   const { id, item } = currentRoute();
-  unopened.delete(id);
+  openId = id;
   drawSidebar();
   if (!id) {
     if (passes.length) displayMessage(() => t('selectPass'));
@@ -175,7 +176,15 @@ const contextMenu = wireContextMenu(() => ({ passes, state, id: currentRoute().i
   await refreshPasses();
 }, updateState);
 showHidden.onchange = drawSidebar;
-window.addEventListener('hashchange', () => openRoute());
+window.addEventListener('hashchange', () => {
+  const left = passes.find(pass => pass.id === openId && pass.id !== currentRoute().id);
+  if (left?.mark && !shownByAgent) {
+    delete left.mark;
+    api('/api/pass/' + left.id + '/left', {}).catch(console.error);
+  }
+  shownByAgent = false;
+  openRoute();
+});
 for (const type of ['pointerdown', 'wheel', 'keydown']) {
   window.addEventListener(type, event => { if (event.isTrusted) cancelFrameRestore(boardFrame()); }, { capture: true, passive: true });
 }
@@ -295,11 +304,13 @@ events.addEventListener('show', event => {
     // The page has no focus until it is clicked, even when its window is in front.
     focused: front || document.hasFocus(), sinceLoad: performance.now(), viewing: currentRoute(), show,
   });
-  if (action === 'mark') unopened.add(show.id);
-  else if (action === 'refresh' || location.hash === target) {
+  if (action === 'refresh' || location.hash === target) {
     openRoute(true, true);
   }
-  else location.hash = target;
+  else if (action === 'open') {
+    shownByAgent = true;
+    location.hash = target;
+  }
   refreshPasses();
 });
 events.addEventListener('projects', refreshPasses);

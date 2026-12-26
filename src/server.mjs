@@ -194,7 +194,10 @@ async function registerShow(response, body, roots, overrides, items, html, explo
   }
   const error = page && await recordPage(pass, roots, html[0].file, body.tag, notes);
   if (error) return json(response, 409, { error, notes });
-  if (body.noWindow) events.send('reload', { id: pass.id });
+  if (body.noWindow) {
+    events.send('reload', { id: pass.id });
+    events.send('projects', {});
+  }
   json(response, 200, { pass: page ? await pageDetails(pass, items, false) : pass, notes, explorerRegistered: explorer ? true : undefined });
 }
 
@@ -331,6 +334,11 @@ async function handle(request, response, pathname) {
         if (notes[0]?.startsWith('This version could not be saved')) console.warn(notes[0]);
       }
       events.send('projects', {});
+      return json(response, 200, { ok: true });
+    }
+    const leftPath = /^\/api\/pass\/([a-f0-9]{12})\/left$/.exec(pathname);
+    if (leftPath) {
+      await registry.clearMark(leftPath[1]);
       return json(response, 200, { ok: true });
     }
     const openedPath = /^\/api\/pass\/([a-f0-9]{12})\/opened$/.exec(pathname);
