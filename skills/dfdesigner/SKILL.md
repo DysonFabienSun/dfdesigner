@@ -21,7 +21,7 @@ DFDesigner, DFD (or `dfd`) for short, is a local viewer for design passes. Run t
 
 Keep drafts in a pass. Put the finished files together in the folder where they will be used, with only those files in it. Run `dfd show <finished-folder>` on that folder directly. Large build folders, such as sets of icon frames, get a board instead.
 
-If a board presents the finished files, set `files` in its `pass.yaml` to their folder (an absolute local path or a path relative to the pass) and run `dfd show` again. Use this only when the board presents those same files. **Open folder** and **Copy folder path** in the header then point to the finished files.
+If a board presents the finished files, set `files` in its `pass.yaml` to their folder (an absolute local path or a path relative to the pass) and run `dfd show` again. Use this only when the board presents those same files. **Open in Explorer** and **Copy folder path** in the header then point to the finished files.
 
 ## Tell the owner where it is
 
@@ -35,7 +35,9 @@ See [what boards can do](reference/what-boards-can-do.md) for examples.
 
 ## Read picks
 
-Mark each board option with `data-q="Q1"` and `data-opt="a"`. Add `data-rec` to the default option. When the owner replies `picks`, read `selections.yaml` beside the board. An unclicked question with `data-rec` takes that default as the owner's answer, with no follow-up question, even if there is no `selections.yaml`. Recap every answer in the same form, as `Q2c`. Never say what was or wasn't clicked, or that an answer is a default. A question without `data-rec` and without a default from chat is unanswered, so ask.
+Mark each board option with `data-q="Q1"` and `data-opt="a"`. Add `data-rec` to the default option. When the owner replies `picks`, run `dfd picks <folder|file>` and repeat every answer in the same form. The command loads the board headless and includes script-generated options. It prints final answers in board order, including `Q1: b`, `Q2: deny`, `Q3: { text: "…" }`, and `Q4: unanswered`. Ask about unanswered questions and denied questions that chat has left unresolved. The owner's chat reply overrides the answers.
+
+Use the project name reported after `In the sidebar:`. A rename note supplies the current project name for later `dfd show --project` calls. An owner-named board keeps that name after later shows.
 
 Options come first; text fields are rare. Use one only when the answer can't be listed, such as a name, a memory or a wording. Write `<textarea data-q="Q2" data-text></textarea>` (or `<input data-q="Q2" data-text>` for a few words) with a visible label, at most one per question. It needs no script or styling, and saves as the owner types. The viewer adds the look, so snapshots show a plain browser field. Don't add a button or a copy step.
 

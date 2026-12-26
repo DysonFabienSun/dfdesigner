@@ -17,3 +17,6 @@ import './i18n.test.mjs';
 import './incoming.test.mjs';
 import './state.test.mjs';
 import './guide.test.mjs';
+
+import './sidebar.test.mjs';
+import './rename.test.mjs';

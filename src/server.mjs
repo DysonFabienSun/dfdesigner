@@ -18,6 +18,7 @@ import { capturePass } from './snapshots.mjs';
 import { getSelections, setText, toggleSelection } from './selections.mjs';
 import { createPassWatcher } from './watch.mjs';
 import { sourceVersion } from './version.mjs';
+import { resolvedTheme } from './theme.mjs';
 
 const root = fileURLToPath(new URL('./', import.meta.url));
 const version = sourceVersion(root);
@@ -173,7 +174,7 @@ async function selections(request, response, id) {
   if (typeof body?.question !== 'string' || typeof body?.option !== 'string') {
     return json(response, 400, { error: 'Expected a question and an option or text.' });
   }
-  return json(response, 200, { selections: await toggleSelection(pass.path, item, body.question, body.option) });
+  return json(response, 200, { selections: await toggleSelection(pass.path, item, body.question, body.option, body.keepDefault === true) });
 }
 
 async function passFile(request, response, pathname, mediaOnly) {
@@ -205,6 +206,14 @@ async function handle(request, response, pathname) {
   if (!boardServer.listening) return json(response, 503, { error: 'DFDesigner is starting or stopping.' });
   const selectionPath = /^\/api\/pass\/([a-f0-9]{12})\/selections$/.exec(pathname);
   if (request.method === 'POST') {
+    const renamePath = /^\/api\/pass\/([a-f0-9]{12})\/rename$/.exec(pathname);
+    if (renamePath) {
+      const body = await readBody(request);
+      const saved = await registry.rename(renamePath[1], body?.name);
+      if (!saved) return json(response, 400, { error: 'Invalid board name.' });
+      events.send('projects', {});
+      return json(response, 200, { ok: true });
+    }
     if (request.url === '/api/show') return show(request, response);
     const explorerPath = /^\/api\/pass\/([a-f0-9]{12})\/explorer$/.exec(pathname);
     if (explorerPath) {
@@ -251,7 +260,8 @@ async function handle(request, response, pathname) {
       return json(response, 200, { ok: true });
     }
     if (pathname === '/api/projects') {
-      const result = await projects.set(await readBody(request));
+      const body = await readBody(request);
+      const result = body?.rename !== undefined ? await projects.rename(body.name, body.rename) : await projects.set(body);
       if (result.error) return json(response, 400, result);
       events.send('projects', {});
       return json(response, 200, result);
@@ -292,6 +302,7 @@ async function handle(request, response, pathname) {
       const saved = body && await (body.field === 'order' ? state.setOrder(body.value)
         : body.field === 'header' ? state.setHeader(body.value)
         : body.field === 'language' ? state.setLanguage(body.value)
+        : ['theme', 'sort', 'recentCount', 'sidebarWidth'].includes(body.field) ? state.setPreference(body.field, body.value)
         : state.set(body.field, body.key, body.enabled));
       if (saved && body.field === 'language') events.send('language', { language: saved.language });
       return saved ? json(response, 200, saved) : json(response, 400, { error: 'Invalid sidebar state change.' });
@@ -312,7 +323,10 @@ async function handle(request, response, pathname) {
       }
       return;
     }
-    if (pathname === '/api/state') return json(response, 200, await state.read());
+    if (pathname === '/api/state') {
+      const saved = await state.read();
+      return json(response, 200, { ...saved, resolvedTheme: await resolvedTheme(saved.theme) });
+    }
     if (pathname === '/api/projects') return json(response, 200, { projects: await projects.list() });
     if (pathname === '/api/passes') {
       const passes = await Promise.all((await registry.list(await readRoots())).map(async pass => {
@@ -345,6 +359,11 @@ async function handle(request, response, pathname) {
       const headers = { 'Content-Type': type, 'Cache-Control': 'no-store' };
       if (pathname === '/') {
         body = body.toString().replace('<!-- board-origin -->', `<meta name="dfd-board-origin" content="${BOARD_URL}">`);
+        const theme = await resolvedTheme((await state.read()).theme);
+        body = body.replace('<html lang="en">', `<html lang="en" data-theme="${theme}">`)
+          .replace('content="dark"', `content="${theme}"`)
+          .replace('background: #0B0E13; color: #EEF2F6;', theme === 'light'
+            ? 'background: #F6F8FA; color: #12181F;' : 'background: #0B0E13; color: #EEF2F6;');
         headers['Content-Security-Policy'] = `frame-src ${BOARD_URL}/p/; frame-ancestors 'none'; object-src 'none'`;
       }
       response.writeHead(200, headers);

@@ -35,6 +35,8 @@ Status board for this repository. One plan is `in progress` at a time. Statuses:
 | P29 | [Install gaps](029-install-gaps.md) | done | 2026-12-25 | Planner-implemented at the owner's request |
 | P30 | [Folder buttons in the header, handoff rule](030-folder-header.md) | done | 2026-12-26 | Accepted after R2; R1-C → F13 |
 
+| P31 | [Sidebar, settings, light theme and renaming](031-sidebar-and-settings.md) | done | 2026-12-26 | Accepted after R3; joins 1.5.0; R3-A → F15 |
+
 ## Ideas
 <!-- One line each, numbered F1, F2, … and never renumbered. When promoted, mark it "→ P<N>". -->
 - F1 Annotations: click-to-pick notes on HTML elements and x,y pins on images/GIFs, saved next to the pass.
@@ -51,3 +53,4 @@ Status board for this repository. One plan is `in progress` at a time. Statuses:
 - F12 Board fit scan runs on every attribute or text mutation; throttle or skip when a board mutates every frame (P20-R1-B).
 - F13 If `pass.yaml` becomes invalid while a pass with `files` is open, Open folder uses the pass folder until the next `dfd show`, although the header still names the Files folder (P30-R1-C).
 - F14 The title bar follows a theme change while the window is open. Needs a DFShell way to update caption colours after launch (P31-Q18).
+- F15 Rows in All boards end 15 px left of the Recent cards above them (P31-R3-A).

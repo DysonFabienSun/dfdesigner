@@ -45,6 +45,7 @@ Your agent normally runs these. Run them from the DFDesigner folder.
 |---|---|
 | `node bin/dfd.mjs show "C:\path\to\folder"` | Show a folder, or one file in it |
 | `node bin/dfd.mjs open` | Open the viewer, and restart it after an update |
+| `node bin/dfd.mjs picks "C:\path\to\folder"` | Print final board answers |
 | `node bin/dfd.mjs stop` | Stop the background server |
 | `node bin/dfd.mjs project` | List project colours and icons |
 | `node bin/dfd.mjs guide` | Open the guide |
@@ -79,11 +80,15 @@ items:
   - file: palette.png
 ```
 
-Use **Open folder** or **Copy folder path** in either header mode. Both use the `files` folder when set and the pass folder otherwise. The [skill](skills/dfdesigner/SKILL.md) teaches your agent how to hand over finished files. [SPEC.md](SPEC.md) describes the full behaviour.
+Use **Open in Explorer** or **Copy folder path** in either header mode. Both use the `files` folder when set and the pass folder otherwise. The [skill](skills/dfdesigner/SKILL.md) teaches your agent how to hand over finished files. [SPEC.md](SPEC.md) describes the full behaviour.
 
 ## Settings
 
-DFD is in English and Simplified Chinese. It follows Windows until you choose, and the globe button beside the app title switches it.
+The gear beside the app title opens Settings. Choose System, English or 简体中文 for language, and System, Dark or Light for theme. Dark is the initial theme. The title bar adopts a changed theme when the window is next opened.
+
+Recent holds up to 20 boards. Settings or its bottom handle chooses how many cards fit at once, from 1 to 20. The panel line changes the sidebar width. Double-click either handle to reset it, or use the arrow keys while focused.
+
+All boards switches between Project and Time. Each project or day shows eight boards and an expansion button. Selected, starred and New boards stay visible in project view. Right-click a board to rename, open, star or hide it. Right-click a project to rename it or choose a colour. Renaming to an existing project joins them. Board names and project names stay saved, and files keep their paths.
 
 The defaults work without any settings. To change them, copy `config.local.example.json` to `config.local.json` and keep only what you need:
 

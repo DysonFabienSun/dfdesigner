@@ -1,5 +1,10 @@
 import { currentLanguage, t } from './i18n.js';
 
+export function boardName(pass) {
+  const name = displayName(pass.title);
+  return { ...name, text: pass.ownerTitle || name.text, tag: pass.ownerTitle ? pass.ownerTag ?? name.tag : name.tag };
+}
+
 export const APPS = {
   dfsorter: { name: 'DFSorter' },
   dfvox: { name: 'DFVox' },
@@ -45,8 +50,9 @@ export function subjectName(subject) {
 }
 
 // Where a pass is in the sidebar, in the words shown there.
-export function sidebarPlace({ project, subject, title }) {
-  const { text, tag } = displayName(title);
+export function sidebarPlace(pass) {
+  const { project, subject } = pass;
+  const { text, tag } = boardName(pass);
   return [project, subject && subjectName(subject), tag ? `${text} · ${tag}` : text].filter(Boolean).join(' › ');
 }
 

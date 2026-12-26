@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { APP_ID, DATA_DIR, URL_BASE, DFSHELL_PATH } from './config.mjs';
 import { writeAtomic } from './storage.mjs';
+import { createState } from './state.mjs';
+import { resolvedTheme } from './theme.mjs';
 
 const run = promisify(execFile);
 export const DFSHELL = DFSHELL_PATH;
@@ -13,7 +15,7 @@ const windowDir = path.join(DATA_DIR, 'dfshell');
 export const manifestPath = path.join(windowDir, WINDOW_APP_ID + '.json');
 export const windowLog = path.join(windowDir, 'launch.log');
 
-export function windowManifest() {
+export function windowManifest(theme = 'dark') {
   if (!/^[a-z0-9]+(?:\.[a-z0-9]+)+$/i.test(WINDOW_APP_ID) || WINDOW_APP_ID.length > 128) {
     throw new Error('DFD_DFSHELL_APP_ID must be a dot-separated Windows app ID.');
   }
@@ -29,11 +31,11 @@ export function windowManifest() {
     backend: { mode: 'attach', readyPath: '/api/health' },
     window: {
       titleBar: 'native',
-      theme: 'dark',
-      captionColor: '#0B0E13',
-      textColor: '#EEF2F6',
-      backgroundColor: '#0B0E13',
-      foregroundColor: '#EEF2F6',
+      theme,
+      captionColor: theme === 'light' ? '#ECEFF3' : '#0B0E13',
+      textColor: theme === 'light' ? '#12181F' : '#EEF2F6',
+      backgroundColor: theme === 'light' ? '#F6F8FA' : '#0B0E13',
+      foregroundColor: theme === 'light' ? '#12181F' : '#EEF2F6',
     },
   };
 }
@@ -47,7 +49,7 @@ function hostError(error, action) {
 }
 
 export async function startWindowHost(signal) {
-  const manifest = windowManifest();
+  const manifest = windowManifest(await resolvedTheme((await createState(DATA_DIR).read()).theme));
   await mkdir(windowDir, { recursive: true });
   await writeAtomic(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
   try {

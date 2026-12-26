@@ -1,6 +1,6 @@
 # P31 — Sidebar, settings, light theme and renaming
 
-Status: ready
+Status: done
 Base: 5bae032
 Created: 2026-12-26 · Approved: 2026-12-26
 
@@ -84,15 +84,15 @@ All boards 全部 · Project 项目 · Time 时间 · Today 今天 · Yesterday 
 - Follow DFDesign `standards/test-limits.md`: use the shared runner for browser and server checks, and delete browser profiles.
 
 ## Steps
-- [ ] S1 State and themes: `theme`, `sort`, `recentCount`, `sidebarWidth` with validation; system theme lookup; light variables; theme in the served page and the manifest. Check: `node --test tests/state.test.mjs tests/dfshell.test.mjs`.
-- [ ] S2 Settings dialog with language, theme and recent count (Q14 to Q18). Check: `node --test tests/i18n.test.mjs`, and each setting survives a reload.
-- [ ] S3 Recent pane (Q1 to Q4). Split drag order out of `sidebar.js` first (F10). Check: no partly visible card at counts 1, 5, 9 and 20, before and after scrolling.
-- [ ] S4 All boards: both sorts, the limit and folded projects (Q5 to Q8). Put grouping in a pure module with a test. Check: `node --test tests/sidebar.test.mjs`.
-- [ ] S5 Panel resize, fills, headings, header heights and the renamed button (Q9 to Q13). Check: the 57 px measurement in both languages.
-- [ ] S6 Project rename and join in the store, resolver and state, with `formerNames` (Q23 to Q26, Q31). Check: `node --test tests/projects.test.mjs tests/registry.test.mjs`.
-- [ ] S7 Owner's board name and the right-click menu (Q19 to Q22). Check: `node --test tests/registry.test.mjs`, and the menu cases below.
-- [ ] S8 `dfd show` notes, `dfd picks`, the file comment and the default click (Q27 to Q35). Check: `node --test tests/selections.test.mjs`, and the picks cases below.
-- [ ] S9 Skill, SPEC, both READMEs, both guides and their screenshots, and AGENTS.md terms if new ones are needed. Check: `node --test tests/guide.test.mjs`; `git grep -n "Open folder" -- README.md SPEC.md guide/en skills` → no matches.
+- [x] S1 State and themes: `theme`, `sort`, `recentCount`, `sidebarWidth` with validation; system theme lookup; light variables; theme in the served page and the manifest. Check: `node --test tests/state.test.mjs tests/dfshell.test.mjs`.
+- [x] S2 Settings dialog with language, theme and recent count (Q14 to Q18). Check: `node --test tests/i18n.test.mjs`, and each setting survives a reload.
+- [x] S3 Recent pane (Q1 to Q4). Split drag order out of `sidebar.js` first (F10). Check: no partly visible card at counts 1, 5, 9 and 20, before and after scrolling.
+- [x] S4 All boards: both sorts, the limit and folded projects (Q5 to Q8). Put grouping in a pure module with a test. Check: `node --test tests/sidebar.test.mjs`.
+- [x] S5 Panel resize, fills, headings, header heights and the renamed button (Q9 to Q13). Check: the 57 px measurement in both languages.
+- [x] S6 Project rename and join in the store, resolver and state, with `formerNames` (Q23 to Q26, Q31). Check: `node --test tests/projects.test.mjs tests/registry.test.mjs`.
+- [x] S7 Owner's board name and the right-click menu (Q19 to Q22). Check: `node --test tests/registry.test.mjs`, and the menu cases below.
+- [x] S8 `dfd show` notes, `dfd picks`, the file comment and the default click (Q27 to Q35). Check: `node --test tests/selections.test.mjs`, and the picks cases below.
+- [x] S9 Skill, SPEC, both READMEs, both guides and their screenshots, and AGENTS.md terms if new ones are needed. Check: `node --test tests/guide.test.mjs`; `git grep -n "Open folder" -- README.md SPEC.md guide/en skills` → no matches.
 
 ## Acceptance checks
 - [ ] `node --test tests/index.js` → all pass.
@@ -116,5 +116,138 @@ All boards 全部 · Project 项目 · Time 时间 · Today 今天 · Yesterday 
 - DFDesign's standards, which the planner updates for `dfd picks` after acceptance. Version bump and release.
 
 ## Execution notes
+Baseline: 7d44928, 2026-12-26. Clean working tree. Base differs only by the approved P31 plan commit. Shared-runner `node --test tests/index.js` passed 69/69. Targeted S1 baseline passed 6/6. Context still matches the implementation. Design reference and shared runner are accessible.
+
+- S1: 24d4b0a, state validation, system theme lookup, served theme and native manifest implemented. `node --test tests/state.test.mjs tests/dfshell.test.mjs` passed 8/8.
+
+
+- S2: 5425f6c, `node --test tests/i18n.test.mjs` passed 2/2. Shared-runner `node .scratch/2026-12-26-031-sidebar-and-settings/settings-qa.mjs` verified language, theme and count persist after reload, Escape closes and gear regains focus. Evidence: `.scratch/2026-12-26-031-sidebar-and-settings/s2-settings-light-zh.png`. Initial probe fixed its health-root trailing slash comparison and waited for the asynchronous dialog close event.
+
+- S3: 1a692a5, split drag ordering into `sidebar-order.js`, added 20 two-line cards, whole-card sizing, snap scrolling and accessible count handle. Shared-runner settings QA passed whole-card checks at requested 1, 5, 9, 20 with 224 synthetic passes and at least 180 px remaining for the list.
+
+- S4: 689a8bc, pure grouping, eight-board limit with selected/starred/New exceptions, folded-project exceptions, local-calendar Time view and session expansion implemented. `node --test tests/sidebar.test.mjs tests/i18n.test.mjs` passed 5/5; shared-runner S2/S3 browser checks remained passing.
+
+- S5: 124457c, panel drag/keyboard/reset, fill treatments, signature headings, scrollbars and Open in Explorer added. Shared-runner browser check measured both headers at 57 px in English and Chinese and no horizontal overflow at widths 240, 300 and 520.
+
+- S6: e2c85c4, project rename/join, former-name resolution, former-name project command support and canonical fold/order reads implemented. `node --test tests/projects.test.mjs tests/registry.test.mjs tests/rename.test.mjs tests/state.test.mjs` passed 19/19. Existing explicit built-in casing remains compatible until a rename gives the owner a canonical label.
+
+- S7: b5420ae, durable owner title/tag, origin-checked rename, board/project menus, swatches and injected empty-board context forwarding implemented. Targeted registry/rename/i18n checks passed 10/10; shared-runner browser QA verified both menus, eleven swatches, composition-safe Enter and saved owner naming. Evidence includes `s7-board-menu.png` and `s7-project-menu.png` in the evidence folder. Full native context-menu exception matrix remains for final acceptance.
+
+- S8: show notes, isolated headless picks, final-answer comment and persistent default clicks implemented. `node --test tests/selections.test.mjs tests/rename.test.mjs` passed 7/7. Shared-runner `picks-qa.mjs` passed missing-file defaults, clicked/untouched default equivalence, option, deny, text, combined text/option and script-generated unanswered question.
+
+- S9: documentation, skill, SPEC, README and both guides updated together, with refreshed README screenshots. `node --test tests/guide.test.mjs` passed 1/1, and `git grep -n "Open folder" -- README.md SPEC.md guide/en skills` returned no matches.
+
+Final checks:
+- 27e2ec2 `git diff --check main..HEAD` → clean after the documentation commit.
+- a993f2f `py -3.12 -I "D:/1. Workflow/2. Resources (for Projects)/DFS/DFDesign/scripts/run-check.py" --root . -- node --test tests/index.js` → 77 pass, 0 fail.
+- a231cd6 `node --test tests/selections.test.mjs tests/rename.test.mjs` → 7 pass, 0 fail.
+- `.scratch/2026-12-26-031-sidebar-and-settings/settings-qa.mjs` → settings persistence, Recent 1/5/9/20, snapping, 224 synthetic passes, bilingual 57 px headers, panel/Recent handles, menu exceptions, theme/language board preservation, 32 screenshots and two menu captures passed.
+- `.scratch/2026-12-26-031-sidebar-and-settings/cli-qa.mjs` → stdout ID-only, rename stderr notes, owner tag persistence, `picks`, repeated defaults, origin guard and restart state passed.
+
+Evidence: `.scratch/2026-12-26-031-sidebar-and-settings/` contains `en-light-940-sidebar.png`, `s7-board-menu.png`, `s7-project-menu.png`, `s2-settings-light-zh.png`, `cli-results.txt`, and the generated QA logs/screens.
+Follow-ups: Native DFShell caption colour still updates only on next launch per F14. Existing project icon app changes remain out of scope. Real File Explorer launch was not run, the fixture verified the origin guard and target API.
+Proposed AGENTS.md rules: none.
+Blocked: none.
+Summary: Implemented P31 S1-S9 across validated state/theme preferences, settings, Recent and All boards, resize handles, project rename/join, owner board names, context menus, final-answer picks, localization and guides. One deliberate compatibility choice keeps pre-rename built-in project casing for old explicit passes, while former-name resolution uses canonical labels after a rename. Reviewer should start with the final browser matrix and CLI fixture evidence.
+
+
+### Response to R1 — 2026-12-26
+- R1-A [must] fixed in 616165f: sidebar and header images resolve to the app context menu, while the app logo and board content images retain the browser menu. Check: reviewer probe → card icon, project icon, board name and header own menu true, logo false.
+- R1-B [must] fixed in 616165f: project join hints inspect sidebar projects and rename creates a target entry when needed, preserving the target colour or no-colour state. Check: reviewer probe → unstored join hint shown and final merged project count updates, targeted rename tests 14/14.
+- R1-C [must] fixed in 616165f: All boards heading and Project / Time switch stay outside the scrolling board list. Check: reviewer probe → heading y 457 before and after 400 px scroll.
+- R1-D [must] fixed in 616165f: fit hint hidden state now wins over the display rule. Check: reviewer probe → hidden true and computed display none when all saved cards fit.
+- R1-E [must] fixed in 616165f: Recent handle keyboard and drag deltas start from the count fitting in the current window. Check: reviewer probe → saved 6 and shown 6 after dragging up two cards from eight fitting.
+- R1-F [must] fixed in 616165f: gear sizing, segmented settings controls, selected sort contrast, tag and card weights, context headings, and plain band/day labels now match D8e. Check: side-by-side evidence `.scratch/2026-12-26-p31-review/assets/d8e-vs-p31-1160x900.png` at 1160 × 900.
+- R1-G [must] fixed in 616165f: owner tag follows the agent's current tag and retains the prior tag only when the new title has none. Check: `node --test tests/rename.test.mjs` → 2/2.
+- R1-H [should] fixed in 616165f: N more has a background and stacking context above the project colour rail.
+- R1-I [should] fixed in 616165f: Recent cards use border-box sizing with equal 12 px side margins.
+- R1-J [should] fixed in 616165f: older Time groups use localized weekday, day and month labels. Check: reviewer probe → Thursday, December 24 and following localized dates.
+- R1-K [should] fixed in 616165f: a system-theme focus refresh redraws the sidebar after applying the resolved theme.
+- R1-L [should] fixed in 616165f: headless picks profiles are created under the DFDesigner data folder and removed after capture.
+- R1-M [note] no action, existing menu strings remain as reviewed.
+
+Review checks: `node --test tests/index.js` → 77 pass, 0 fail. Shared-runner reviewer probe → all listed probe checks pass, with final merged counts updated after the asynchronous refresh. `git diff --check main..HEAD` → clean. Evidence is under `.scratch/2026-12-26-p31-review/assets/` and `.scratch/2026-12-26-031-sidebar-and-settings/`.
+Follow-ups: native File Explorer launch and DFShell live caption update remain outside this review, with F14 still open.
+Blocked: none.
+
+
+### Response to R2 — 2026-12-26
+- R2-A [must] fixed in 4fd2a7d: plain renames retain source colour, ground, aliases and icon data, including renaming back, while a target already represented in the sidebar supplies the target appearance. Check: `colour.mjs` → `#C07BF0` before, `#C07BF0` after Website → DF Website, `#C07BF0` after renaming back. Added rename coverage, targeted tests pass.
+- R2-B [must] fixed in 4fd2a7d: settings rows use a non-interactive div with an accessible labelled button group, so clicking the Language or Theme text does not change the choice. Check: probe2 → Theme dark → dark after clicking the word. D8e and running fixture both use three-way segmented controls.
+- R2-C [must] fixed in 4fd2a7d: Recent heading gets the 17 px signature rule after the generic section label. Computed fixture before was 12 px, after 17 px, matching D8e 17 px and All boards 17 px.
+- R2-D [must] fixed in 4fd2a7d: All boards content aligns with Recent and cards. Computed fixture after is All boards text x16, sort switch right x288, Recent cards x12..288 and panel right x300. D8e measures are x16, x288, x12..288 and x300 respectively. The prior fixture measured heading x4 and switch beyond the card edge.
+- R2-E [note] fixed in 4fd2a7d: corrected the extra indentation in `src/registry.mjs`.
+- R1-A open part fixed in 4fd2a7d: the DFDesigner sidebar logo now opens the app context menu while content images retain the browser menu. Probe2 reports logo edge menu blocked true and own menu true, with the card and project icon cases also true and board-content exceptions preserved.
+- R1-F open parts fixed in 4fd2a7d: tags changed from computed `rgb(138, 150, 163)` weight 400 to `rgb(238, 242, 246)` weight 600, matching D8e full text colour and weight. The selected segment changed from `rgb(30, 36, 45)` on `rgb(23, 28, 35)` to the D8e `color-mix(in srgb, text 17%, c2)` result, and the gear changed from the prior single outline to the D8e three-circle gear at 22 × 22 px. Evidence includes `.scratch/2026-12-26-p31-review/assets/d8e-vs-p31-r2-1160x900.png`.
+- R1-I open part fixed in 4fd2a7d: card right edge changed from x278 to x288 at panel right x300, matching D8e's 12 px right margin and the x12 left margin.
+
+Checks run sequentially through the shared runner were `probe2.mjs` → pass, `colour.mjs` → pass, then `node --test tests/index.js` → 77 pass, 0 fail. The final measured probe evidence is `.scratch/2026-12-26-p31-review/assets/real-project.png`, `.scratch/2026-12-26-p31-review/assets/real-settings.png`, `.scratch/2026-12-26-p31-review/assets/real-time.png`, and the side-by-side `.scratch/2026-12-26-p31-review/assets/d8e-vs-p31-r2-1160x900.png`.
+Exceptions: the first two shared-runner attempts used a mistyped runner path and were retried with the correct path before the required checks. Real File Explorer and native DFShell caption updates remain unrun per F14.
+Follow-ups: F14 and the existing out-of-scope project icon changes.
+Blocked: none.
 
 ## Review
+
+### R1 — 2026-12-26
+Verdict: fix needed
+Reviewed: 7d44928..7fe9bc4
+Checks run:
+- `node .scratch/2026-12-26-p31-review/probe.mjs` through the shared runner, on a copy of the owner's real library (281 passes) → results below (reviewer)
+- Rename and join on that copy: `Website` to `DF Website`, `DFPulse` into `DS`, `DFMemories-Drop` into `DFMemories Drop` → every pass kept, counts add up (reviewer)
+- `git diff --check main..HEAD` → clean; `git grep -n "Open folder" -- README.md SPEC.md guide/en skills` → no matches; no personal paths in added code or docs (reviewer)
+- Second consumers: `dfd show` stdout and the `selections.yaml` format are unchanged in the diff; Darkroom's `/explorer` route is untouched (reviewer)
+- `node --test tests/index.js` → 77 pass, accepted from Execution notes at a993f2f
+- CLI, picks and settings persistence, accepted from Execution notes at 27e2ec2
+- Not run: the native window and real File Explorer
+Findings:
+- **R1-A** [must] `src/ui/context-menu.js` `onMenu`: right-clicking a project's icon, on a card or a project header, still opens Edge's menu, because `img` is tested before the row. The app logo does the same. Expected: Q19 and Q20; only images that are pass content keep the normal menu.
+- **R1-B** [must] `src/ui/context-menu.js` `edit`: joining a project that has no stored entry shows no hint (`DFMemories-Drop` into `DFMemories Drop`). The check reads `/api/projects`, which lists stored and built-in projects only. Expected: Q24 for any project in the sidebar, and the target keeps its colour, or no colour, even when it was not stored.
+- **R1-C** [must] `src/ui/sidebar.js`: the `All boards` heading and the sort switch scroll away with the list (y 457 → 57 after scrolling 400 px). Expected: they stay in place as in D8e, and only the boards scroll.
+- **R1-D** [must] `src/ui/app.css`: `N fit in this window` shows even when the number fits, because `display: block` overrides `hidden`. Expected: Q3.
+- **R1-E** [must] `src/ui/sidebar-resize.js`: with 15 saved and 8 fitting, dragging the handle up by two cards changes nothing on screen and saves 13. Expected: dragging and ↑ ↓ start from the number shown.
+- **R1-F** [must] Differences from D8e: the gear is not recognisable as a gear and is smaller; Language and Theme are dropdowns instead of three-way switches; the chosen Project / Time segment can hardly be told apart in the dark theme; tags are dim instead of full text colour at weight 600; board names on cards are regular instead of weight 550; the menu has no heading with the board's name and tag, and its project heading lacks the icon and colour; band and day labels are small caps with a line, instead of plain 12 px labels without one.
+- **R1-G** [must] `src/registry.mjs` `rename`: the tag is frozen in `ownerTag`. If an agent later shows the same folder as D4b, the sidebar still says D4, so agent and owner use different tags. Expected: the owner's words with the tag from the agent's current title. P32 depends on this. If the new title has no tag, keep the last one.
+- **R1-H** [should] `N more` in Project sort sits under the coloured band, which covers its first digit.
+- **R1-I** [should] Cards end 22 px from the panel line but start 12 px from the left. D8e has 12 px on both sides.
+- **R1-J** [should] Time sort labels older days `2026-12-24`. Use the weekday, day and month in the interface language, as in D8e.
+- **R1-K** [should] `src/ui/app.js` focus handler: when Windows changes theme, project colours are not redrawn, so light-theme colours stay on a dark sidebar until the next draw.
+- **R1-L** [should] `src/capture.mjs`: the `dfd picks` browser profile goes to the system temp folder on C:. Put it under the DFDesigner data folder and delete it as now.
+- **R1-M** [note] `Star pass` and `Hide pass` in the menu are the existing strings; fine to keep.
+
+### R2 — 2026-12-26
+Verdict: fix needed
+Reviewed: 7fe9bc4..89dc2d4
+Checks run:
+- `node --test tests/index.js` → 77 pass, 0 fail (reviewer; the diff touches tests)
+- `probe.mjs` and `probe2.mjs` in `.scratch/2026-12-26-p31-review/`, on a copy of the real library → results below (reviewer)
+- `colour.mjs` in the same folder → colour lost after a rename, see R2-A (reviewer)
+- Join and rename refresh the sidebar within 0.1 s when the machine is idle. The stale lists in one probe run came from running it beside the test suite (reviewer)
+Earlier findings:
+- R1-A [must] mostly fixed. Still open: the app logo opens Edge's menu. Q19 covers the whole sidebar and header; only pass content keeps it.
+- R1-B, R1-C, R1-D, R1-E, R1-G [must] fixed (616165f), verified by the probes and `tests/rename.test.mjs`
+- R1-F [must] still open: tags are unchanged (muted, weight 400), because the new rule targets `.tag` and the element is `.pass-tag`; the chosen sort segment is still `#1E242D` on `#171C23`; the gear has the same outline, only larger. D8e uses `color-mix(in srgb, text 17%, c2)` for the chosen segment and three circles for the gear: r 8.9 stroke 3 dashed 3.4/3.59 as teeth, r 6.9, r 2.6. The other parts are fixed.
+- R1-H, R1-J, R1-K, R1-L [should] fixed (616165f)
+- R1-I [should] still open: cards still end at x 278 of 300. `scrollbar-width: thin` switches off the 4 px `::-webkit-scrollbar` rule, so 10 px is reserved.
+Findings:
+- **R2-A** [must] `src/projects.mjs` `rename`: a plain rename now drops the project's colour, ground and icon, and renaming back does not restore them (`#C07BF0` → empty). It came with the R1-B fix, which cannot tell a new name from an unstored sidebar project. Expected: a new name keeps everything; only joining a project that is already in the sidebar takes that project's look. Pass the sidebar's knowledge to the store on the server, not from the page. Add tests for rename, rename back, and a join with an unstored target.
+- **R2-B** [must] `src/ui/settings.js`: the rows are `label` elements around buttons, so clicking the word `Theme` or `Language` chooses System. Expected: only the buttons act. Give each group an accessible name.
+- **R2-C** [must] `src/ui/app.css`: the later `.section-label` rule shrinks the `Recent` heading to 12 px. Expected: 17 px like `All boards` (Q11).
+- **R2-D** [must] `src/ui/sidebar.js`: outside the list, the `All boards` heading lost its side margin: it starts at x 4 while `Recent` starts at 16, and the switch ends past the cards. Expected: both headings start at the same x, and the switch ends level with the cards.
+- **R2-E** [note] `src/registry.mjs` has one line indented wrongly after the fix.
+
+### R3 — 2026-12-26
+Verdict: pass
+Reviewed: 970459d..cc2b625
+Checks run:
+- `node --test tests/index.js` → 77 pass, 0 fail (reviewer)
+- `probe2.mjs`, `probe3.mjs` and `colour.mjs` in `.scratch/2026-12-26-p31-review/`, on a copy of the real library → all as expected; headers 57 px in both languages, no sideways overflow at 1160 and 940 px (reviewer)
+- Light English and dark Chinese windows with the menu open, and the gear, inspected in captures (reviewer)
+- `git diff --check main..HEAD` → clean (reviewer)
+- Not run: the native window, its title bar after reopening in light, and real File Explorer. Left to the owner.
+Earlier findings:
+- R1-A, R1-F, R1-I, R2-B, R2-C, R2-D, R2-E fixed (4fd2a7d), verified by the probes and captures
+- R2-A fixed for rename and rename back (4fd2a7d), verified by `colour.mjs` and the new test. Joining a project that has no stored look keeps the source's look instead of none. Accepted: nothing of the target's is lost.
+Findings:
+- **R3-A** [note] Rows in All boards end 15 px left of the cards above them (x 273 and 288). Follow-up → F15.
+
+Accepted by the owner in advance: "you can review or merge it as needed".

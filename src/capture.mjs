@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { mkdtemp, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { DATA_DIR } from './config.mjs';
 import { BROWSER } from './browser.mjs';
@@ -45,7 +46,7 @@ function connect(browser, signal) {
   };
 }
 
-async function capturePage(command, url) {
+async function capturePage(command, url, expression) {
   const { targetInfos } = await command('Target.getTargets');
   const target = targetInfos.find(info => info.type === 'page');
   const targetId = target?.targetId ?? (await command('Target.createTarget', { url: 'about:blank' })).targetId;
@@ -70,6 +71,11 @@ async function capturePage(command, url) {
     returnByValue: true,
   });
   if (loaded.exceptionDetails) throw new Error('Board did not finish loading');
+  if (expression) {
+    const result = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+    if (result.exceptionDetails) throw new Error('Board evaluation failed');
+    return result.result.value;
+  }
   const declared = parseDeclaredWidth(loaded.result.value);
   if (declared > 1440) {
     await setWidth(declared);
@@ -80,19 +86,21 @@ async function capturePage(command, url) {
   return Buffer.from(data, 'base64');
 }
 
-export async function capture(url, shutdown) {
+export async function capture(url, shutdown, expression) {
   shutdown.throwIfAborted();
+  const profile = expression ? await mkdtemp(path.join(DATA_DIR, 'picks-profile-')) : path.join(DATA_DIR, 'ego-headless-profile');
   const browser = spawn(BROWSER, [
     '--headless=new', '--disable-gpu', '--remote-debugging-pipe',
-    '--user-data-dir=' + path.join(DATA_DIR, 'ego-headless-profile'), 'about:blank',
+    '--user-data-dir=' + profile, 'about:blank',
   ], { windowsHide: true, stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
 
   const exited = new Promise(resolve => browser.once('close', resolve));
   const command = connect(browser, AbortSignal.any([shutdown, AbortSignal.timeout(12000)]));
   try {
-    return await capturePage(command, url);
+    return await capturePage(command, url, expression);
   } finally {
     browser.kill();
     await exited;
+    if (expression) await rm(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 }

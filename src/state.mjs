@@ -1,8 +1,15 @@
 import path from 'node:path';
 import { createQueue, readJson, writeAtomic } from './storage.mjs';
+import { projectMatch, readApps } from './projects.mjs';
 
 const languageSettings = ['system', 'en', 'zh-CN'];
 const fields = ['starred', 'hidden', 'expanded', 'collapsed'];
+const preferences = {
+  theme: { fallback: 'dark', valid: value => ['system', 'dark', 'light'].includes(value) },
+  sort: { fallback: 'project', valid: value => ['project', 'time'].includes(value) },
+  recentCount: { fallback: 5, valid: value => Number.isInteger(value) && value >= 1 && value <= 20 },
+  sidebarWidth: { fallback: 300, valid: value => Number.isInteger(value) && value >= 240 && value <= 520 },
+};
 
 function validName(name) {
   if (typeof name !== 'string' || /[\p{Cc}\u2028\u2029]/u.test(name)) return false;
@@ -19,6 +26,19 @@ export function createState(dataDir) {
     };
     if (state.header !== 'compact') state.header = 'expanded';
     if (!languageSettings.includes(state.language)) state.language = 'system';
+    for (const field of fields) {
+      if (!Array.isArray(state[field]) || !state[field].every(key => typeof key === 'string')) state[field] = [];
+    }
+    if (!Array.isArray(state.order) || !state.order.every(validName)) state.order = [];
+    for (const [field, { fallback, valid }] of Object.entries(preferences)) {
+      if (!valid(state[field])) state[field] = fallback;
+    }
+    const apps = await readApps(dataDir);
+    const currentName = name => projectMatch(apps, name)?.[1].name ?? name;
+    state.order = [...new Set(state.order.map(currentName))];
+    for (const field of ['expanded', 'collapsed']) {
+      state[field] = [...new Set(state[field].map(key => key.startsWith('project:') ? 'project:' + currentName(key.slice(8)) : key))];
+    }
     return state;
   };
   const enqueue = createQueue();
@@ -31,6 +51,10 @@ export function createState(dataDir) {
 
   return {
     read,
+    setPreference(field, value) {
+      if (!preferences[field]?.valid(value)) return Promise.resolve(null);
+      return save(state => { state[field] = value; });
+    },
     set(field, key, enabled) {
       if (!fields.includes(field) || typeof key !== 'string' || typeof enabled !== 'boolean') return Promise.resolve(null);
       return save(state => {

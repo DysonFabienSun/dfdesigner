@@ -1,11 +1,20 @@
+import { groupBy, projectBoards, timeGroups } from './sidebar-groups.js';
+import { currentLanguage, localized } from './i18n.js';
+import { lightProjectColour } from './colours.js';
+import { wireBandOrder, deferDuringDrag } from './sidebar-order.js';
+import { fitRecentCount, wireRecentResize } from './sidebar-resize.js';
 import { element, route } from './dom.js';
 import { t } from './i18n.js';
-import { ago, displayName, subjectName } from './names.js';
+import { ago, boardName, subjectName } from './names.js';
 
 // Missing or empty passes are kept out of view like hidden ones, until they have files again.
 const concealed = (pass, hidden) => hidden.has(pass.id) || pass.missing || pass.empty;
 
 function setProjectColours(node, { colour, ground }) {
+  if (colour && document.documentElement.dataset.theme === 'light') {
+    const token = /^var\((--[^)]+)\)$/.exec(colour);
+    colour = lightProjectColour(token ? getComputedStyle(document.documentElement).getPropertyValue(token[1]).trim() : colour);
+  }
   if (colour) node.style.setProperty('--project-colour', colour);
   if (ground) node.style.setProperty('--project-ground', ground);
 }
@@ -25,14 +34,19 @@ function passRow(pass, context) {
   if (chosen === pass.id) link.setAttribute('aria-current', 'page');
   if (recent) {
     setProjectColours(row, pass);
-    link.append(element('span', 'recent-square'));
+    const icon = pass.icon ? element('img', 'project-icon') : element('span', 'project-icon project-initial', [...pass.project][0]?.toUpperCase());
+    if (pass.icon) { icon.src = pass.icon; icon.alt = ''; }
+    const top = element('span', 'recent-top');
+    top.append(icon, element('span', 'recent-project', pass.project), element('span', 'recent-subject', subjectName(pass.subject || '')));
+    link.append(top);
   }
-  const { text, tag } = displayName(pass.title);
-  link.append(element('span', 'pass-name', text));
-  if (recent) link.append(element('span', 'recent-project', pass.project));
-  if (pass.missing || pass.empty) link.append(element('span', 'missing-label', t(pass.missing ? 'missing' : 'empty')));
-  if (unopened.has(pass.id)) link.append(element('span', 'new-label', t('new')));
-  if (tag) link.append(element('span', 'pass-tag', tag));
+  const { text, tag } = boardName(pass);
+  const words = recent ? element('span', 'recent-bottom') : link;
+  words.append(element('span', 'pass-name', text));
+  if (recent) link.append(words);
+  if (pass.missing || pass.empty) words.append(element('span', 'missing-label', t(pass.missing ? 'missing' : 'empty')));
+  if (unopened.has(pass.id)) words.append(element('span', 'new-label', t('new')));
+  if (tag) words.append(element('span', 'pass-tag', tag));
 
   const star = element('button', 'row-action star', isStarred ? '★' : '☆');
   star.title = t(isStarred ? 'unstar' : 'star');
@@ -51,7 +65,7 @@ function passRow(pass, context) {
     mark.setAttribute('aria-hidden', 'true');
     metadata.append(mark);
   }
-  if (!recent) metadata.append(element('span', 'pass-age', ago(pass.lastShownAt, now)));
+  metadata.append(element('span', 'pass-age', ago(pass.lastShownAt, now)));
   const actions = element('div', 'row-actions');
   actions.append(star, hide);
   slot.append(metadata, actions);
@@ -67,88 +81,20 @@ const bands = [
   { label: 'earlier', limit: Infinity },
 ];
 
-let drag;
-let deferredRender;
+const sessionExpanded = new Set();
 
-function projectInsertion(sections, y) {
-  let previous;
-  for (const [index, section] of sections.entries()) {
-    const next = section.getBoundingClientRect();
-    if (y < next.top + next.height / 2) {
-      return { index, center: previous ? (previous.bottom + next.top) / 2 : next.top - 3 };
-    }
-    previous = next;
-  }
-  return { index: sections.length, center: previous.bottom + 3 };
-}
-
-function wireProjectOrder(section, projects, band, line, index, move) {
-  const header = section.querySelector('.project-toggle');
-  header.draggable = true;
-  header.onkeydown = event => {
-    if (!event.altKey || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return;
-    event.preventDefault();
-    const target = index + (event.key === 'ArrowUp' ? -1 : 1);
-    if (target >= 0 && target < projects.length) move(index, target);
+function expansionButton(key, total, shown, redraw) {
+  const expanded = sessionExpanded.has(key);
+  if (total <= shown && !expanded) return null;
+  const button = localized(element('button', 'show-more'), node => {
+    node.textContent = expanded ? t('showFewer') : t('moreBoards', { count: total - shown });
+  });
+  button.onclick = () => {
+    if (expanded) sessionExpanded.delete(key);
+    else sessionExpanded.add(key);
+    redraw();
   };
-  header.ondragstart = event => {
-    event.dataTransfer.effectAllowed = 'move';
-    event.dataTransfer.setData('text/plain', projects[index]);
-    drag = { band, line, index };
-    section.classList.add('project-dragging');
-  };
-  header.ondragend = () => {
-    if (drag?.band !== band || drag.index !== index) return;
-    line.hidden = true;
-    section.classList.remove('project-dragging');
-    drag = undefined;
-    const render = deferredRender;
-    deferredRender = undefined;
-    render?.();
-  };
-}
-
-function wireBandOrder(band, sections, projects, move) {
-  const line = element('div', 'drop-line');
-  line.hidden = true;
-  band.append(line);
-  sections.forEach((section, index) => wireProjectOrder(section, projects, band, line, index, move));
-
-  const targetIndex = index => index - Number(drag.index < index);
-  band.ondragover = event => {
-    if (!drag) return;
-    const insertion = drag.band === band ? projectInsertion(sections, event.clientY) : null;
-    const allowed = insertion && targetIndex(insertion.index) !== drag.index;
-    event.dataTransfer.dropEffect = allowed ? 'move' : 'none';
-    if (allowed) {
-      event.preventDefault();
-      // Center the 2 px line between the neighboring project sections.
-      line.style.top = (insertion.center - band.getBoundingClientRect().top - 1) + 'px';
-      line.hidden = false;
-    } else {
-      drag.line.hidden = true;
-    }
-  };
-  band.ondragleave = event => {
-    if (!band.contains(event.relatedTarget)) line.hidden = true;
-  };
-  band.ondrop = event => {
-    if (drag?.band !== band) return;
-    event.preventDefault();
-    line.hidden = true;
-    const target = targetIndex(projectInsertion(sections, event.clientY).index);
-    if (target !== drag.index) move(drag.index, target);
-  };
-}
-
-function groupBy(passes, field) {
-  const groups = new Map();
-  for (const pass of passes) {
-    const key = pass[field];
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(pass);
-  }
-  return groups;
+  return button;
 }
 
 function renderProject(project, passes, defaultOpen, context, collapsed, expanded) {
@@ -187,17 +133,19 @@ function renderProject(project, passes, defaultOpen, context, collapsed, expande
   };
   section.append(toggle);
 
+  const listed = projectBoards(passes, context, open, sessionExpanded.has(key));
+  const more = open && expansionButton(key, passes.length, listed.length, context.redraw);
+  if (more) section.append(more);
+  const append = (...nodes) => more ? more.before(...nodes) : section.append(...nodes);
   if (!open) {
-    const peek = passes.find(pass => pass.id === context.chosen) ?? passes[0];
-    const starred = passes.filter(pass => pass !== peek && context.starred.has(pass.id));
-    section.append(...[peek, ...starred].map(pass => passRow(pass, context)));
+    append(...listed.map(pass => passRow(pass, context)));
     return section;
   }
 
-  const subjects = groupBy(passes, 'subject');
+  const subjects = groupBy(listed, 'subject');
   const misc = subjects.get('');
   if (misc && subjects.size === 1) {
-    section.append(...misc.map(pass => passRow(pass, context)));
+    append(...misc.map(pass => passRow(pass, context)));
     return section;
   }
   subjects.delete('');
@@ -206,23 +154,22 @@ function renderProject(project, passes, defaultOpen, context, collapsed, expande
     const group = element('section', 'subject');
     group.append(element('h3', 'subject-label', subject ? subjectName(subject) : t('misc')));
     group.append(...entries.map(pass => passRow(pass, context)));
-    section.append(group);
+    append(group);
   }
   return section;
 }
 
-export function renderSidebar(passes, state, chosen, showingHidden, update, reorder, unopened) {
-  if (drag) {
-    deferredRender = () => renderSidebar(passes, state, chosen, showingHidden, update, reorder, unopened);
-    return;
-  }
+export function renderSidebar(passes, state, chosen, showingHidden, update, reorder, unopened, preference) {
+  if (deferDuringDrag(() => renderSidebar(passes, state, chosen, showingHidden, update, reorder, unopened, preference))) return;
   const scroller = document.querySelector('#pass-navigation');
-  const previousScroll = scroller.scrollTop;
+  const previousScroll = scroller.querySelector('.pass-tree')?.scrollTop ?? 0;
+  const recentScroll = scroller.querySelector('.recent-cards')?.scrollTop ?? 0;
   const focused = scroller.contains(document.activeElement) ? document.activeElement : null;
   const row = focused?.closest('.pass-row');
   const action = focused?.classList.contains('row-action') && (focused.classList.contains('star') ? '.star' : '.hide');
   const recentRow = Boolean(row?.closest('.recent'));
   const projectKey = focused?.dataset.projectKey;
+  const resizeFocused = focused?.classList.contains('recent-resize');
 
   const starred = new Set(state.starred);
   const hidden = new Set(state.hidden);
@@ -231,24 +178,46 @@ export function renderSidebar(passes, state, chosen, showingHidden, update, reor
   const order = state.order ?? [];
   const orderIndex = new Map(order.map((name, index) => [name, index]));
   const now = new Date();
-  const context = { chosen, starred, hidden, update, now, unopened };
+  const redraw = () => renderSidebar(passes, state, chosen, showingHidden, update, reorder, unopened, preference);
+  const context = { chosen, starred, hidden, update, now, unopened, redraw };
   const recent = element('section', 'recent');
-  recent.append(element('h2', 'section-label', t('recent')));
-  for (const pass of passes.filter(pass => !concealed(pass, hidden)).slice(0, 5)) {
-    recent.append(passRow(pass, { ...context, recent: true }));
+  recent.append(element('h2', 'section-label recent-heading', t('recent')));
+  const cards = element('div', 'recent-cards');
+  const visibleRecent = passes.filter(pass => !concealed(pass, hidden)).slice(0, 20);
+  const fit = fitRecentCount(scroller.clientHeight, state.recentCount, visibleRecent.length);
+  scroller.dataset.recentFit = fit;
+  cards.style.height = Math.max(0, fit * 70 - 8) + 'px';
+  for (const pass of visibleRecent) {
+    cards.append(passRow(pass, { ...context, recent: true }));
   }
 
+  recent.append(cards);
+  const handle = element('div', 'recent-resize');
+  wireRecentResize(handle, () => state.recentCount, preference);
+  recent.append(handle);
+
   const tree = element('div', 'pass-tree');
+  const allHeader = element('div', 'all-heading');
+  allHeader.append(localized(element('h2'), node => { node.textContent = t('allBoards'); }));
+  const sort = element('div', 'sort-switch');
+  for (const value of ['project', 'time']) {
+    const button = localized(element('button'), node => { node.textContent = t(value); });
+    button.setAttribute('aria-pressed', state.sort === value);
+    button.onclick = () => preference('sort', value);
+    sort.append(button);
+  }
+  allHeader.append(sort);
+  tree.append(allHeader);
   const shown = passes.filter(pass => showingHidden || !concealed(pass, hidden));
   const projectsByBand = bands.map(() => []);
-  for (const [project, entries] of groupBy(shown, 'project')) {
+  if (state.sort !== 'time') for (const [project, entries] of groupBy(shown, 'project')) {
     const age = now - new Date(entries[0].lastShownAt);
     const index = bands.findIndex(({ limit }) => age < limit);
     projectsByBand[index === -1 ? bands.length - 1 : index].push([project, entries]);
   }
   for (const [index, projects] of projectsByBand.entries()) {
     if (!projects.length) continue;
-    const defaultOpen = tree.childElementCount === 0;
+    const defaultOpen = tree.childElementCount === 1;
     const block = element('section', defaultOpen ? 'band' : 'band later-band');
     block.append(element('h2', 'section-label band-label', t(bands[index].label)));
     projects.sort(([a], [b]) => (orderIndex.get(a) ?? -1) - (orderIndex.get(b) ?? -1));
@@ -265,10 +234,36 @@ export function renderSidebar(passes, state, chosen, showingHidden, update, reor
     wireBandOrder(block, sections, names, move);
     tree.append(block);
   }
+  if (state.sort === 'time') {
+    for (const group of timeGroups(shown, now)) {
+      const section = element('section', 'time-group');
+      section.append(localized(element('h3', 'section-label'), node => {
+        node.textContent = ['today', 'yesterday'].includes(group.label)
+          ? t(group.label)
+          : new Intl.DateTimeFormat(currentLanguage(), { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(group.key + 'T12:00:00'));
+      }));
+      const key = 'day:' + group.key;
+      const listed = sessionExpanded.has(key) ? group.passes : group.passes.slice(0, 8);
+      for (const pass of listed) {
+        const row = passRow(pass, context);
+        setProjectColours(row, pass);
+        const link = row.querySelector('.pass-link');
+        const icon = pass.icon ? element('img', 'project-icon') : element('span', 'project-icon project-initial', [...pass.project][0]?.toUpperCase());
+        if (pass.icon) { icon.src = pass.icon; icon.alt = ''; }
+        link.prepend(icon, element('span', 'time-project', pass.project));
+        section.append(row);
+      }
+      const more = expansionButton(key, group.passes.length, listed.length, redraw);
+      if (more) section.append(more);
+      tree.append(section);
+    }
+  }
   // The label alone says nothing when there is no recent pass.
-  scroller.replaceChildren(...(recent.childElementCount > 1 ? [recent, tree] : [tree]));
-  scroller.scrollTop = previousScroll;
-  if (row) {
+  scroller.replaceChildren(...(visibleRecent.length > 0 ? [recent, allHeader, tree] : [allHeader, tree]));
+  tree.scrollTop = previousScroll;
+  cards.scrollTop = recentScroll;
+  if (resizeFocused) handle.focus({ preventScroll: true });
+  else if (row) {
     const replacement = [...scroller.querySelectorAll('.pass-row')].find(candidate =>
       candidate.dataset.passId === row.dataset.passId && Boolean(candidate.closest('.recent')) === recentRow);
     replacement?.querySelector(action || '.pass-link')?.focus({ preventScroll: true });

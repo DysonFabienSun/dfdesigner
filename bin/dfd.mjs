@@ -11,8 +11,9 @@ import { projectError } from '../src/projects.mjs';
 import { languages, resolveLanguage } from '../src/ui/i18n.js';
 import { sidebarPlace } from '../src/ui/names.js';
 import { serverAction, sourceVersion } from '../src/version.mjs';
+import { picks } from '../src/picks.mjs';
 
-const usage = 'Usage: dfd show <folder or file> [--project NAME] [--subject NAME] [--title NAME] [--no-window] [--explorer-manifest PATH] | dfd open | dfd stop | dfd project [<name> ([--color <#RRGGBB|#RGB> [--ground <hex>]] [--icon <png> | --no-icon] [--alias <folder>]... | --clear)] | dfd language [system|en|zh-CN] | dfd guide [en|zh-CN]';
+const usage = 'Usage: dfd show <folder or file> [--project NAME] [--subject NAME] [--title NAME] [--no-window] [--explorer-manifest PATH] | dfd picks <folder or file> | dfd open | dfd stop | dfd project [<name> ([--color <#RRGGBB|#RGB> [--ground <hex>]] [--icon <png> | --no-icon] [--alias <folder>]... | --clear)] | dfd language [system|en|zh-CN] | dfd guide [en|zh-CN]';
 const portError = port => new Error(`Port ${port} is in use by a service other than DFDesigner. Set "port" in config.local.json to use another one.`);
 const timeoutError = () => new Error(`DFDesigner did not start within 5 seconds. See ${path.join(DATA_DIR, 'server.log')}.`);
 const root = fileURLToPath(new URL('../src/', import.meta.url));
@@ -163,6 +164,10 @@ async function show(args) {
     // Standard output holds only the ID, which other tools read.
     console.log(result.pass.id);
     console.warn('In the sidebar: ' + sidebarPlace(result.pass));
+    const pass = result.pass;
+    if (pass.formerProject) console.warn(`The owner renamed "${pass.formerProject}" to "${pass.project}". Use the new name.`);
+    if (pass.ownerTitle) console.warn(`The owner named this board "${pass.ownerTitle}".`);
+    if (!pass.colour && !pass.icon && !['Scratchpad', 'Orca chat'].includes(pass.project)) console.warn(`"${pass.project}" has no colour. Set one with: dfd project "${pass.project}" --color "#RRGGBB"`);
   }
   if (!response.ok) throw new Error(result.pass ? 'Pass registered, but the viewer could not open. ' + result.error : result.error);
 }
@@ -268,6 +273,11 @@ async function openViewer() {
 try {
   const [command, ...args] = process.argv.slice(2);
   if (command === 'show') await show(args);
+  else if (command === 'picks' && args.length === 1) {
+    const absolute = await realpath(args[0]);
+    const entry = await stat(absolute);
+    console.log(await picks(entry.isDirectory() ? absolute : path.dirname(absolute), entry.isFile() ? path.basename(absolute) : undefined));
+  }
   else if (command === 'project') await project(args);
   else if (command === 'language') await language(args);
   else if (command === 'guide') await guide(args);

@@ -1,15 +1,18 @@
+import { wireContextMenu } from './context-menu.js';
+import { wirePanelResize } from './sidebar-resize.js';
+import { wireSettings } from './settings.js';
 import { api, route } from './dom.js';
 import { currentLanguage, localized, resolveLanguage, serverText, setLanguage, t } from './i18n.js';
 import { incomingShow } from './incoming.js';
 import { renderSidebar } from './sidebar.js';
-import { boardFrame, displayFirstRun, displayMessage, displayPass, refitHeader, setBoardFit, setHeaderFold } from './viewer.js';
+import { boardFrame, displayFirstRun, displayMessage, displayPass, refitHeader, refreshPassLabels, setBoardFit, setHeaderFold } from './viewer.js';
 
 const showHidden = document.querySelector('#show-hidden');
 const sidebarStatus = document.querySelector('#sidebar-status');
 let passes = [];
 // Passes shown while another page was in front, until they are opened.
 const unopened = new Set();
-let state = { starred: [], hidden: [], expanded: [], order: [], header: 'expanded', language: 'system' };
+let state = { starred: [], hidden: [], expanded: [], order: [], header: 'expanded', language: 'system', theme: 'dark', recentCount: 5, sort: 'project', sidebarWidth: 300 };
 let routeVersion = 0;
 let passesVersion = 0;
 let stateQueue = Promise.resolve();
@@ -50,7 +53,7 @@ function setPasses(records) {
 }
 
 function drawSidebar() {
-  renderSidebar(passes, state, currentRoute().id, showHidden.checked, updateState, reorderProjects, unopened);
+  renderSidebar(passes, state, currentRoute().id, showHidden.checked, updateState, reorderProjects, unopened, changePreference);
 }
 
 function setStatus(message = () => '') {
@@ -61,7 +64,11 @@ function saveState(change) {
   stateQueue = stateQueue.then(async () => {
     const saved = await api('/api/state', change);
     // A reorder, fold or language switch made while this request was pending is already visible.
-    state = { ...saved, order: state.order, header: state.header, language: state.language };
+    state = { ...saved, ...Object.fromEntries(['order', 'header', 'language', 'theme', 'recentCount', 'sort', 'sidebarWidth', 'resolvedTheme'].map(field => [field, state[field]])) };
+    if (change.field === 'theme') {
+      state.resolvedTheme = (await api('/api/state')).resolvedTheme;
+      applyTheme();
+    }
     setStatus();
     drawSidebar();
   }).catch(() => { setStatus(() => t('saveStateFailed')); });
@@ -127,15 +134,33 @@ function backToPass() {
 
 localized(document.querySelector('#show-hidden-label'), node => { node.textContent = t('showHidden'); });
 localized(document.querySelector('#pass-navigation'), node => node.setAttribute('aria-label', t('passes')));
-const languageSwitch = localized(document.querySelector('#language'), node => {
-  node.title = t('switchLanguage');
-  node.setAttribute('aria-label', node.title);
+function changePreference(field, value) {
+  state = { ...state, [field]: value };
+  if (field === 'language') applyLanguage(value);
+  if (field === 'theme') {
+    applyTheme();
+
+  }
+  drawSidebar();
+  saveState({ field, value });
+}
+function applyTheme() {
+  document.documentElement.dataset.theme = state.theme === 'system' ? state.resolvedTheme : state.theme;
+}
+wireSettings(() => state, changePreference);
+const resizePanel = wirePanelResize(() => state, changePreference);
+window.addEventListener('focus', async () => {
+  if (state.theme !== 'system') return;
+  try {
+    state.resolvedTheme = (await api('/api/state')).resolvedTheme;
+    applyTheme();
+    drawSidebar();
+  } catch (error) { console.error(error); }
 });
-languageSwitch.onclick = () => {
-  const value = currentLanguage() === 'en' ? 'zh-CN' : 'en';
-  applyLanguage(value);
-  saveState({ field: 'language', value });
-};
+const contextMenu = wireContextMenu(() => ({ passes, state, id: currentRoute().id }), async () => {
+  state = await api('/api/state');
+  await refreshPasses();
+}, updateState);
 showHidden.onchange = drawSidebar;
 window.addEventListener('hashchange', () => openRoute());
 window.addEventListener('keydown', event => {
@@ -145,6 +170,13 @@ window.addEventListener('message', event => {
   const board = boardFrame();
   if (!board || event.origin !== boardOrigin || event.source !== board.frame.contentWindow) return;
   const { type, question, option, text, url } = event.data ?? {};
+  if (type === 'dfd-close-menu') return contextMenu.close();
+  if (type === 'dfd-context') {
+    const pass = passes.find(pass => pass.id === board.id);
+    const rect = board.frame.getBoundingClientRect();
+    if (pass) contextMenu.open(pass, pass.project, rect.left + Number(event.data.x || 0), rect.top + Number(event.data.y || 0));
+    return;
+  }
   if (type === 'dfd-fit') return setBoardFit(event.data);
   if (type === 'dfd-escape') return backToPass();
   if (type === 'dfd-open-external') {
@@ -168,7 +200,7 @@ window.addEventListener('message', event => {
     const url = '/api/pass/' + board.id + '/selections';
     const result = type === 'dfd-restore'
       ? await api(url + '?item=' + encodeURIComponent(board.item))
-      : await api(url, { item: board.item, question, ...(type === 'dfd-text' ? { text } : { option }) });
+      : await api(url, { item: board.item, question, ...(type === 'dfd-text' ? { text } : { option, keepDefault: event.data.keepDefault === true }) });
     if (board === boardFrame()) event.source.postMessage({ type: 'dfd-selections', labels: textLabels(), ...result }, boardOrigin);
   }).catch(error => {
     console.error('Could not load or save selections:', error);
@@ -180,6 +212,8 @@ try {
   const [result, saved] = await Promise.all([api('/api/passes'), api('/api/state')]);
   setPasses(result.passes);
   state = saved;
+  resizePanel();
+  applyTheme();
   setHeaderFold(state.header === 'compact', foldHeader);
   applyLanguage(state.language);
   await openRoute();
@@ -231,8 +265,12 @@ async function refreshPasses() {
     const result = await api('/api/passes');
     if (version !== passesVersion) return;
     setPasses(result.passes);
+    const current = passes.find(pass => pass.id === currentRoute().id);
+    if (current) refreshPassLabels(current);
     drawSidebar();
   } catch (error) {
     if (version === passesVersion) setStatus(() => serverText(error.message));
   }
 }
+
+new ResizeObserver(drawSidebar).observe(document.querySelector('#pass-navigation'));

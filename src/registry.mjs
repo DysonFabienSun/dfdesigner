@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { inferGrouping, normalizePath } from './infer.mjs';
-import { projectColours, projectIcon, readApps } from './projects.mjs';
+import { projectColours, projectIcon, projectMatch, readApps, validProjectName } from './projects.mjs';
 import { createQueue, readJson, writeAtomic } from './storage.mjs';
+import { displayName } from './ui/names.js';
 
 export function passId(folder) {
   return createHash('sha1').update(normalizePath(folder).toLowerCase()).digest('hex').slice(0, 12);
@@ -30,7 +31,17 @@ function resolvePasses(passes, roots, apps) {
     const key = pass.project.toLowerCase();
     const match = inferredProjects.get(key);
     if (match && (match.id !== pass.id || match.hasPeer)) pass.project = match.project;
-    pass.app = projectApps.get(key) ?? (projectOverridden ? '' : pass.app);
+    const canonical = projectMatch(apps, pass.project);
+    if (canonical) {
+      const previousName = pass.project;
+      if (canonical[1].formerNames?.length) pass.project = canonical[1].name;
+      if (canonical[1].formerNames?.some(name => name.toLowerCase() === previousName.toLowerCase())) pass.formerProject = previousName;
+    }
+    pass.app = canonical?.[0] ?? projectApps.get(key) ?? (projectOverridden ? '' : pass.app);
+    if (pass.ownerTitle) {
+      const currentTag = displayName(pass.title).tag;
+      if (currentTag) pass.ownerTag = currentTag;
+    }
     const app = Object.hasOwn(apps, pass.app) ? apps[pass.app] : undefined;
     return { ...pass, ...projectColours(pass.app, app), icon: projectIcon(app) };
   });
@@ -48,6 +59,27 @@ export function createRegistry(dataDir) {
 
   return {
     list,
+    rename(id, name) {
+      if (typeof name !== 'string' || (name.trim() && !validProjectName(name))) return Promise.resolve(null);
+      return enqueue(async () => {
+        const registry = await read();
+        const pass = registry.passes.find(pass => pass.id === id);
+        if (!pass) return null;
+        if (name.trim()) {
+          if (!pass.ownerTitle) {
+            const roots = {};
+            const grouping = inferGrouping(pass.path, roots);
+            pass.ownerTag = displayName(pass.overrides?.title ?? grouping.title).tag;
+          }
+          pass.ownerTitle = name.trim();
+        } else {
+          delete pass.ownerTitle;
+          delete pass.ownerTag;
+        }
+        await writeAtomic(file, JSON.stringify(registry, null, 2) + '\n');
+        return pass;
+      });
+    },
     async get(id, roots) { return (await list(roots)).find(pass => pass.id === id); },
     async explorer(id, item) {
       const { passes } = await read();

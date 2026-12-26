@@ -254,10 +254,25 @@
       const { q, opt } = option.dataset;
       const deny = event.type === 'contextmenu';
       if (deny) event.preventDefault();
-      send('dfd-select', { question: q, option: deny ? 'deny' : opt });
+      send('dfd-select', { question: q, option: deny ? 'deny' : opt, keepDefault: !deny && option.hasAttribute('data-rec') });
     }
+    document.addEventListener('pointerdown', () => send('dfd-close-menu'));
+    document.addEventListener('scroll', () => send('dfd-close-menu'), true);
     document.addEventListener('click', pick);
-    document.addEventListener('contextmenu', pick);
+    document.addEventListener('contextmenu', event => {
+      pick(event);
+      if (event.defaultPrevented || getSelection()?.toString() || event.target.closest('input,textarea,[contenteditable],a[href],img,video')) return;
+      event.preventDefault();
+      send('dfd-context', { x: event.clientX, y: event.clientY });
+    });
+    document.addEventListener('keydown', event => {
+      if ((event.key === 'F10' && event.shiftKey) || event.key === 'ContextMenu') {
+        if (event.target.closest('input,textarea,[contenteditable]')) return;
+        event.preventDefault();
+        const rect = event.target.getBoundingClientRect();
+        send('dfd-context', { x: rect.left + 10, y: rect.top + 10 });
+      }
+    });
     document.addEventListener('input', typed);
     document.addEventListener('compositionend', typed);
     document.addEventListener('focusout', event => {

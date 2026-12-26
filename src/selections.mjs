@@ -4,7 +4,7 @@ import { parseDocument, stringify } from 'yaml';
 import { safePassFile } from './pass.mjs';
 import { createQueue, writeAtomic } from './storage.mjs';
 
-const comment = "# Written by DFDesigner. The owner's chat reply overrides this file.\n";
+const comment = '# Written by DFDesigner. Run "dfd picks <folder>" for the final answers. The owner\'s chat reply overrides them.\n';
 const queues = new Map();
 
 // An answer is an option ("b", "deny") or, once the owner has typed, a map with the text and any option.
@@ -49,10 +49,10 @@ export async function getSelections(folder, item) {
   return plain((await read(folder)).get(item) ?? new Map());
 }
 
-export function toggleSelection(folder, item, question, option) {
+export function toggleSelection(folder, item, question, option, keepDefault = false) {
   return update(folder, item, question, answer => ({
     ...answer,
-    option: answer.option === option ? undefined : option,
+    option: answer.option === option && !keepDefault ? undefined : option,
   }));
 }
 

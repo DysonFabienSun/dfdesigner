@@ -2,7 +2,7 @@ import { api, element, isRasterImage, itemTime, route } from './dom.js';
 import { fitHint } from './fit-hint.js';
 import { localized, serverText, t } from './i18n.js';
 import { closeLightbox, openLightbox } from './lightbox.js';
-import { displayName, subjectName } from './names.js';
+import { boardName, subjectName } from './names.js';
 import { pixelScale } from './pixel-scale.js';
 
 const pane = document.querySelector('#pass');
@@ -59,6 +59,18 @@ const thumbnailObserver = new ResizeObserver(([{ target }]) => {
 
 export function boardFrame() {
   return activeFrame;
+}
+
+export function refreshPassLabels(pass) {
+  const title = pane.querySelector('.pass-header h1');
+  if (!title || pane.dataset.passId !== pass.id) return;
+  const { text, tag } = boardName(pass);
+  title.textContent = title.title = text;
+  const breadcrumb = pane.querySelector('.breadcrumb');
+  const place = [pass.project, subjectName(pass.subject)].filter(Boolean).join(' / ');
+  breadcrumb.textContent = breadcrumb.title = [place, tag].filter(Boolean).join(' · ');
+  document.title = 'DFDesigner — ' + text;
+  refitHeader();
 }
 
 // Translated labels change width, so the compact header has to be fitted again.
@@ -170,7 +182,7 @@ function folderAction(key, icon, path, action, disabled = false) {
 function header(pass, backLabel, shown) {
   const heading = element('header', 'pass-header');
   const labels = element('div', 'pass-labels');
-  const { text, tag } = displayName(pass.title);
+  const { text, tag } = boardName(pass);
   const place = [pass.project, subjectName(pass.subject)].filter(Boolean).join(' / ');
   const breadcrumb = element('div', 'breadcrumb', [place, tag].filter(Boolean).join(' · '));
   breadcrumb.title = breadcrumb.textContent;
@@ -310,8 +322,9 @@ export function displayFirstRun() {
 }
 
 export function displayPass(pass, itemName) {
+  pane.dataset.passId = pass.id;
   clearPane();
-  document.title = 'DFDesigner — ' + displayName(pass.title).text;
+  document.title = 'DFDesigner — ' + boardName(pass).text;
   const boards = pass.items.filter(item => item.kind === 'html');
   const board = boards.length === 1 ? boards[0] : undefined;
   const requested = pass.items.find(item => item.file.toLowerCase() === itemName?.toLowerCase());

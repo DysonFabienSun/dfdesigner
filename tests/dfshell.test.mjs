@@ -25,3 +25,12 @@ test('DFShell uses an attach manifest with the viewer identity, icon, and isolat
   assert.equal(manifestPath, path.join(DATA_DIR, 'dfshell', WINDOW_APP_ID + '.json'));
   assert.equal(path.basename(manifest.icon), 'dfdesigner.ico');
 });
+
+
+test('light manifest uses matching native caption and loading colours', () => {
+  const { window } = windowManifest('light');
+  assert.equal(window.theme, 'light');
+  assert.equal(window.captionColor, '#ECEFF3');
+  assert.equal(window.textColor, '#12181F');
+  assert.equal(window.backgroundColor, '#F6F8FA');
+});

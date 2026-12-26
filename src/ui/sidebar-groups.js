@@ -1,0 +1,33 @@
+export function groupBy(passes, field) {
+  const groups = new Map();
+  for (const pass of passes) {
+    const key = pass[field];
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(pass);
+  }
+  return groups;
+}
+
+export function projectBoards(passes, { chosen, starred, unopened }, open, expanded = false) {
+  return passes.filter((pass, index) => (open && (expanded || index < 8)) ||
+    pass.id === chosen || starred.has(pass.id) || unopened.has(pass.id));
+}
+
+const localDay = value => {
+  const date = new Date(value);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+};
+
+export function timeGroups(passes, now = new Date()) {
+  const today = localDay(now);
+  const previous = new Date(now);
+  previous.setDate(previous.getDate() - 1);
+  const yesterday = localDay(previous);
+  const groups = new Map();
+  for (const pass of [...passes].sort((a, b) => b.lastShownAt.localeCompare(a.lastShownAt))) {
+    const key = localDay(pass.lastShownAt);
+    if (!groups.has(key)) groups.set(key, { key, label: key === today ? 'today' : key === yesterday ? 'yesterday' : key, passes: [] });
+    groups.get(key).passes.push(pass);
+  }
+  return [...groups.values()];
+}
