@@ -47,6 +47,14 @@ function resolvePasses(passes, roots, apps) {
   });
 }
 
+// D8b is the next round of D8, so it is not a new entry. The same tag with another name is.
+function isRevision(shown, passes) {
+  const parts = pass => /^([A-Z]?\d+)([a-z]?)$/.exec(displayName(pass.title).tag);
+  const own = parts(shown);
+  return Boolean(own?.[2]) && passes.some(pass => pass.id !== shown.id && pass.project === shown.project &&
+    pass.subject === shown.subject && parts(pass)?.[1] === own[1]);
+}
+
 export function createRegistry(dataDir) {
   const file = path.join(dataDir, 'registry.json');
   const read = () => readJson(file, { passes: [] });
@@ -70,12 +78,24 @@ export function createRegistry(dataDir) {
         return pass;
       });
     },
+    // `again`: it was shown again while the owner was looking at it.
+    markSeen(id, again = false) {
+      return enqueue(async () => {
+        const registry = await read();
+        const pass = registry.passes.find(pass => pass.id === id);
+        if (!pass?.mark || (pass.seen && !(again && pass.mark === 'new'))) return;
+        pass.seen = true;
+        if (again) pass.mark = 'updated';
+        await writeAtomic(file, JSON.stringify(registry, null, 2) + '\n');
+      });
+    },
     clearMark(id) {
       return enqueue(async () => {
         const registry = await read();
         const pass = registry.passes.find(pass => pass.id === id);
         if (!pass?.mark) return;
         delete pass.mark;
+        delete pass.seen;
         await writeAtomic(file, JSON.stringify(registry, null, 2) + '\n');
       });
     },
@@ -120,16 +140,25 @@ export function createRegistry(dataDir) {
           overrides,
           registeredAt: existing?.registeredAt ?? timestamp,
           lastShownAt: timestamp,
-          // Kept until the owner leaves the board, so a second show does not turn "new" into "updated".
-          mark: existing ? existing.mark ?? 'updated' : 'new',
+          // New until the owner has looked at it, however often it is shown before that.
+          mark: !existing || (existing.mark === 'new' && !existing.seen) ? 'new' : 'updated',
         };
 
         if (explorer !== undefined) pass.explorer = explorer;
         if (page === true) pass.page = true;
-        if (existing) Object.assign(existing, pass);
+        if (existing) {
+          Object.assign(existing, pass);
+          delete existing.seen;
+        }
         else registry.passes.push(pass);
+        const resolved = resolvePasses(registry.passes, roots, apps);
+        const shown = resolved.find(entry => entry.id === id);
+        if (!existing && isRevision(shown, resolved)) {
+          shown.mark = 'updated';
+          registry.passes.at(-1).mark = 'updated';
+        }
         await writeAtomic(file, JSON.stringify(registry, null, 2) + '\n');
-        return resolvePasses(registry.passes, roots, apps).find(entry => entry.id === id);
+        return shown;
       });
     },
   };

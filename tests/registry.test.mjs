@@ -119,15 +119,34 @@ test('resolves stored projects for existing passes and preserves built-in keys',
   assert.deepEqual(await registry.get(icon.id, roots), passes.get(icon.id));
 });
 
-test('a shown pass stays new or updated until the owner leaves it', async context => {
+test('a shown pass is new until it has been seen, then updated', async context => {
   const directory = await mkdtemp(path.join(tmpdir(), 'dfd-marks-'));
   context.after(() => rm(directory, { recursive: true, force: true }));
   const registry = createRegistry(directory);
-  const show = () => registry.register('D:/fixture/project/passes/d01-first', {});
+  const show = (name = 'd01-first', overrides = {}) => registry.register('D:/fixture/project/passes/' + name, {}, overrides);
   const { id, mark } = await show();
   assert.equal(mark, 'new');
   assert.equal((await show()).mark, 'new');
+  await registry.markSeen(id);
+  assert.equal((await registry.get(id, {})).mark, 'new');
+  assert.equal((await show('d01-first', { title: 'D1 Another name' })).mark, 'updated');
   await registry.clearMark(id);
   assert.equal((await registry.get(id, {})).mark, undefined);
   assert.equal((await show()).mark, 'updated');
+  // Shown again while on screen.
+  const second = await show('d02-second');
+  await registry.markSeen(second.id, true);
+  assert.equal((await registry.get(second.id, {})).mark, 'updated');
+});
+
+test('a lettered revision is an update, another board with the same number is new', async context => {
+  const directory = await mkdtemp(path.join(tmpdir(), 'dfd-marks-'));
+  context.after(() => rm(directory, { recursive: true, force: true }));
+  const registry = createRegistry(directory);
+  const mark = async (name, project = 'Shop') => (await registry.register('D:/fixture/' + project + '/passes/' + name, {}, { project, subject: 'UI' })).mark;
+  assert.equal(await mark('d04-cards'), 'new');
+  assert.equal(await mark('d04b-other-name'), 'updated');
+  assert.equal(await mark('d04-chin-compare'), 'new');
+  assert.equal(await mark('d05b-no-earlier-one'), 'new');
+  assert.equal(await mark('d04c-cards', 'Another'), 'new');
 });

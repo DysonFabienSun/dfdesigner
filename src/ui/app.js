@@ -137,7 +137,17 @@ function reportOpened(board = boardFrame()) {
     api('/api/pass/' + board.id + '/opened', { version: board.version }).catch(console.error);
   }
 }
-window.addEventListener('focus', () => reportOpened());
+// Tells the server that the open pass has been looked at, so the next show of it counts as an update.
+function reportSeen(present = document.hasFocus()) {
+  const pass = passes.find(pass => pass.id === openId);
+  if (!present || document.hidden || !pass?.mark || pass.seen) return;
+  pass.seen = true;
+  api('/api/pass/' + pass.id + '/seen', {}).catch(console.error);
+}
+window.addEventListener('focus', () => {
+  reportOpened();
+  reportSeen(true);
+});
 
 function backToPass() {
   const { id, item } = currentRoute();
@@ -184,9 +194,14 @@ window.addEventListener('hashchange', () => {
   }
   shownByAgent = false;
   openRoute();
+  reportSeen();
 });
 for (const type of ['pointerdown', 'wheel', 'keydown']) {
-  window.addEventListener(type, event => { if (event.isTrusted) cancelFrameRestore(boardFrame()); }, { capture: true, passive: true });
+  window.addEventListener(type, event => {
+    if (!event.isTrusted) return;
+    cancelFrameRestore(boardFrame());
+    reportSeen(true);
+  }, { capture: true, passive: true });
 }
 window.addEventListener('keydown', event => {
   if (event.key === 'Escape' && !event.defaultPrevented) {
@@ -212,7 +227,10 @@ window.addEventListener('message', event => {
   }
   if (type === 'dfd-scroll-restored') return revealFrame(board, event.data.finished === true);
   if (board.archive && ['dfd-select', 'dfd-text', 'dfd-open-external', 'dfd-explorer'].includes(type)) return;
-  if (type === 'dfd-close-menu') return contextMenu.close();
+  if (type === 'dfd-close-menu') {
+    reportSeen(true);
+    return contextMenu.close();
+  }
   if (type === 'dfd-context') {
     const pass = passes.find(pass => pass.id === board.id);
     const rect = board.frame.getBoundingClientRect();
@@ -304,6 +322,7 @@ events.addEventListener('show', event => {
     // The page has no focus until it is clicked, even when its window is in front.
     focused: front || document.hasFocus(), sinceLoad: performance.now(), viewing: currentRoute(), show,
   });
+  if (action === 'refresh') api('/api/pass/' + show.id + '/seen', { again: true }).then(refreshPasses, console.error);
   if (action === 'refresh' || location.hash === target) {
     openRoute(true, true);
   }
@@ -331,6 +350,7 @@ async function refreshPasses() {
     setPasses(result.passes);
     const current = passes.find(pass => pass.id === currentRoute().id);
     if (current) refreshPassLabels(current);
+    reportSeen();
     const board = boardFrame();
     if (current && board?.id === current.id && Boolean(board.page) !== current.page) openRoute(false);
     drawSidebar();

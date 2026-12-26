@@ -336,6 +336,11 @@ async function handle(request, response, pathname) {
       events.send('projects', {});
       return json(response, 200, { ok: true });
     }
+    const seenPath = /^\/api\/pass\/([a-f0-9]{12})\/seen$/.exec(pathname);
+    if (seenPath) {
+      await registry.markSeen(seenPath[1], (await readBody(request))?.again === true);
+      return json(response, 200, { ok: true });
+    }
     const leftPath = /^\/api\/pass\/([a-f0-9]{12})\/left$/.exec(pathname);
     if (leftPath) {
       await registry.clearMark(leftPath[1]);
