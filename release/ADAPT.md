@@ -1,4 +1,4 @@
-# Start here · DFDesigner 1.3.1
+# Start here · DFDesigner
 
 Extract the whole folder to a permanent location, open it in your coding agent and say:
 
