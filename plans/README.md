@@ -50,3 +50,4 @@ Status board for this repository. One plan is `in progress` at a time. Statuses:
 - F11 `dfd project` lists a stored non-built-in project without a colour (GP) as `(built-in)` with blank colours; should read `(set)` with `none` (P18-R2-A).
 - F12 Board fit scan runs on every attribute or text mutation; throttle or skip when a board mutates every frame (P20-R1-B).
 - F13 If `pass.yaml` becomes invalid while a pass with `files` is open, Open folder uses the pass folder until the next `dfd show`, although the header still names the Files folder (P30-R1-C).
+- F14 The title bar follows a theme change while the window is open. Needs a DFShell way to update caption colours after launch (P31-Q18).
