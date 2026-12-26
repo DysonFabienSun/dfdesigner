@@ -29,7 +29,8 @@ body {
 }
 
 button, a { font: inherit; color: inherit; }
-button { cursor: pointer; }
+/* The app never shows a hand cursor. Text, resize, move and zoom cursors stay. */
+a, button, select, label, input:is([type="checkbox"], [type="color"]) { cursor: default; }
 button, .pass-link { border-radius: var(--dfs-radius); }
 :focus-visible { outline: 2px solid var(--dfs-focus); outline-offset: 2px; }
 
@@ -156,7 +157,6 @@ button, .pass-link { border-radius: var(--dfs-radius); }
   padding: 4px 8px;
   border: 0;
   background: transparent;
-  cursor: grab;
   text-align: start;
 }
 
@@ -546,7 +546,6 @@ button, .pass-link { border-radius: var(--dfs-radius); }
   background: var(--dfs-night-c2);
 }
 
-.thumbnail:not(:has(video)) { cursor: pointer; }
 .thumbnail img, .thumbnail video { width: 100%; height: 100%; object-fit: contain; position: absolute; }
 .thumbnail img.pixel { image-rendering: pixelated; position: static; }
 .thumbnail-scale {
@@ -570,7 +569,7 @@ button, .pass-link { border-radius: var(--dfs-radius); }
   border-bottom: 1px solid var(--dfs-night-line);
 }
 .side-items .tile { flex: 0 0 112px; }
-.side-items .thumbnail { height: 64px; aspect-ratio: auto; cursor: pointer; }
+.side-items .thumbnail { height: 64px; aspect-ratio: auto; }
 .side-items .tile-title { padding: 4px 8px; font-size: 12px; }
 
 .live-preview {
@@ -686,8 +685,7 @@ button, .pass-link { border-radius: var(--dfs-radius); }
 .lightbox-stage { position: relative; display: flex; align-items: center; justify-content: center; min-height: 0; overflow: hidden; padding: 24px 24px 8px; }
 .lightbox-stage img { max-width: 100%; max-height: 100%; object-fit: contain; transform-origin: 0 0; user-select: none; }
 .lightbox-stage img.pixel { image-rendering: pixelated; }
-.lightbox.zoomed .lightbox-stage { cursor: grab; }
-.lightbox.zoomed .lightbox-stage.dragging { cursor: grabbing; }
+.lightbox.zoomed .lightbox-stage { cursor: move; }
 /* Footer: one 13 px UI size (mono filename at 12 px, same x-height and cap height); icons and digits centred on one line. */
 .lightbox-footer {
   display: grid;
@@ -715,7 +713,6 @@ button, .pass-link { border-radius: var(--dfs-radius); }
   border: 0;
   background: transparent;
   color: var(--dfs-night-text2);
-  cursor: pointer;
 }
 /* Width = ink + 12 px each side, so every icon-to-text ink gap is 12 px. */
 .lightbox-previous, .lightbox-next { width: 30px; }
@@ -761,14 +758,14 @@ button, .pass-link { border-radius: var(--dfs-radius); }
 .recent-cards .pass-row:hover, .recent-cards .pass-row.active { background: #262E38; }
 [data-theme=light] .recent-cards .pass-row { background: #F6F8FA; }
 [data-theme=light] .recent-cards .pass-row:hover, [data-theme=light] .recent-cards .pass-row.active { background: #fff; }
-.recent .pass-link { display: block; padding: 8px 10px; min-width: 0; }
+.recent .pass-link { box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; align-items: stretch; gap: 4px; height: 100%; padding: 0 10px; min-width: 0; }
 .recent-top, .recent-bottom { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .recent-top { padding-right: 42px; height: 18px; }
-.recent-bottom { margin-top: 5px; padding-left: 24px; }
+.recent-bottom { height: 20px; padding-left: 24px; }
 .recent-project { color: var(--project-colour, var(--dfs-night-text2)); font-size: 13px; font-weight: 600; flex: 0 1 auto; }
 .recent-subject { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dfs-night-muted); font-size: 12px; }
 .recent .pass-name { font-size: 14px; }
-.recent .row-slot { position: absolute; right: 4px; top: 8px; width: 44px; }
+.recent .row-slot { position: absolute; right: 4px; top: 10px; width: 44px; }
 .recent .row-actions { height: 20px; }
 .recent-resize { position: relative; height: 20px; margin: 0 12px; cursor: row-resize; touch-action: none; }
 .recent-resize::after { position: absolute; content: ''; left: 0; right: 0; top: 8px; height: 3px; background: var(--dfs-night-line2); opacity: 0; }

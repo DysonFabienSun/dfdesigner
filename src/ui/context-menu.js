@@ -2,7 +2,7 @@ import { api, element } from './dom.js';
 import { localized, t } from './i18n.js';
 import { boardName } from './names.js';
 
-const colours = ['#FF7A59', '#F2B544', '#B8D94C', '#4FC98A', '#43B6C3', '#4C9BFF', '#8B8CFF', '#C07BF0', '#F076B8', '#E05561', '#B99A7A'];
+const colours = ['#FF7A59', '#F2B544', '#B8D94C', '#4FC98A', '#43B6C3', '#4C9BFF', '#8B8CFF', '#C07BF0', '#E3A1B8', '#E05561', '#B99A7A'];
 
 export function wireContextMenu(getContext, refresh, update) {
   let menu;

@@ -242,6 +242,7 @@
   function start() {
     const style = document.createElement('style');
     style.textContent = `
+      ${optionSelector} { cursor: default !important; }
       [data-dfd="selected"] {
         outline: 3px solid #43B6C3 !important;
         outline-offset: 3px !important;

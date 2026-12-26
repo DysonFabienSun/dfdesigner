@@ -66,7 +66,6 @@ code, kbd {
   color: inherit;
   font: 600 16px/1.4 var(--ui);
   text-align: left;
-  cursor: pointer;
 }
 .option:hover { background: var(--dfs-night-c3); }
 .shot { position: relative; display: block; overflow: hidden; aspect-ratio: 760 / 560; }
