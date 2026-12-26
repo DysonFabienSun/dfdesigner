@@ -35,7 +35,7 @@ Status board for this repository. One plan is `in progress` at a time. Statuses:
 | P29 | [Install gaps](029-install-gaps.md) | done | 2026-12-25 | Planner-implemented at the owner's request |
 | P30 | [Folder buttons in the header, handoff rule](030-folder-header.md) | done | 2026-12-26 | Accepted after R2; R1-C → F13 |
 | P31 | [Sidebar, settings, light theme and renaming](031-sidebar-and-settings.md) | done | 2026-12-26 | Accepted after R3; joins 1.5.0; R3-A → F15 |
-| P32 | [Pages: screen sizes and version history](032-board-tools.md) | draft | 2026-12-26 | Decisions only; steps next, when the owner starts it |
+| P32 | [Pages: screen sizes and version history](032-board-tools.md) | ready | 2026-12-27 | For web pages shown with `--page`; also board themes; joins 1.5.0 |
 | P33 | [Share a copy, and open a dropped page](033-share-and-drop.md) | draft | 2026-12-26 | Decisions only; steps after P32 |
 
 ## Ideas
@@ -55,3 +55,4 @@ Status board for this repository. One plan is `in progress` at a time. Statuses:
 - F13 If `pass.yaml` becomes invalid while a pass with `files` is open, Open folder uses the pass folder until the next `dfd show`, although the header still names the Files folder (P30-R1-C).
 - F14 The title bar follows a theme change while the window is open. Needs a DFShell way to update caption colours after launch (P31-Q18).
 - F15 Rows in All boards end 15 px left of the Recent cards above them (P31-R3-A).
+- F16 Show a page from a running development server (a localhost address) with versions and screen sizes (P32).
