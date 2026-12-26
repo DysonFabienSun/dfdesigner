@@ -779,8 +779,12 @@ button, .pass-link { border-radius: var(--dfs-radius); }
 .sort-switch { display: flex; background: var(--dfs-night-c2); border-radius: 2px; }
 .sort-switch button { border: 0; padding: 3px 8px; background: transparent; font-size: 13px; }
 .sort-switch button[aria-pressed=true] { background: var(--dfs-night-c3); }
-.show-more { display: block; width: 100%; padding: 6px 12px; border: 0; background: transparent; color: var(--dfs-lead); text-align: start; font-size: 13px; }
-.show-more { position: relative; z-index: 2; background: var(--dfs-night-c1); }
+/* The last row of a list, so it lines up with the board names and the coloured band runs past it. */
+.show-more { display: flex; align-items: center; gap: 8px; box-sizing: border-box; width: 100%; min-height: 28px; padding: 5px 8px 5px 30px; border: 0; background: transparent; color: var(--dfs-night-muted); text-align: start; font-size: 13px; line-height: 18px; }
+.project .show-more { width: calc(100% - 14px); margin: 4px 0 0 14px; padding-inline-start: 12px; border-radius: 0 var(--dfs-radius) var(--dfs-radius) 0; }
+.show-more:hover, .show-more:focus-visible { background: var(--dfs-night-c2); color: var(--dfs-night-text); }
+.show-more::after { content: ''; width: 5px; height: 5px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
+.show-more.expanded::after { transform: translateY(1px) rotate(225deg); }
 .time-project { max-width: 35%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--project-text, var(--dfs-night-text2)); font-weight: 600; }
 
 body { grid-template-columns: var(--sidebar-width, 300px) 2px minmax(0, 1fr); }

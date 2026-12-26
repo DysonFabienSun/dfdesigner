@@ -80,6 +80,8 @@ function expansionButton(key, total, shown, redraw) {
   const button = localized(element('button', 'show-more'), node => {
     node.textContent = expanded ? t('showFewer') : t('moreBoards', { count: total - shown });
   });
+  button.classList.toggle('expanded', expanded);
+  button.setAttribute('aria-expanded', expanded);
   button.onclick = () => {
     if (expanded) sessionExpanded.delete(key);
     else sessionExpanded.add(key);
