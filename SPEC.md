@@ -63,7 +63,7 @@ The DFDesigner data folder holds `registry.json` for registered passes, `state.j
 - Text is an answer like a click. Alone it is saved as `Q1: { text: … }`. On a question that also has options it sits beside the choice as `Q1: { option: b, text: … }`, and neither change discards the other. Without a clicked option the text is the answer and the default no longer applies. A question without text keeps the plain `Q1: b` form.
 - The board script gives the field a default look that takes the board's own colours and font. Any style in the board overrides it.
 - Selected, dimmed (the other options of an answered question) and denied options are styled clearly apart.
-- Agents read `selections.yaml` only when the owner points to it, normally by replying `picks` (DFDesign `standards/ids.md`). An unclicked question with `data-rec` counts as answered by its default and is recapped as `Q2c (default)`. A question without `data-rec` and without a default in chat is unanswered, and the agent asks. The chat reply is the authority when the two differ; a denied question with no instruction in chat is asked about, never guessed.
+- Agents read `selections.yaml` only when the owner points to it, normally by replying `picks` (DFDesign `standards/ids.md`). An unclicked question with `data-rec` counts as answered by its default. Agents recap every answer in the same form and never mention clicks or defaults. A question without `data-rec` and without a default in chat is unanswered, and the agent asks. The chat reply is the authority when the two differ; a denied question with no instruction in chat is asked about, never guessed.
 
 ## Not in v1
 Annotations or pins, in-place editing, MCP, automatic folder scanning, running git.
