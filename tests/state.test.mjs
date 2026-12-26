@@ -14,7 +14,7 @@ async function fixture(t) {
 
 test('new and legacy sidebar state default to an empty order', async t => {
   const { state, file } = await fixture(t);
-  const empty = { starred: [], hidden: [], expanded: [], collapsed: [], order: [], header: 'expanded', language: 'system', theme: 'dark', sort: 'project', recentCount: 5, sidebarWidth: 300 };
+  const empty = { starred: [], hidden: [], expanded: [], collapsed: [], order: [], header: 'expanded', language: 'system', screenSizes: true, versionHistory: true, theme: 'dark', sort: 'project', recentCount: 5, sidebarWidth: 300 };
   assert.deepEqual(await state.read(), empty);
   await writeFile(file, JSON.stringify({ starred: ['p1'], hidden: [], expanded: [], collapsed: ['project:One'] }));
   assert.deepEqual(await state.read(), { ...empty, starred: ['p1'], collapsed: ['project:One'] });
@@ -42,7 +42,7 @@ test('trims and deduplicates order while set fields still persist', async t => {
     state.set('hidden', 'p2', false),
   ]);
   assert.equal(await state.set('order', 'Two', true), null);
-  const saved = { starred: ['p1'], hidden: [], expanded: ['project:One'], collapsed: ['project:Two'], order: ['Two', 'One', 'one'], header: 'expanded', language: 'system', theme: 'dark', sort: 'project', recentCount: 5, sidebarWidth: 300 };
+  const saved = { starred: ['p1'], hidden: [], expanded: ['project:One'], collapsed: ['project:Two'], order: ['Two', 'One', 'one'], header: 'expanded', language: 'system', screenSizes: true, versionHistory: true, theme: 'dark', sort: 'project', recentCount: 5, sidebarWidth: 300 };
   assert.deepEqual(JSON.parse(await readFile(file, 'utf8')), saved);
   assert.deepEqual(await state.read(), saved);
 });
@@ -57,7 +57,7 @@ test('stores the header fold, reads unknown values as expanded and keeps other f
   assert.deepEqual(JSON.parse(await readFile(file, 'utf8')), legacy);
 
   await state.setHeader('compact');
-  assert.deepEqual(JSON.parse(await readFile(file, 'utf8')), { ...legacy, header: 'compact', language: 'system', theme: 'dark', sort: 'project', recentCount: 5, sidebarWidth: 300 });
+  assert.deepEqual(JSON.parse(await readFile(file, 'utf8')), { ...legacy, header: 'compact', language: 'system', screenSizes: true, versionHistory: true, theme: 'dark', sort: 'project', recentCount: 5, sidebarWidth: 300 });
   await state.set('starred', 'p3', true);
   assert.equal((await state.read()).header, 'compact');
   assert.deepEqual((await state.setHeader('expanded')).starred, ['p1', 'p3']);
@@ -81,10 +81,10 @@ test('stores the language and reads unknown values as system', async t => {
 
 test('validates and persists sidebar preferences with safe legacy defaults', async t => {
   const { state, file } = await fixture(t);
-  const values = { theme: 'light', sort: 'time', recentCount: 20, sidebarWidth: 520 };
+  const values = { screenSizes: false, versionHistory: false, theme: 'light', sort: 'time', recentCount: 20, sidebarWidth: 520 };
   for (const [field, value] of Object.entries(values)) await state.setPreference(field, value);
   for (const [field, value] of Object.entries(values)) assert.equal((await state.read())[field], value);
-  for (const [field, value] of [['theme', 'blue'], ['sort', 1], ['recentCount', 0],
+  for (const [field, value] of [['theme', 'blue'], ['screenSizes', 'false'], ['versionHistory', 0], ['sort', 1], ['recentCount', 0],
     ['recentCount', 21], ['recentCount', 1.5], ['sidebarWidth', 239], ['sidebarWidth', 521]]) {
     assert.equal(await state.setPreference(field, value), null);
   }

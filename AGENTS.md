@@ -26,7 +26,7 @@ Local viewer for design passes (HTML, PNG, GIF, video) that agents send with `df
 
 ## Localization
 Follow the `dfs-localization` zh-CN rules. Terms here:
-- pass → 设计稿 (counted 份) · board → 画板 · viewer → 查看器 · agent → 智能体 · skill → 技能
+- pass → 设计稿 (counted 份) · board → 画板 · page → 网页 · viewer → 查看器 · agent → 智能体 · skill → 技能
 - option → 选项 · deny → 都不合适 (not 否决, too heavy) · default → 默认选项 · snapshot → 快照
 - header → 标题栏 · sidebar → 侧边栏 · grid → 总览 · star → 星标
 - click → 点击 · DFShell is a 小工具, never 小程序 (WeChat mini program)

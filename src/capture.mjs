@@ -4,8 +4,9 @@ import path from 'node:path';
 import { DATA_DIR } from './config.mjs';
 import { BROWSER } from './browser.mjs';
 import { parseDeclaredWidth } from './ui/fit-hint.js';
+import { scrollForAssets } from './page-assets.mjs';
 
-function connect(browser, signal) {
+function connect(browser, signal, onEvent) {
   const input = browser.stdio[3];
   const output = browser.stdio[4].setEncoding('utf8');
   const pending = new Map();
@@ -28,6 +29,7 @@ function connect(browser, signal) {
     while ((end = buffer.indexOf('\0')) !== -1) {
       const reply = JSON.parse(buffer.slice(0, end));
       buffer = buffer.slice(end + 1);
+      if (reply.method) onEvent?.(reply);
       const request = pending.get(reply.id);
       if (!request) continue;
       pending.delete(reply.id);
@@ -46,17 +48,45 @@ function connect(browser, signal) {
   };
 }
 
-async function capturePage(command, url, expression) {
+async function capturePage(command, url, expression, recording) {
   const { targetInfos } = await command('Target.getTargets');
   const target = targetInfos.find(info => info.type === 'page');
   const targetId = target?.targetId ?? (await command('Target.createTarget', { url: 'about:blank' })).targetId;
   const { sessionId } = await command('Target.attachToTarget', { targetId, flatten: true });
   const send = (method, params) => command(method, params, sessionId);
-  const setWidth = width => send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+  const setSize = (width, height = 900) => send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
   const settle = 'new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))';
-  await setWidth(1440);
+  if (recording) await send('Network.enable');
+  if (recording) await setSize(390, 844);
+  else await setSize(1440);
   const navigation = await send('Page.navigate', { url });
   if (navigation.errorText) throw new Error(navigation.errorText);
+  if (recording) {
+    const evaluate = async expression => {
+      const result = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+      if (result.exceptionDetails) throw new Error('Page evaluation failed');
+      return result.result.value;
+    };
+    await evaluate(`(async () => {
+      if (location.href !== ${JSON.stringify(url)}) throw new Error('Page did not load');
+      if (document.readyState === 'loading') {
+        await new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, { once: true }));
+      }
+      await Promise.race([document.fonts.ready, new Promise(resolve => setTimeout(resolve, 150))]);
+      await ${settle};
+    })()`);
+    recording.clipped(await evaluate(expression));
+    recording.assets(await evaluate(recording.assetExpression));
+    await evaluate(`(${scrollForAssets})()`);
+    for (const [width, height] of [[820, 1180], [1440, 900], [1920, 1080]]) {
+      await setSize(width, height);
+      await evaluate(settle);
+      recording.assets(await evaluate(recording.assetExpression));
+    }
+    await recording.settle();
+    recording.assets(await evaluate(recording.assetExpression));
+    return;
+  }
   const loaded = await send('Runtime.evaluate', {
     expression: `(async () => {
       if (location.href !== ${JSON.stringify(url)}) throw new Error('Board did not load');
@@ -78,7 +108,7 @@ async function capturePage(command, url, expression) {
   }
   const declared = parseDeclaredWidth(loaded.result.value);
   if (declared > 1440) {
-    await setWidth(declared);
+    await setSize(declared);
     const resized = await send('Runtime.evaluate', { expression: settle, awaitPromise: true });
     if (resized.exceptionDetails) throw new Error('Board did not finish resizing');
   }
@@ -86,21 +116,24 @@ async function capturePage(command, url, expression) {
   return Buffer.from(data, 'base64');
 }
 
-export async function capture(url, shutdown, expression) {
+export async function capture(url, shutdown, expression, recording) {
   shutdown.throwIfAborted();
-  const profile = expression ? await mkdtemp(path.join(DATA_DIR, 'picks-profile-')) : path.join(DATA_DIR, 'ego-headless-profile');
+  const profile = expression ? await mkdtemp(path.join(process.env.DFS_TEST_TEMP || DATA_DIR, 'capture-profile-')) : path.join(DATA_DIR, 'ego-headless-profile');
   const browser = spawn(BROWSER, [
     '--headless=new', '--disable-gpu', '--remote-debugging-pipe',
     '--user-data-dir=' + profile, 'about:blank',
   ], { windowsHide: true, stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
 
   const exited = new Promise(resolve => browser.once('close', resolve));
-  const command = connect(browser, AbortSignal.any([shutdown, AbortSignal.timeout(12000)]));
+  const command = connect(browser, AbortSignal.any([shutdown, AbortSignal.timeout(12000)]), recording?.onEvent);
   try {
-    return await capturePage(command, url, expression);
+    return await capturePage(command, url, expression, recording);
   } finally {
     browser.kill();
-    await exited;
-    if (expression) await rm(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    const cleanup = exited.then(() => expression && rm(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
+    if (recording && shutdown.aborted) {
+      // Keep the save reserve available while a stalled renderer releases its profile.
+      cleanup.catch(error => console.warn('Could not remove capture profile:', error.message));
+    } else await cleanup;
   }
 }

@@ -2,13 +2,26 @@ import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import test from 'node:test';
-import { createRegistry, passId } from '../src/registry.mjs';
+import { createRegistry, isPage, passId } from '../src/registry.mjs';
 
 test('uses the same id for normalized paths regardless of case', () => {
   assert.equal(passId('D:/Passes/Board'), passId('d:\\passes\\..\\passes\\board'));
 });
 
 const roots = { projects: 'D:/Projects', gp: 'D:/GP', art: 'D:/Art' };
+
+test('remembers a page and gives the owner’s choice priority over shows', async t => {
+  const { registry } = await fixture(t);
+  const folder = 'D:/Projects/Example/Page';
+  const { id } = await registry.register(folder, roots);
+  assert.equal(isPage(await registry.get(id, roots)), false);
+  assert.equal(isPage(await registry.register(folder, roots, {}, undefined, undefined, true)), true);
+  assert.equal(isPage(await registry.register(folder, roots)), true);
+  await registry.setPage(id, false);
+  assert.equal(isPage(await registry.register(folder, roots, {}, undefined, undefined, true)), false);
+  await registry.setPage(id, true);
+  assert.equal(isPage(await registry.register(folder, roots)), true);
+});
 
 async function fixture(t) {
   const scratch = path.resolve('.scratch/2026-12-09-001');

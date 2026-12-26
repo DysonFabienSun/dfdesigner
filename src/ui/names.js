@@ -2,7 +2,7 @@ import { currentLanguage, t } from './i18n.js';
 
 export function boardName(pass) {
   const name = displayName(pass.title);
-  return { ...name, text: pass.ownerTitle || name.text, tag: pass.ownerTitle ? pass.ownerTag ?? name.tag : name.tag };
+  return { ...name, text: pass.ownerTitle || name.text, tag: pass.pageTag ?? (pass.ownerTitle ? pass.ownerTag ?? name.tag : name.tag) };
 }
 
 export const APPS = {

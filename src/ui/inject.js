@@ -1,7 +1,107 @@
 (() => {
   if (window.parent === window) return;
-  const viewerOrigin = new URL(document.currentScript.src).origin;
-  const send = (type, values = {}) => window.parent.postMessage({ type, ...values }, viewerOrigin);
+  const script = new URL(document.currentScript.src);
+  const viewerOrigin = script.origin;
+  const load = script.searchParams.get('load');
+  const send = (type, values = {}) => window.parent.postMessage({ type, load, ...values }, viewerOrigin);
+  const readOnly = script.searchParams.has('archive');
+  const optionSelector = '[data-q][data-opt]';
+  const textSelector = 'textarea[data-q][data-text], input[data-q][data-text]';
+  const rootScroller = () => document.scrollingElement;
+  const maxScroll = node => Math.max(0, node.scrollHeight - node.clientHeight);
+  const scrollPath = node => {
+    if (node === rootScroller()) return '';
+    if (node.id) return '#' + CSS.escape(node.id);
+    const parts = [];
+    for (; node && node !== document.body; node = node.parentElement) {
+      const index = Array.prototype.indexOf.call(node.parentElement.children, node);
+      parts.unshift(':nth-child(' + (index + 1) + ')');
+    }
+    return 'body' + (parts.length ? ' > ' + parts.join(' > ') : '');
+  };
+  const notifyScrolled = node => send('dfd-scroll', {
+    x: node.scrollLeft, y: node.scrollTop, target: scrollPath(node),
+    maxY: maxScroll(node),
+  });
+  let scrollTarget;
+  let pendingScroll;
+  let userInteracted = false;
+  let animation;
+  const reveal = finished => send('dfd-scroll-restored', { finished });
+  function cancelRestore() {
+    userInteracted = true;
+    cancelAnimationFrame(animation);
+    if (pendingScroll) {
+      pendingScroll = undefined;
+      reveal(true);
+    }
+  }
+  for (const type of ['wheel', 'pointerdown', 'touchstart', 'keydown', 'beforeinput']) {
+    window.addEventListener(type, event => { if (event.isTrusted) cancelRestore(); }, { capture: true, passive: true });
+  }
+  document.addEventListener('scroll', event => {
+    const root = rootScroller();
+    const node = event.target === document ? root : event.target;
+    if (!(node instanceof Element) || (node !== root && maxScroll(root))) return;
+    scrollTarget = node;
+    notifyScrolled(node);
+  }, { capture: true, passive: true });
+  function moveScroll({ x, y, target }) {
+    const node = target ? document.querySelector(target) : rootScroller();
+    if (node) {
+      scrollTarget = node;
+      node.scrollTo({ left: x, top: y, behavior: 'instant' });
+    }
+    return node;
+  }
+  function restoreScroll(position) {
+    if (userInteracted) return reveal(true);
+    pendingScroll = position;
+    const deadline = performance.now() + 2000;
+    let shown = false;
+    const tick = () => {
+      const node = moveScroll(position);
+      const finished = performance.now() >= deadline;
+      if (finished || (!shown && node && (Math.abs(node.scrollTop - position.y) <= 2 || document.readyState === 'complete'))) {
+        reveal(finished);
+        shown = true;
+      }
+      if (finished) {
+        pendingScroll = undefined;
+        if (node) notifyScrolled(node);
+      } else animation = requestAnimationFrame(tick);
+    };
+    tick();
+  }
+  if (readOnly || script.searchParams.has('page')) {
+    document.addEventListener('keydown', event => {
+      if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey ||
+          event.target?.closest?.('input:not([type=checkbox]):not([type=radio]),textarea,[contenteditable],select,[role=textbox]')) return;
+      const direction = event.code === 'BracketLeft' ? -1 : event.code === 'BracketRight' ? 1 : 0;
+      if (direction) send('dfd-step', { direction });
+    });
+  }
+  if (readOnly) {
+    const block = event => {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    };
+    window.navigation?.addEventListener('navigate', event => {
+      if (!event.destination.sameDocument || event.downloadRequest != null) event.preventDefault();
+    });
+    for (const type of ['click', 'auxclick']) {
+      window.addEventListener(type, event => {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+        const link = target.closest('a[href],area[href]');
+        if (target.closest(optionSelector) || (link && (!link.getAttribute('href').startsWith('#') || link.hasAttribute('download')))) block(event);
+      }, true);
+    }
+    for (const type of ['beforeinput', 'drop']) {
+      window.addEventListener(type, event => { if (event.target.closest?.(textSelector)) block(event); }, true);
+    }
+    window.addEventListener('submit', block, true);
+  }
 
   document.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
@@ -10,8 +110,6 @@
     else send('dfd-escape');
   });
 
-  const optionSelector = '[data-q][data-opt]';
-  const textSelector = 'textarea[data-q][data-text], input[data-q][data-text]';
   let selections = {};
   const answer = q => {
     const saved = Object.hasOwn(selections, q) ? selections[q] : {};
@@ -24,6 +122,7 @@
   let labels = { saved: 'Saved', notSaved: 'Not saved. Copy this text before leaving.' };
 
   function saveText(field) {
+    if (readOnly) return;
     const { q } = field.dataset;
     clearTimeout(textTimers.get(q));
     textTimers.delete(q);
@@ -31,6 +130,7 @@
   }
 
   function typed(event) {
+    if (readOnly) return;
     const field = event.target;
     // Wait for the input method to finish a word, so half-typed pinyin is never saved.
     if (!(field instanceof Element) || !field.matches(textSelector) || event.isComposing) return;
@@ -57,6 +157,7 @@
 
   function applyText() {
     for (const field of document.querySelectorAll(textSelector)) {
+      if (readOnly) field.readOnly = true;
       const { q } = field.dataset;
       const { text = '' } = answer(q);
       if (unsaved.get(q)?.trim() === text) {
@@ -228,7 +329,15 @@
     }
     window.addEventListener('message', event => {
       if (event.source !== window.parent || event.origin !== viewerOrigin) return;
-      if (event.data?.type === 'dfd-selections') {
+      if (event.data?.type === 'dfd-theme' && ['light', 'dark'].includes(event.data.theme)) {
+        document.documentElement.dataset.dfdTheme = event.data.theme;
+      } else if (event.data?.type === 'dfd-restore-scroll') {
+        restoreScroll(event.data);
+      } else if (event.data?.type === 'dfd-cancel-scroll') {
+        cancelRestore();
+      } else if (event.data?.type === 'dfd-scroll-to') {
+        moveScroll(event.data);
+      } else if (event.data?.type === 'dfd-selections') {
         selections = event.data.selections;
         labels = event.data.labels ?? labels;
         applySelections();
@@ -248,6 +357,7 @@
       }
     });
     function pick(event) {
+      if (readOnly) return;
       if (!(event.target instanceof Element) || event.target.closest(textSelector)) return;
       const option = event.target.closest(optionSelector);
       if (!option) return;
@@ -281,7 +391,7 @@
     window.addEventListener('click', openExternal);
     window.addEventListener('auxclick', openExternal);
     applySelections();
-    send('dfd-restore');
+    send('dfd-restore', { maxY: maxScroll(scrollTarget ?? rootScroller()) });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });

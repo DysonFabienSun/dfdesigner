@@ -44,6 +44,7 @@ Your agent normally runs these. Run them from the DFDesigner folder.
 | Command | What it does |
 |---|---|
 | `node bin/dfd.mjs show "C:\path\to\folder"` | Show a folder, or one file in it |
+| `node bin/dfd.mjs show "C:\path\to\folder" --page` | Show a website and save its version |
 | `node bin/dfd.mjs open` | Open the viewer, and restart it after an update |
 | `node bin/dfd.mjs picks "C:\path\to\folder"` | Print final board answers |
 | `node bin/dfd.mjs stop` | Stop the background server |
@@ -81,6 +82,16 @@ items:
 ```
 
 Use **Open in Explorer** or **Copy folder path** in either header mode. Both use the `files` folder when set and the pass folder otherwise. The [skill](skills/dfdesigner/SKILL.md) teaches your agent how to hand over finished files. [SPEC.md](SPEC.md) describes the full behaviour.
+
+## Review a web page
+
+Show the page from the same folder as it changes. The folder needs one HTML file. Use `--page` on the first show, or right-click the board and select **Treat as a page**.
+
+The bar above the page switches between Fill, Phone, Tablet, Laptop and 16:9. Rotate swaps the dimensions of a fixed size. Use the version arrows or `[` and `]` to step through changes, or drag the slider in **Compare with latest**. Older versions show their saved picks and are read-only.
+
+The gear opens **Board tools**, where you can hide the screen sizes or version controls. New versions still save while the controls are hidden.
+
+Updates to an open board or page keep your scroll position and viewer controls in place.
 
 ## Settings
 

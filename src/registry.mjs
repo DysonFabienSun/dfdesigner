@@ -59,6 +59,17 @@ export function createRegistry(dataDir) {
 
   return {
     list,
+    setPage(id, enabled) {
+      if (typeof enabled !== 'boolean') return Promise.resolve(null);
+      return enqueue(async () => {
+        const registry = await read();
+        const pass = registry.passes.find(pass => pass.id === id);
+        if (!pass) return null;
+        pass.ownerPage = enabled;
+        await writeAtomic(file, JSON.stringify(registry, null, 2) + '\n');
+        return pass;
+      });
+    },
     rename(id, name) {
       if (typeof name !== 'string' || (name.trim() && !validProjectName(name))) return Promise.resolve(null);
       return enqueue(async () => {
@@ -86,7 +97,7 @@ export function createRegistry(dataDir) {
       const explorer = passes.find(pass => pass.id === id)?.explorer;
       return explorer?.item === item ? explorer : undefined;
     },
-    register(folder, roots, overrides = {}, now = new Date(), explorer) {
+    register(folder, roots, overrides = {}, now = new Date(), explorer, page) {
       return enqueue(async () => {
         const [registry, apps] = await Promise.all([read(), readApps(dataDir)]);
         registry.passes = registry.passes.map(storedPass);
@@ -103,6 +114,7 @@ export function createRegistry(dataDir) {
         };
 
         if (explorer !== undefined) pass.explorer = explorer;
+        if (page === true) pass.page = true;
         if (existing) Object.assign(existing, pass);
         else registry.passes.push(pass);
         await writeAtomic(file, JSON.stringify(registry, null, 2) + '\n');
@@ -110,4 +122,8 @@ export function createRegistry(dataDir) {
       });
     },
   };
+}
+
+export function isPage(pass) {
+  return (pass?.ownerPage ?? pass?.page) === true;
 }

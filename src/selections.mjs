@@ -49,6 +49,14 @@ export async function getSelections(folder, item) {
   return plain((await read(folder)).get(item) ?? new Map());
 }
 
+export function clearSelections(folder, item) {
+  return editRecords(folder, records => {
+    if (!records.has(item)) return false;
+    records.delete(item);
+    return true;
+  });
+}
+
 export function toggleSelection(folder, item, question, option, keepDefault = false) {
   return update(folder, item, question, answer => ({
     ...answer,
@@ -61,12 +69,7 @@ export function setText(folder, item, question, text) {
 }
 
 function update(folder, item, question, change) {
-  const key = path.resolve(folder).toLowerCase();
-  if (!queues.has(key)) queues.set(key, { enqueue: createQueue(), pending: 0 });
-  const queue = queues.get(key);
-  queue.pending++;
-  return queue.enqueue(async () => {
-    const records = await read(folder);
+  return editRecords(folder, records => {
     const questions = records.get(item) ?? new Map();
     const saved = questions.get(question);
     const { option, text } = change(saved instanceof Map ? Object.fromEntries(saved) : { option: saved });
@@ -75,10 +78,24 @@ function update(folder, item, question, change) {
     else questions.delete(question);
     if (questions.size) records.set(item, questions);
     else records.delete(item);
-    records.delete('updated');
-    const next = new Map([['updated', timestamp(new Date())], ...records]);
-    await writeAtomic(path.join(folder, 'selections.yaml'), comment + stringify(next));
     return plain(questions);
+  });
+}
+
+function editRecords(folder, edit) {
+  const key = path.resolve(folder).toLowerCase();
+  if (!queues.has(key)) queues.set(key, { enqueue: createQueue(), pending: 0 });
+  const queue = queues.get(key);
+  queue.pending++;
+  return queue.enqueue(async () => {
+    const records = await read(folder);
+    const result = edit(records);
+    if (result !== false) {
+      records.delete('updated');
+      const next = new Map([['updated', timestamp(new Date())], ...records]);
+      await writeAtomic(path.join(folder, 'selections.yaml'), comment + stringify(next));
+    }
+    return result;
   }).finally(() => {
     if (--queue.pending === 0) queues.delete(key);
   });

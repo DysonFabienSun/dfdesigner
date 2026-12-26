@@ -124,7 +124,7 @@ function inside(folder, file) {
   return relative && relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative);
 }
 
-export async function safePassFile(folder, encodedPath) {
+export function passPath(folder, encodedPath) {
   let relative;
   try {
     relative = decodeURIComponent(encodedPath).replaceAll('\\', '/');
@@ -134,10 +134,16 @@ export async function safePassFile(folder, encodedPath) {
   if (relative.startsWith('/') || relative.includes(':') || relative.includes('\0')) return { status: 403 };
   const file = path.resolve(folder, relative);
   if (!inside(folder, file)) return { status: 403 };
+  return { status: 200, path: file };
+}
+
+export async function safePassFile(folder, encodedPath) {
+  const file = passPath(folder, encodedPath);
+  if (file.status !== 200) return file;
 
   try {
     const root = await realpath(folder);
-    const resolved = await realpath(file);
+    const resolved = await realpath(file.path);
     if (!inside(root, resolved)) return { status: 403 };
     const stats = await stat(resolved);
     return stats.isFile() ? { status: 200, path: resolved, size: stats.size } : { status: 404 };
@@ -147,8 +153,22 @@ export async function safePassFile(folder, encodedPath) {
   }
 }
 
-export function injectScript(html) {
-  const script = `<script src="${URL_BASE}/inject.js"></script>`;
+export function injectScript(html, theme, { load, page, readOnly } = {}) {
+  if (theme === 'dark' || theme === 'light') {
+    const attribute = ` data-dfd-theme="${theme}"`;
+    const opening = /^((?:\s|<!--[^]*?-->|<!doctype[^>]*>)*)<html\b((?:"[^"]*"|'[^']*'|[^'"<>])*)>/i;
+    if (opening.test(html)) {
+      html = html.replace(opening, (_, before, attributes) =>
+        before + '<html' + attribute + attributes.replace(/\sdata-dfd-theme(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?/i, '') + '>');
+    } else {
+      html = html.replace(/^((?:\s|<!--[^]*?-->|<!doctype[^>]*>)*)/i, '$1<html' + attribute + '>');
+    }
+  }
+  const params = new URLSearchParams();
+  if (load) params.set('load', load);
+  if (page) params.set('page', '1');
+  if (readOnly) params.set('archive', '1');
+  const script = `<script src="${URL_BASE}/inject.js${params.size ? '?' + params.toString().replaceAll('&', '&amp;') : ''}"></script>`;
   if (/<\/body\s*>/i.test(html)) return html.replace(/<\/body\s*>/i, closing => script + closing);
   return html + script;
 }
@@ -161,13 +181,14 @@ function byteRange(header, size) {
   return start <= end ? { start, end } : null;
 }
 
-export async function servePassFile(request, response, folder, relative, mediaOnly) {
-  const file = await safePassFile(folder, relative);
+export async function servePassFile(request, response, folder, relative, mediaOnly, { archived, theme, readOnly } = {}) {
+  const checked = passPath(folder, relative);
+  const file = checked.status !== 200 ? checked : archived ?? await safePassFile(folder, relative);
   if (file.status !== 200) {
     response.writeHead(file.status);
     return response.end();
   }
-  const extension = path.extname(file.path).toLowerCase();
+  const extension = path.extname(checked.path).toLowerCase();
   const [kind, mediaType] = mediaTypes.get(extension) ?? [];
   if (mediaOnly && kind !== 'image' && kind !== 'video') {
     response.writeHead(404);
@@ -180,7 +201,12 @@ export async function servePassFile(request, response, folder, relative, mediaOn
   };
   if (mediaOnly && extension === '.svg') headers['Content-Security-Policy'] = 'sandbox';
   if (kind === 'html') {
-    const body = injectScript(await readFile(file.path, 'utf8'));
+    const query = new URL(request.url, URL_BASE).searchParams;
+    const load = query.get('dfd-load');
+    const body = injectScript(await readFile(file.path, 'utf8'), await theme?.(), {
+      load: /^[a-f0-9-]{36}$/.test(load) ? load : undefined, page: query.has('dfd-page'), readOnly,
+    });
+    if (readOnly) headers['Content-Security-Policy'] = "form-action 'none'";
     response.writeHead(200, headers);
     return response.end(request.method === 'HEAD' ? undefined : body);
   }

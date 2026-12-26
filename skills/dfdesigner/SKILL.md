@@ -17,6 +17,12 @@ DFDesigner, DFD (or `dfd`) for short, is a local viewer for design passes. Run t
 - Use `dfd open` to open or focus the viewer and start or restart its server as needed. Use `dfd stop` to stop the server. When the owner needs to restart the viewer after code changes, point them to the DFDesigner Start menu shortcut, which runs `dfd open`.
 - Use `dfd guide` when the owner asks for the guide or how DFD works. It opens the guide in their language. Its sample website is only practice, so don't ask for `picks` on it or act on them.
 
+## Show a web page
+
+- Use `dfd show <folder> --page` for the web page itself. Keep updating that one folder and use exactly one HTML file. Use the viewer's screen sizes for phone and tablet. Keep option boards and boards with screenshots under the ordinary `dfd show` command.
+- Use `--tag D4b` when a revision needs a particular tag. Showing the same latest tag updates it. A new tag saves a new version with empty picks. Check the show reply for the saved tag and any content cut off at 390 px.
+- The owner can mark a board as a page or switch it back. Their choice persists.
+
 ## Hand over finished files
 
 Keep drafts in a pass. Put the finished files together in the folder where they will be used, with only those files in it. Run `dfd show <finished-folder>` on that folder directly. Large build folders, such as sets of icon frames, get a board instead.
@@ -28,6 +34,16 @@ If a board presents the finished files, set `files` in its `pass.yaml` to their 
 `dfd show` prints a line such as `In the sidebar: Recipes › Card layout · D6`. Whenever you mention a pass in chat, use its name and tag exactly as that line gives them, for example **Card layout · D6**. Don't call it only "the board", "the results page" or a name the sidebar doesn't show. Give every pass you mention in the same reply its own name and tag, and keep a tag unique within its subject: a revision of D6 is D6b.
 
 ## Board starters
+
+DFDesigner sets `data-dfd-theme` on the HTML root before styles apply and updates it while the board is open. Keep the board dark by default for opening it outside DFDesigner. Apply the theme to the board's surroundings. The design preview keeps its own palette, and a light and dark design can show both versions or offer a switch.
+
+```css
+:root { --board-bg: #0b0e13; }
+:root[data-dfd-theme="light"] {
+  --board-bg: #f6f8fa;
+}
+body { background: var(--board-bg); }
+```
 
 Copy `reference/board-questions.html` when choices should run down the page. Copy `reference/board-preview.html` when a large preview should stay beside a side panel. Replace the neutral sample content, keep native buttons, and retain the short interaction hint. Write the board, the hint included, in the language you use with the owner, and set `lang` on the page to match. New boards do not label or badge the default option as recommended.
 

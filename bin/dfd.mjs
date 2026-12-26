@@ -13,7 +13,7 @@ import { sidebarPlace } from '../src/ui/names.js';
 import { serverAction, sourceVersion } from '../src/version.mjs';
 import { picks } from '../src/picks.mjs';
 
-const usage = 'Usage: dfd show <folder or file> [--project NAME] [--subject NAME] [--title NAME] [--no-window] [--explorer-manifest PATH] | dfd picks <folder or file> | dfd open | dfd stop | dfd project [<name> ([--color <#RRGGBB|#RGB> [--ground <hex>]] [--icon <png> | --no-icon] [--alias <folder>]... | --clear)] | dfd language [system|en|zh-CN] | dfd guide [en|zh-CN]';
+const usage = 'Usage: dfd show <folder or file> [--page] [--tag TAG] [--project NAME] [--subject NAME] [--title NAME] [--no-window] [--explorer-manifest PATH] | dfd picks <folder or file> | dfd open | dfd stop | dfd project [<name> ([--color <#RRGGBB|#RGB> [--ground <hex>]] [--icon <png> | --no-icon] [--alias <folder>]... | --clear)] | dfd language [system|en|zh-CN] | dfd guide [en|zh-CN]';
 const portError = port => new Error(`Port ${port} is in use by a service other than DFDesigner. Set "port" in config.local.json to use another one.`);
 const timeoutError = () => new Error(`DFDesigner did not start within 5 seconds. See ${path.join(DATA_DIR, 'server.log')}.`);
 const root = fileURLToPath(new URL('../src/', import.meta.url));
@@ -135,6 +135,8 @@ async function show(args) {
       project: { type: 'string' },
       subject: { type: 'string' },
       title: { type: 'string' },
+      page: { type: 'boolean' },
+      tag: { type: 'string' },
       'no-window': { type: 'boolean' },
       'explorer-manifest': { type: 'string' },
     },
@@ -160,6 +162,7 @@ async function show(args) {
   if (manifest && response.ok && !result.explorerRegistered) {
     throw new Error('Explorer actions require a current DFDesigner server. Run dfd open and retry.');
   }
+  for (const note of result.notes ?? []) console.warn(note);
   if (result.pass) {
     // Standard output holds only the ID, which other tools read.
     console.log(result.pass.id);

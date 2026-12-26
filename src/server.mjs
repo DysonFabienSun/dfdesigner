@@ -1,11 +1,12 @@
 import { createServer } from 'node:http';
+import { addAbortListener } from 'node:events';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BOARD_PORT, BOARD_URL, DATA_DIR, ensureDataDir, HOST, PORT, readRoots, URL_BASE } from './config.mjs';
-import { createRegistry } from './registry.mjs';
+import { createRegistry, isPage, passId } from './registry.mjs';
 import { createProjects, iconFilename } from './projects.mjs';
-import { currentPassFolder, inspectPass, itemKind, passFileUrl, resolvePassFolder, safePassFile, servePassFile } from './pass.mjs';
+import { currentPassFolder, inspectPass, itemKind, passFileUrl, passPath, resolvePassFolder, safePassFile, servePassFile } from './pass.mjs';
 import { servingRoot } from './infer.mjs';
 import { createState } from './state.mjs';
 import { createItemTimes } from './items.mjs';
@@ -19,12 +20,19 @@ import { getSelections, setText, toggleSelection } from './selections.mjs';
 import { createPassWatcher } from './watch.mjs';
 import { sourceVersion } from './version.mjs';
 import { resolvedTheme } from './theme.mjs';
+import { createVersions, versionTag } from './versions.mjs';
+import { savePage } from './page-capture.mjs';
+import { createQueue } from './storage.mjs';
 
 const root = fileURLToPath(new URL('./', import.meta.url));
 const version = sourceVersion(root);
 const registry = createRegistry(DATA_DIR);
+const versions = createVersions(DATA_DIR);
+const saveVersion = createQueue();
+const pageShows = new Map();
 const projects = createProjects(DATA_DIR);
 const state = createState(DATA_DIR);
+const boardTheme = async () => resolvedTheme((await state.read()).theme);
 const itemTimes = createItemTimes(DATA_DIR);
 const shutdown = new AbortController();
 const events = createEvents(version, idle => {
@@ -57,12 +65,41 @@ async function passDetails(pass, roots) {
     item.firstSeenAt = times[item.file];
     item.url = passFileUrl(pass, roots, item.file);
     if (item.kind !== 'html') continue;
-    item.url = BOARD_URL + item.url;
+    item.url = BOARD_URL + item.url + (isPage(pass) && details.items.filter(value => value.kind === 'html').length === 1 ? '?dfd-page' : '');
     const file = item.file + '.png';
     const snapshot = await safePassFile(pass.path, '.dfd/snapshots/' + encodeURIComponent(file));
     if (snapshot.status === 200) item.snapshot = passFileUrl(pass, roots, '.dfd', 'snapshots', file);
   }
-  return { ...pass, ...details };
+  return { ...await pageDetails(pass, details.items), ...details };
+}
+
+async function pageDetails(pass, items, includeVersions = true) {
+  const canBePage = items.filter(item => item.kind === 'html').length === 1;
+  const page = canBePage && isPage(pass);
+  const history = page ? await versions.list(pass.id) : [];
+  return { ...pass, canBePage, page, pageTag: history.at(-1)?.tag,
+    versions: includeVersions && page ? history.map(({ id, tag, savedAt }) => ({ id, tag, savedAt })) : undefined };
+}
+
+async function recordPage(pass, roots, item, tag, notes) {
+  const end = performance.now() + 12000;
+  const signal = AbortSignal.any([shutdown.signal, AbortSignal.timeout(12000)]);
+  let listener;
+  try {
+    const deadline = new Promise((_, reject) => { listener = addAbortListener(signal, () => reject(signal.reason)); });
+    const result = await Promise.race([saveVersion(() => savePage(versions, pass, roots, item, tag, signal, end)), deadline]);
+    if (result.refused) return result.refused;
+    if (result.action === 'updated') notes.push(`Updated ${result.version.tag}.`);
+    if (result.action === 'saved') notes.push(`Saved ${result.version.tag} as a new version of this page.`);
+    if (result.action === 'unchanged') notes.push(`No changes to ${result.version.tag}.`);
+    if (result.partial) notes.push('The capture deadline was reached. Some files may be missing from this version.');
+    if (result.clipped.length) notes.push(`At 390 px wide, content is cut off: ${result.clipped.join(', ')}.`);
+    events.send('versions', { id: pass.id });
+  } catch (error) {
+    notes.push(`This version could not be saved: ${error.message.replace(/\.$/, '')}.`);
+  } finally {
+    listener?.[Symbol.dispose]();
+  }
 }
 
 function json(response, status, value) {
@@ -104,6 +141,17 @@ async function show(request, response) {
   const { title, items } = await inspectPass(body.folder);
   if (!items.length) return json(response, 400, { error: `No viewable files in ${body.folder}.` });
   if (title !== undefined && overrides.title === undefined) overrides.title = title;
+  const roots = await readRoots();
+  const existing = await registry.get(passId(body.folder), roots);
+  const html = items.filter(item => item.kind === 'html');
+  const pageRequested = existing?.ownerPage ?? (isPage(existing) || body.page === true);
+  const notes = body.page === true && existing?.ownerPage === false
+    ? ['The owner set this as a board, so no version was saved.'] : [];
+  if (body.tag !== undefined) {
+    if (!pageRequested) return json(response, 400, { error: '--tag needs a page. Add --page.', notes });
+    if (html.length !== 1) return json(response, 400, { error: 'Versions are off. Use one HTML file for a page.' });
+    if (!versionTag(body.tag)) return json(response, 400, { error: 'Expected a tag such as 4, D4 or D4b.' });
+  }
   let explorer;
   if (body.explorer !== undefined) {
     if (request.headers.origin !== undefined || request.headers['sec-fetch-site'] !== undefined) {
@@ -118,7 +166,25 @@ async function show(request, response) {
       return json(response, 400, { error: error.message });
     }
   }
-  const pass = await registry.register(body.folder, await readRoots(), overrides, undefined, explorer);
+  const register = async () => {
+    if (body.tag !== undefined) {
+      const error = await versions.tagRefusal(passId(body.folder), body.tag);
+      if (error) return json(response, 409, { error, notes });
+    }
+    return registerShow(response, body, roots, overrides, items, html, explorer, notes);
+  };
+  if (!pageRequested || html.length !== 1) return register();
+  const id = passId(body.folder);
+  const running = (pageShows.get(id) ?? Promise.resolve()).then(register);
+  const tail = running.catch(() => {});
+  pageShows.set(id, tail);
+  return running.finally(() => { if (pageShows.get(id) === tail) pageShows.delete(id); });
+}
+
+async function registerShow(response, body, roots, overrides, items, html, explorer, notes) {
+  const pass = await registry.register(body.folder, roots, overrides, undefined, explorer, body.page);
+  const page = isPage(pass) && html.length === 1;
+  if (isPage(pass) && !page) notes.push('Versions are off. Use one HTML file for a page.');
   await itemTimes.record(pass.id, pass.path, items.map(item => item.file));
   scheduleSnapshots(pass, body.noWindow || events.viewerConnected);
   if (!body.noWindow) {
@@ -126,7 +192,10 @@ async function show(request, response) {
     const error = await requestWindow({ id: pass.id, item });
     if (error) return json(response, 503, { error, pass });
   }
-  json(response, 200, { pass, explorerRegistered: explorer ? true : undefined });
+  const error = page && await recordPage(pass, roots, html[0].file, body.tag, notes);
+  if (error) return json(response, 409, { error, notes });
+  if (body.noWindow) events.send('reload', { id: pass.id });
+  json(response, 200, { pass: page ? await pageDetails(pass, items, false) : pass, notes, explorerRegistered: explorer ? true : undefined });
 }
 
 function scheduleSnapshots(pass, ready) {
@@ -158,7 +227,16 @@ async function selections(request, response, id) {
   const pass = await registry.get(id, await readRoots());
   if (!pass) return json(response, 404, { error: 'Unknown pass' });
   const body = request.method === 'POST' ? await readBody(request) : null;
-  const item = body?.item ?? new URL(request.url, URL_BASE).searchParams.get('item');
+  const query = new URL(request.url, URL_BASE).searchParams;
+  const item = body?.item ?? query.get('item');
+  const revision = body?.version ?? query.get('version');
+  if (revision) {
+    const history = isPage(pass) ? await versions.list(id) : [];
+    const version = history.find(entry => entry.id === revision && entry.item === item);
+    if (!version) return json(response, 404, { error: 'Unknown version' });
+    if (request.method !== 'GET') return json(response, 403, { error: 'Older versions are read-only.' });
+    return json(response, 200, { selections: version.picks ?? {}, readOnly: true });
+  }
   if (typeof item !== 'string' || /[\\/]/.test(item) || itemKind(item) !== 'html' ||
       (await safePassFile(pass.path, encodeURIComponent(item))).status !== 200) {
     return json(response, 400, { error: 'Expected a board file.' });
@@ -169,12 +247,14 @@ async function selections(request, response, id) {
     return json(response, 200, { selections: await getSelections(pass.path, item), explorer });
   }
   if (typeof body?.question === 'string' && typeof body.text === 'string' && body.option === undefined) {
-    return json(response, 200, { selections: await setText(pass.path, item, body.question, body.text) });
+    const write = () => setText(pass.path, item, body.question, body.text);
+    return json(response, 200, { selections: await (isPage(pass) ? saveVersion(write) : write()) });
   }
   if (typeof body?.question !== 'string' || typeof body?.option !== 'string') {
     return json(response, 400, { error: 'Expected a question and an option or text.' });
   }
-  return json(response, 200, { selections: await toggleSelection(pass.path, item, body.question, body.option, body.keepDefault === true) });
+  const write = () => toggleSelection(pass.path, item, body.question, body.option, body.keepDefault === true);
+  return json(response, 200, { selections: await (isPage(pass) ? saveVersion(write) : write()) });
 }
 
 async function passFile(request, response, pathname, mediaOnly) {
@@ -184,11 +264,38 @@ async function passFile(request, response, pathname, mediaOnly) {
   const roots = await readRoots();
   const pass = await registry.get(match[1], roots);
   if (!pass) json(response, 404, { error: 'Unknown pass' });
-  else await servePassFile(request, response, servingRoot(pass.path, roots), match[2], mediaOnly);
+  else await servePassFile(request, response, servingRoot(pass.path, roots), match[2], mediaOnly, { theme: boardTheme });
   return true;
 }
 
 async function handleBoard(request, response, pathname) {
+  const archive = /^\/v\/([a-f0-9]{12})\/([a-f0-9-]{36})\/(.*)$/.exec(pathname);
+  if (archive && ['GET', 'HEAD'].includes(request.method)) {
+    const [, id, revision, relative] = archive;
+    const roots = await readRoots();
+    const pass = await registry.get(id, roots);
+    const version = pass && isPage(pass) && (await versions.list(id)).find(entry => entry.id === revision);
+    if (!version) return json(response, 404, { error: 'Unknown version' });
+    const folder = servingRoot(pass.path, roots);
+    const target = passPath(folder, relative);
+    const current = target.status === 200 ? await safePassFile(folder, relative) : target;
+    if (current.status !== 200 && current.status !== 404) {
+      response.writeHead(current.status);
+      return response.end();
+    }
+    const key = target.status === 200
+      ? path.relative(folder, target.path).split(path.sep).map(encodeURIComponent).join('/') : '';
+    const stored = Object.hasOwn(version.files, key) && version.files[key];
+    let blob;
+    if (stored?.hash) {
+      const file = versions.blobPath(stored.hash);
+      const info = await stat(file).catch(error => {
+        if (error.code !== 'ENOENT') throw error;
+      });
+      if (info?.isFile()) blob = { status: 200, path: file, size: info.size };
+    }
+    return servePassFile(request, response, folder, relative, false, { archived: blob, theme: boardTheme, readOnly: true });
+  }
   if (!await passFile(request, response, pathname, false)) {
     json(response, 404, { error: 'Not found' });
   }
@@ -206,6 +313,33 @@ async function handle(request, response, pathname) {
   if (!boardServer.listening) return json(response, 503, { error: 'DFDesigner is starting or stopping.' });
   const selectionPath = /^\/api\/pass\/([a-f0-9]{12})\/selections$/.exec(pathname);
   if (request.method === 'POST') {
+    const pagePath = /^\/api\/pass\/([a-f0-9]{12})\/page$/.exec(pathname);
+    if (pagePath) {
+      const body = await readBody(request);
+      const roots = await readRoots();
+      const pass = await registry.get(pagePath[1], roots);
+      if (!pass) return json(response, 404, { error: 'Unknown pass' });
+      const html = (await inspectPass(pass.path)).items.filter(item => item.kind === 'html');
+      if (body?.enabled === true && html.length !== 1) {
+        return json(response, 400, { error: 'A page needs one HTML file.' });
+      }
+      const saved = await registry.setPage(pass.id, body?.enabled);
+      if (!saved) return json(response, 400, { error: 'Expected a page setting.' });
+      if (body.enabled && !(await versions.list(pass.id)).length) {
+        const notes = [];
+        await recordPage(pass, roots, html[0].file, undefined, notes);
+        if (notes[0]?.startsWith('This version could not be saved')) console.warn(notes[0]);
+      }
+      events.send('projects', {});
+      return json(response, 200, { ok: true });
+    }
+    const openedPath = /^\/api\/pass\/([a-f0-9]{12})\/opened$/.exec(pathname);
+    if (openedPath) {
+      const body = await readBody(request);
+      if (typeof body?.version !== 'string') return json(response, 400, { error: 'Expected a version ID.' });
+      await versions.markOpened(openedPath[1], body.version);
+      return json(response, 200, { ok: true });
+    }
     const renamePath = /^\/api\/pass\/([a-f0-9]{12})\/rename$/.exec(pathname);
     if (renamePath) {
       const body = await readBody(request);
@@ -302,7 +436,7 @@ async function handle(request, response, pathname) {
       const saved = body && await (body.field === 'order' ? state.setOrder(body.value)
         : body.field === 'header' ? state.setHeader(body.value)
         : body.field === 'language' ? state.setLanguage(body.value)
-        : ['theme', 'sort', 'recentCount', 'sidebarWidth'].includes(body.field) ? state.setPreference(body.field, body.value)
+        : ['theme', 'sort', 'recentCount', 'sidebarWidth', 'screenSizes', 'versionHistory'].includes(body.field) ? state.setPreference(body.field, body.value)
         : state.set(body.field, body.key, body.enabled));
       if (saved && body.field === 'language') events.send('language', { language: saved.language });
       return saved ? json(response, 200, saved) : json(response, 400, { error: 'Invalid sidebar state change.' });
@@ -331,7 +465,7 @@ async function handle(request, response, pathname) {
     if (pathname === '/api/passes') {
       const passes = await Promise.all((await registry.list(await readRoots())).map(async pass => {
         const { missing, items } = await inspectPass(pass.path).catch(() => ({ missing: true, items: [] }));
-        return { ...pass, missing, empty: !missing && !items.length };
+        return { ...await pageDetails(pass, items, false), missing, empty: !missing && !items.length };
       }));
       return json(response, 200, { passes });
     }
@@ -364,7 +498,7 @@ async function handle(request, response, pathname) {
           .replace('content="dark"', `content="${theme}"`)
           .replace('background: #0B0E13; color: #EEF2F6;', theme === 'light'
             ? 'background: #F6F8FA; color: #12181F;' : 'background: #0B0E13; color: #EEF2F6;');
-        headers['Content-Security-Policy'] = `frame-src ${BOARD_URL}/p/; frame-ancestors 'none'; object-src 'none'`;
+        headers['Content-Security-Policy'] = `frame-src ${BOARD_URL}/p/ ${BOARD_URL}/v/; frame-ancestors 'none'; object-src 'none'`;
       }
       response.writeHead(200, headers);
       return response.end(body);

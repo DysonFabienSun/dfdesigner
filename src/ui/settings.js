@@ -55,9 +55,24 @@ export function wireSettings(getState, change) {
   stepper.append(minus, count, plus);
   row.append(label, stepper);
   dialog.append(row);
+  dialog.append(heading('boardTools'));
+  const toggles = new Map();
+  for (const field of ['screenSizes', 'versionHistory']) {
+    const row = element('label', 'setting-row');
+    const description = localized(element('span'), node => {
+      node.replaceChildren(t(field), element('small', '', t(field + 'Description')));
+    });
+    const checkbox = element('input');
+    checkbox.type = 'checkbox';
+    checkbox.onchange = () => change(field, checkbox.checked);
+    row.append(description, checkbox);
+    dialog.append(row);
+    toggles.set(field, checkbox);
+  }
   document.body.append(dialog);
   function refresh() {
     const state = getState();
+    for (const [field, box] of toggles) box.checked = state[field] !== false;
     for (const [field, select] of selects) {
       select.querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', button.dataset.value === state[field]));
     }

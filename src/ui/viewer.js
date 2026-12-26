@@ -4,9 +4,20 @@ import { localized, serverText, t } from './i18n.js';
 import { closeLightbox, openLightbox } from './lightbox.js';
 import { boardName, subjectName } from './names.js';
 import { pixelScale } from './pixel-scale.js';
+import { createPageTools } from './page-tools.js';
+import { navigateFrame, restoreFrame, revealFrame } from './frame-scroll.js';
+export { restoreFrame as restorePageScroll, revealFrame };
 
 const pane = document.querySelector('#pass');
 let activeFrame;
+let viewedPass;
+let pageTools;
+let pagePreferences = {};
+
+export function setPagePreferences(state) {
+  pagePreferences = state;
+  pageTools?.apply(state);
+}
 function fitThumbnail(image) {
   const preview = image.parentElement;
   const { width, height } = preview.getBoundingClientRect();
@@ -61,6 +72,52 @@ export function boardFrame() {
   return activeFrame;
 }
 
+export function stepPage(direction) {
+  return pageTools?.history.step(direction);
+}
+
+export function pageComparison(event) {
+  return event ? pageTools?.compare.message(event) : pageTools?.compare.close();
+}
+
+export function sendBoardTheme(theme) {
+  for (const frame of pane.querySelectorAll('.board-frame,.live-preview')) {
+    frame.contentWindow?.postMessage({ type: 'dfd-theme', theme }, new URL(frame.src).origin);
+  }
+  pageTools?.compare.theme(theme);
+}
+
+export function updateOpenPage(pass) {
+  if (pass.id !== activeFrame?.id || !pageTools || !pass.page) return false;
+  viewedPass = pass;
+  activeFrame.version = pass.versions.at(-1)?.id;
+  pageTools.history.update(pass.versions);
+  pageTools.apply(pagePreferences);
+  return true;
+}
+
+function setPageVersion(version) {
+  if (!activeFrame || !viewedPass?.page) return;
+  const live = viewedPass.items.find(item => item.file === activeFrame.item).url;
+  const url = new URL(live);
+  if (version) url.pathname = url.pathname.replace('/p/' + viewedPass.id + '/', '/v/' + viewedPass.id + '/' + version + '/');
+  activeFrame.archive = version;
+  navigateFrame(activeFrame, url.href);
+}
+
+export function reloadOpenBoard(pass) {
+  const board = activeFrame;
+  if (!board || board.id !== pass.id || board.page !== pass.page ||
+      pass.items.filter(item => item.kind === 'html').length !== viewedPass.items.filter(item => item.kind === 'html').length) return false;
+  const item = pass.items.find(item => item.file === board.item);
+  if (!item) return false;
+  if (pass.page) updateOpenPage(pass);
+  refreshPassLabels(pass);
+  if (board.archive) pageTools?.compare.reload();
+  else navigateFrame(board, item.url);
+  return true;
+}
+
 export function refreshPassLabels(pass) {
   const title = pane.querySelector('.pass-header h1');
   if (!title || pane.dataset.passId !== pass.id) return;
@@ -80,6 +137,7 @@ export function refitHeader() {
 
 export function setBoardFit(fit) {
   if (!activeFrame) return;
+  activeFrame.fit = fit;
   const { fitEdge, fitBadge } = activeFrame;
   const { show } = fitHint(fit);
   localized(fitBadge, () => {
@@ -87,9 +145,9 @@ export function setBoardFit(fit) {
     fitBadge.textContent = label;
     fitBadge.title = title;
   });
-  fitBadge.hidden = !show;
+  fitBadge.hidden = !show || activeFrame.fixed;
   fitEdge.style.right = Number.isInteger(fit.scrollbar) ? fit.scrollbar + 'px' : '';
-  fitEdge.hidden = !show;
+  fitEdge.hidden = !show || activeFrame.fixed;
   fitHeader(pane.querySelector('.pass-header'));
 }
 
@@ -103,7 +161,9 @@ function media(pass, item, miniature = false) {
       frame.tabIndex = -1;
       frame.setAttribute('aria-hidden', 'true');
     } else {
-      activeFrame = { frame, id: pass.id, item: item.file };
+      activeFrame = { frame, id: pass.id, item: item.file, version: pass.versions?.at(-1)?.id, page: pass.page };
+      navigateFrame(activeFrame, url);
+      return frame;
     }
     frame.src = url;
     return frame;
@@ -283,10 +343,13 @@ function tile(pass, item, compact = false) {
 }
 
 function clearPane() {
+  pageTools?.disconnect();
+  pageTools = undefined;
   closeLightbox();
   thumbnailObserver.disconnect();
   headerObserver.disconnect();
   activeFrame = undefined;
+  viewedPass = undefined;
   document.title = 'DFDesigner';
 }
 
@@ -324,6 +387,7 @@ export function displayFirstRun() {
 export function displayPass(pass, itemName) {
   pane.dataset.passId = pass.id;
   clearPane();
+  viewedPass = pass;
   document.title = 'DFDesigner — ' + boardName(pass).text;
   const boards = pass.items.filter(item => item.kind === 'html');
   const board = boards.length === 1 ? boards[0] : undefined;
@@ -354,6 +418,13 @@ export function displayPass(pass, itemName) {
       full.append(edge);
       activeFrame.fitBadge = badge;
       activeFrame.fitEdge = edge;
+      if (pass.page) {
+        const boardFrame = activeFrame;
+        pageTools = createPageTools(boardFrame, full, pagePreferences, () => {
+          if (boardFrame === activeFrame && boardFrame.fit) setBoardFit(boardFrame.fit);
+        }, pass.versions, setPageVersion);
+        pane.append(pageTools.bar);
+      }
     }
     pane.append(full);
   } else if (onlyImage) {

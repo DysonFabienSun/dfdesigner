@@ -5,6 +5,8 @@ import { projectMatch, readApps } from './projects.mjs';
 const languageSettings = ['system', 'en', 'zh-CN'];
 const fields = ['starred', 'hidden', 'expanded', 'collapsed'];
 const preferences = {
+  screenSizes: { fallback: true, valid: value => typeof value === 'boolean' },
+  versionHistory: { fallback: true, valid: value => typeof value === 'boolean' },
   theme: { fallback: 'dark', valid: value => ['system', 'dark', 'light'].includes(value) },
   sort: { fallback: 'project', valid: value => ['project', 'time'].includes(value) },
   recentCount: { fallback: 5, valid: value => Number.isInteger(value) && value >= 1 && value <= 20 },

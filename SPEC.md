@@ -25,6 +25,21 @@ One place to see what agents make for review: HTML boards, images, GIFs and vide
 - A pass shows its name in words. A number at the start of its folder name or title becomes a tag in the sidebar and after the project in the header: `06-crops` has the tag `06`. One letter before the number makes it an ID, shown without leading zeros: `d06b-crops` has the tag `D6b`.
 - `dfd show` prints the pass ID on standard output and the pass's place in the sidebar on standard error, so an agent can name it exactly as shown.
 
+## Web pages
+
+- A pass with exactly one HTML file can be shown as a page with `dfd show <folder> --page`. The registry remembers the flag. The owner's **Treat as a page** setting takes priority. Switching off hides history and switching on restores it or saves the first version.
+- The page opens at Fill. The bar offers Phone (390 × 844), Tablet (820 × 1180), Laptop (1440 × 900), 16:9 (1920 × 1080), and Rotate. Fixed sizes scale down to fit and hide the clipping hint. Settings can hide sizes or history while version recording continues.
+- Use the version arrows or the physical bracket keys to step through history with the current scroll position. The keys are ignored in text inputs, with modifiers and while settings or a menu is open. Compare opens the older version on the left and the live page on the right, with a keyboard- and pointer-operated slider and shared scrolling. Escape or stepping to latest exits Compare.
+- The newest version uses the live folder. Old versions survive live reloads and show their saved picks. Menus, tabs and in-page links work in old versions. Picks, text answers, form submission, external links, Explorer and navigation away from the page are disabled. `dfd picks` reads the live page. An explicit new tag starts with empty picks. Updates under the same tag and automatic revisions preserve picks.
+- Showing an open board again or changing its files keeps the document or main scrolling element at the same position. The viewer retries for two seconds for late content and stops when the owner interacts. Screen size, rotation, header fold and Compare stay in place. Opening a board again later starts at the top.
+- The first version uses the title tag or `v1`. An explicit tag is an optional letter, digits and an optional lowercase suffix. The latest tag replaces that version. An older used tag is refused with a suggestion when available. Without an explicit tag, unchanged content saves nothing, a change to an unopened version replaces it, and a change after focused viewing creates the next available revision. The latest tag appears in the sidebar and header.
+- The window is shown before saving. The capture visits the four fixed screen sizes in one load, checks clipping at 390 px and scrolls for lazy assets. The save has a 12-second deadline. If capture reaches its time budget, the CLI can report a partial save. The CLI reports the result on standard error and exits successfully with an ID when recording fails.
+- History uses content-addressed storage under the DFDesigner data folder. It records local requested files and assets named in image sets, picture elements or stylesheets within the serving root. It omits files above 5 MB. An archive serves its own relative file paths and falls back to the checked live file when a stored file is absent. The store prunes the oldest eligible versions at 500 MB and keeps each page's latest two.
+
+## Board theme
+
+Served HTML receives `data-dfd-theme="dark"` or `data-dfd-theme="light"` on the root before styles apply. The viewer updates it without reloading. The browser's `prefers-color-scheme` is independent. Both starters use the theme for their surroundings and retain the preview palette.
+
 ## Language
 - The viewer is in English or Simplified Chinese. It follows the system language until someone chooses: Settings opened by the gear at the right of the app title chooses System, English or 简体中文, and `dfd language [system|en|zh-CN]` reads or sets the choice. The choice is saved in `state.json` and applies to an open viewer at once, without reloading the board.
 - System languages other than Chinese use English. The app name, file and pass names, and board content are never translated. Command-line output and server logs stay English.

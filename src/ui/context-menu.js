@@ -60,6 +60,15 @@ export function wireContextMenu(getContext, refresh, update) {
       action('renameBoard', () => edit('renameBoard', pass.ownerTitle || boardName(pass).text, async name => {
         await api('/api/pass/' + pass.id + '/rename', { name }); close(); await refresh();
       }));
+      if (pass.canBePage || pass.items?.filter(item => item.kind === 'html').length === 1) {
+        const toggle = action('treatAsPage', async () => {
+          try { await api('/api/pass/' + pass.id + '/page', { enabled: !pass.page }); close(); await refresh(); }
+          catch (error) { failure(error); }
+        });
+        toggle.setAttribute('role', 'menuitemcheckbox');
+        toggle.setAttribute('aria-checked', String(pass.page));
+        toggle.classList.toggle('page-checked', pass.page);
+      }
       action('openFolder', async () => {
         try { await api('/api/pass/' + pass.id + '/open-folder', {}); close(); } catch (error) { failure(error); }
       });

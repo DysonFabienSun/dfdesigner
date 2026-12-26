@@ -5,7 +5,9 @@ import { api, route } from './dom.js';
 import { currentLanguage, localized, resolveLanguage, serverText, setLanguage, t } from './i18n.js';
 import { incomingShow } from './incoming.js';
 import { renderSidebar } from './sidebar.js';
-import { boardFrame, displayFirstRun, displayMessage, displayPass, refitHeader, refreshPassLabels, setBoardFit, setHeaderFold } from './viewer.js';
+import { boardFrame, displayFirstRun, displayMessage, displayPass, pageComparison, refitHeader, refreshPassLabels, reloadOpenBoard, restorePageScroll, revealFrame, sendBoardTheme, setBoardFit, setHeaderFold, setPagePreferences, stepPage, updateOpenPage } from './viewer.js';
+import { bracketDirection } from './page-history.js';
+import { cancelFrameRestore } from './frame-scroll.js';
 
 const showHidden = document.querySelector('#show-hidden');
 const sidebarStatus = document.querySelector('#sidebar-status');
@@ -64,7 +66,7 @@ function saveState(change) {
   stateQueue = stateQueue.then(async () => {
     const saved = await api('/api/state', change);
     // A reorder, fold or language switch made while this request was pending is already visible.
-    state = { ...saved, ...Object.fromEntries(['order', 'header', 'language', 'theme', 'recentCount', 'sort', 'sidebarWidth', 'resolvedTheme'].map(field => [field, state[field]])) };
+    state = { ...saved, ...Object.fromEntries(['order', 'header', 'language', 'theme', 'recentCount', 'sort', 'sidebarWidth', 'resolvedTheme', 'screenSizes', 'versionHistory'].map(field => [field, state[field]])) };
     if (change.field === 'theme') {
       state.resolvedTheme = (await api('/api/state')).resolvedTheme;
       applyTheme();
@@ -98,7 +100,7 @@ function foldHeader(value) {
   state = { ...state, header: value };
   saveState({ field: 'header', value });
 }
-async function openRoute(updateWatch = true) {
+async function openRoute(updateWatch = true, refresh = false) {
   const version = ++routeVersion;
   if (!location.hash) {
     const mostRecent = passes.find(pass => !state.hidden.includes(pass.id) && !pass.missing && !pass.empty);
@@ -116,7 +118,9 @@ async function openRoute(updateWatch = true) {
   try {
     const pass = await api('/api/pass/' + id);
     if (version === routeVersion) {
-      displayPass(pass, item);
+      if (!refresh || !reloadOpenBoard(pass)) displayPass(pass, item);
+      const board = boardFrame();
+      if (board?.version) board.frame.addEventListener('load', () => reportOpened(board), { once: true });
       if (updateWatch) api('/api/watch', { id }).catch(console.error);
     }
   } catch (error) {
@@ -127,6 +131,13 @@ async function openRoute(updateWatch = true) {
   }
 }
 
+function reportOpened(board = boardFrame()) {
+  if (board?.version && !board.archive && board === boardFrame() && document.hasFocus() && !document.hidden) {
+    api('/api/pass/' + board.id + '/opened', { version: board.version }).catch(console.error);
+  }
+}
+window.addEventListener('focus', () => reportOpened());
+
 function backToPass() {
   const { id, item } = currentRoute();
   if (id && item) location.hash = route(id);
@@ -136,6 +147,7 @@ localized(document.querySelector('#show-hidden-label'), node => { node.textConte
 localized(document.querySelector('#pass-navigation'), node => node.setAttribute('aria-label', t('passes')));
 function changePreference(field, value) {
   state = { ...state, [field]: value };
+  setPagePreferences(state);
   if (field === 'language') applyLanguage(value);
   if (field === 'theme') {
     applyTheme();
@@ -146,6 +158,7 @@ function changePreference(field, value) {
 }
 function applyTheme() {
   document.documentElement.dataset.theme = state.theme === 'system' ? state.resolvedTheme : state.theme;
+  sendBoardTheme(document.documentElement.dataset.theme);
 }
 wireSettings(() => state, changePreference);
 const resizePanel = wirePanelResize(() => state, changePreference);
@@ -163,22 +176,43 @@ const contextMenu = wireContextMenu(() => ({ passes, state, id: currentRoute().i
 }, updateState);
 showHidden.onchange = drawSidebar;
 window.addEventListener('hashchange', () => openRoute());
+for (const type of ['pointerdown', 'wheel', 'keydown']) {
+  window.addEventListener(type, event => { if (event.isTrusted) cancelFrameRestore(boardFrame()); }, { capture: true, passive: true });
+}
 window.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && !event.defaultPrevented) backToPass();
+  if (event.key === 'Escape' && !event.defaultPrevented) {
+    if (pageComparison()) event.preventDefault();
+    else backToPass();
+  }
+  if (!event.defaultPrevented && stepFromKey(bracketDirection(event))) event.preventDefault();
 });
+function stepFromKey(direction) {
+  return direction && !document.querySelector('dialog[open],.context-menu') && stepPage(direction);
+}
 window.addEventListener('message', event => {
+  if (pageComparison(event)) return;
   const board = boardFrame();
   if (!board || event.origin !== boardOrigin || event.source !== board.frame.contentWindow) return;
   const { type, question, option, text, url } = event.data ?? {};
+  if (event.data?.load !== board.load) return;
+  if (type === 'dfd-step' && [1, -1].includes(event.data.direction)) return stepFromKey(event.data.direction);
+  if (type === 'dfd-scroll') {
+    const { x, y, target, maxY } = event.data;
+    board.scroll = { x, y, target, maxY };
+    return;
+  }
+  if (type === 'dfd-scroll-restored') return revealFrame(board, event.data.finished === true);
+  if (board.archive && ['dfd-select', 'dfd-text', 'dfd-open-external', 'dfd-explorer'].includes(type)) return;
   if (type === 'dfd-close-menu') return contextMenu.close();
   if (type === 'dfd-context') {
     const pass = passes.find(pass => pass.id === board.id);
     const rect = board.frame.getBoundingClientRect();
-    if (pass) contextMenu.open(pass, pass.project, rect.left + Number(event.data.x || 0), rect.top + Number(event.data.y || 0));
+    const scale = board.scale ?? 1;
+    if (pass) contextMenu.open(pass, pass.project, rect.left + scale * Number(event.data.x || 0), rect.top + scale * Number(event.data.y || 0));
     return;
   }
   if (type === 'dfd-fit') return setBoardFit(event.data);
-  if (type === 'dfd-escape') return backToPass();
+  if (type === 'dfd-escape') return pageComparison() || backToPass();
   if (type === 'dfd-open-external') {
     api('/api/open-external', { url }).catch(error => console.error('Could not open the external link:', error));
     return;
@@ -196,15 +230,24 @@ window.addEventListener('message', event => {
     return;
   }
   if (type !== 'dfd-restore' && type !== 'dfd-select' && type !== 'dfd-text') return;
+  if (type === 'dfd-restore') restorePageScroll(board);
+  const load = board.load;
+  const archive = board.archive;
   selectionQueue = selectionQueue.then(async () => {
     const url = '/api/pass/' + board.id + '/selections';
     const result = type === 'dfd-restore'
-      ? await api(url + '?item=' + encodeURIComponent(board.item))
+      ? await api(url + '?item=' + encodeURIComponent(board.item) + (archive ? '&version=' + encodeURIComponent(archive) : ''))
       : await api(url, { item: board.item, question, ...(type === 'dfd-text' ? { text } : { option, keepDefault: event.data.keepDefault === true }) });
-    if (board === boardFrame()) event.source.postMessage({ type: 'dfd-selections', labels: textLabels(), ...result }, boardOrigin);
+    if (board === boardFrame() && load === board.load) {
+      event.source.postMessage({ type: 'dfd-selections', labels: textLabels(), ...result }, boardOrigin);
+      if (type === 'dfd-restore') {
+        reportOpened(board);
+        sendBoardTheme(document.documentElement.dataset.theme);
+      }
+    }
   }).catch(error => {
     console.error('Could not load or save selections:', error);
-    if (type === 'dfd-text' && board === boardFrame()) event.source.postMessage({ type: 'dfd-text-failed', question }, boardOrigin);
+    if (type === 'dfd-text' && board === boardFrame() && load === board.load) event.source.postMessage({ type: 'dfd-text-failed', question }, boardOrigin);
   });
 });
 
@@ -212,6 +255,7 @@ try {
   const [result, saved] = await Promise.all([api('/api/passes'), api('/api/state')]);
   setPasses(result.passes);
   state = saved;
+  setPagePreferences(state);
   resizePanel();
   applyTheme();
   setHeaderFold(state.header === 'compact', foldHeader);
@@ -239,7 +283,7 @@ events.addEventListener('open', () => {
 });
 events.addEventListener('error', () => { windowConnected = false; });
 events.addEventListener('reload', event => {
-  if (currentRoute().id === JSON.parse(event.data).id) openRoute(false);
+  if (currentRoute().id === JSON.parse(event.data).id) openRoute(false, true);
 });
 events.addEventListener('snapshot', event => {
   if (currentRoute().id === JSON.parse(event.data).id && document.querySelector('.item-grid')) openRoute(false);
@@ -252,11 +296,20 @@ events.addEventListener('show', event => {
     focused: front || document.hasFocus(), sinceLoad: performance.now(), viewing: currentRoute(), show,
   });
   if (action === 'mark') unopened.add(show.id);
-  else if (action === 'refresh' || location.hash === target) openRoute();
+  else if (action === 'refresh' || location.hash === target) {
+    openRoute(true, true);
+  }
   else location.hash = target;
   refreshPasses();
 });
 events.addEventListener('projects', refreshPasses);
+events.addEventListener('versions', event => {
+  const { id } = JSON.parse(event.data);
+  if (currentRoute().id === id) api('/api/pass/' + id).then(pass => {
+    if (updateOpenPage(pass)) reportOpened();
+  }).catch(console.error);
+  refreshPasses();
+});
 events.addEventListener('language', event => applyLanguage(JSON.parse(event.data).language));
 
 async function refreshPasses() {
@@ -267,6 +320,8 @@ async function refreshPasses() {
     setPasses(result.passes);
     const current = passes.find(pass => pass.id === currentRoute().id);
     if (current) refreshPassLabels(current);
+    const board = boardFrame();
+    if (current && board?.id === current.id && Boolean(board.page) !== current.page) openRoute(false);
     drawSidebar();
   } catch (error) {
     if (version === passesVersion) setStatus(() => serverText(error.message));
