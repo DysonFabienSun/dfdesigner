@@ -36,6 +36,14 @@ Your agent asks a few questions, such as which language you want and where to ke
 
 **Use the zip, not a clone.** The zip includes DFShell, the small program that provides the window. The repository doesn't. If you clone it, copy the `dfshell` folder from the zip into the checkout.
 
+## Update
+
+Send your agent the same sentence as for installing. It finds the DFD you already have and offers to update it. If you downloaded the new zip yourself, say where it is:
+
+> I downloaded the new DFD zip to `C:\path\to\zip`. Update my DFD with it.
+
+Your designs, choices and settings carry over. The new version runs from its own folder, so keep that folder somewhere permanent. You can delete the old one afterwards. If your agent can't find your current DFD, tell it which folder it's in.
+
 ## What it does on your computer
 
 - It runs locally and accepts connections only from your own computer (`127.0.0.1`, ports 47800 and 47801).

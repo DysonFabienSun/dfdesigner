@@ -51,6 +51,12 @@ Copy `reference/board-questions.html` when choices should run down the page. Cop
 
 See [what boards can do](reference/what-boards-can-do.md) for examples.
 
+**When motion is what the owner is judging,** such as an animation, a transition or a GIF, it has to play:
+
+- Play it even when `prefers-reduced-motion` is set. Windows may have animation effects off, and the board would then sit still. Decoration around the design still follows the setting.
+- Replay it from the start when its option is clicked. Clicking a chosen option again keeps it chosen, and the board receives every click. A loop with a short pause also works.
+- Check that it really moves before showing it. A snapshot is one still picture, so open the board headless with reduced motion on and compare a few moments, including the last state.
+
 ## Read picks
 
 Mark each board option with `data-q="Q1"` and `data-opt="a"`. Add `data-rec` to the default option. When the owner replies `picks`, run `dfd picks <folder|file>` and repeat every answer in the same form. The command loads the board headless and includes script-generated options. It prints final answers in board order, including `Q1: b`, `Q2: deny`, `Q3: { text: "…" }`, and `Q4: unanswered`. Ask about unanswered questions and denied questions that chat has left unresolved.
