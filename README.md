@@ -12,6 +12,12 @@
 2. The options open in DFD. Click to choose, or right-click to reject them all.
 3. Reply `picks` in chat. Your agent reads your choices and carries on.
 
+**Clicking doesn't send anything.** Your choices are saved, but your agent only acts when you reply in chat. You can answer in three ways:
+
+- **Click, then reply `picks`.**
+- **Just type it:** `Q1b Q2a`, or in your own words.
+- **Do both:** `picks, but make Q2 darker`. If the two disagree, what you typed counts.
+
 It also shows images, GIFs and videos, and keeps every round grouped by project so you can go back to it.
 
 ## Install with your agent
@@ -34,7 +40,7 @@ Your agent asks a few questions, such as which language you want and where to ke
 
 - It runs locally and accepts connections only from your own computer (`127.0.0.1`, ports 47800 and 47801).
 - It never changes your designs. In a design folder it only writes your choices (`selections.yaml`) and preview images (`.dfd/snapshots/`).
-- Its own data stays in `%LOCALAPPDATA%\DFDesigner`.
+- Its own data stays in `%LOCALAPPDATA%\DFDesigner`, unless you choose another folder.
 - HTML boards are web pages and can run scripts, so only open ones you trust.
 
 ## What to say in chat

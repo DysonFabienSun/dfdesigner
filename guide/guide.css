@@ -42,7 +42,7 @@ code, kbd {
 .intro img { flex: none; width: 72px; height: 72px; }
 .intro p { margin-top: 6px; font-size: 17px; }
 
-.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 24px 32px; margin-top: 32px; list-style: none; counter-reset: step; }
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 24px 32px; margin-top: 32px; list-style: none; counter-reset: step; }
 .steps li { padding-top: 14px; border-top: 2px solid var(--dfs-night-line2); counter-increment: step; }
 .steps strong { display: block; font-size: 17px; }
 .steps strong::before { content: counter(step) "  "; color: var(--accent); white-space: pre; }
