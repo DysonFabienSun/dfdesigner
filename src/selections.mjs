@@ -57,10 +57,11 @@ export function clearSelections(folder, item) {
   });
 }
 
-export function toggleSelection(folder, item, question, option, keepDefault = false) {
+// Clicking an option again keeps it, so boards can use repeated clicks. Only a denial toggles.
+export function toggleSelection(folder, item, question, option) {
   return update(folder, item, question, answer => ({
     ...answer,
-    option: answer.option === option && !keepDefault ? undefined : option,
+    option: option === 'deny' && answer.option === 'deny' ? undefined : option,
   }));
 }
 

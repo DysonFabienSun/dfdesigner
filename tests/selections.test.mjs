@@ -12,7 +12,7 @@ async function fixture(t) {
   return folder;
 }
 
-test('selects, restores, replaces and clears an option while keeping the file', async t => {
+test('selects, restores, replaces and clears an answer while keeping the file', async t => {
   const folder = await fixture(t);
   const item = 'board.html';
   assert.deepEqual(await getSelections(folder, item), {});
@@ -21,7 +21,9 @@ test('selects, restores, replaces and clears an option while keeping the file', 
   assert.deepEqual(await getSelections(folder, item), { Q1: 'b' });
   const yaml = path.join(folder, 'selections.yaml');
   assert.match(await readFile(yaml, 'utf8'), /^# Written by DFDesigner\. Run .* for the final answers\. The owner's chat reply overrides them\.\nupdated: .+\nboard\.html:\n  Q1: b\n$/);
-  assert.deepEqual(await toggleSelection(folder, item, 'Q1', 'b'), {});
+  assert.deepEqual(await toggleSelection(folder, item, 'Q1', 'b'), { Q1: 'b' });
+  await toggleSelection(folder, item, 'Q1', 'deny');
+  assert.deepEqual(await toggleSelection(folder, item, 'Q1', 'deny'), {});
   assert.doesNotMatch(await readFile(yaml, 'utf8'), /board\.html|Q1/);
 });
 
@@ -33,7 +35,7 @@ test('preserves other items and questions across concurrent writes', async t => 
     toggleSelection(folder, 'other.htm', 'Q1', 'c'),
   ]);
   assert.deepEqual(await getSelections(folder, 'board.html'), { Q1: 'b', Q2: 'a' });
-  assert.deepEqual(await toggleSelection(folder, 'board.html', 'Q1', 'b'), { Q2: 'a' });
+  assert.deepEqual(await toggleSelection(folder, 'board.html', 'Q1', 'b'), { Q1: 'b', Q2: 'a' });
   assert.deepEqual(await getSelections(folder, 'other.htm'), { Q1: 'c' });
 });
 
@@ -65,17 +67,11 @@ test('keeps typed text beside an option, and each survives a change to the other
   assert.deepEqual(await toggleSelection(folder, item, 'Q1', 'deny'), { Q1: { option: 'deny', text } });
   assert.deepEqual(await toggleSelection(folder, item, 'Q1', 'b'), { Q1: { option: 'b', text } });
   assert.deepEqual(await getSelections(folder, item), { Q1: { option: 'b', text } });
-  assert.deepEqual(await toggleSelection(folder, item, 'Q1', 'b'), { Q1: { text } });
+  assert.deepEqual(await toggleSelection(folder, item, 'Q1', 'b'), { Q1: { option: 'b', text } });
+  await toggleSelection(folder, item, 'Q1', 'deny');
+  assert.deepEqual(await toggleSelection(folder, item, 'Q1', 'deny'), { Q1: { text } });
   await toggleSelection(folder, item, 'Q1', 'a');
   assert.deepEqual(await setText(folder, item, 'Q1', ' '), { Q1: 'a' });
   assert.match(await readFile(yaml, 'utf8'), /^  Q1: a$/m);
-  await toggleSelection(folder, item, 'Q1', 'a');
-  assert.deepEqual(await setText(folder, item, 'Q2', ''), {});
-});
-
-
-test('clicking a saved default keeps it saved', async t => {
-  const folder = await fixture(t);
-  await toggleSelection(folder, 'board.html', 'Q1', 'b', true);
-  assert.deepEqual(await toggleSelection(folder, 'board.html', 'Q1', 'b', true), { Q1: 'b' });
+  assert.deepEqual(await setText(folder, item, 'Q2', ''), { Q1: 'a' });
 });

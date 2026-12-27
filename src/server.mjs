@@ -266,7 +266,7 @@ async function selections(request, response, id) {
   if (typeof body?.question !== 'string' || typeof body?.option !== 'string') {
     return json(response, 400, { error: 'Expected a question and an option or text.' });
   }
-  const write = () => toggleSelection(pass.path, item, body.question, body.option, body.keepDefault === true);
+  const write = () => toggleSelection(pass.path, item, body.question, body.option);
   return json(response, 200, { selections: await (isPage(pass) ? saveVersion(write) : write()) });
 }
 

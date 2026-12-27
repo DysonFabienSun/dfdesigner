@@ -309,7 +309,7 @@ window.addEventListener('message', event => {
     const url = '/api/pass/' + board.id + '/selections';
     const result = type === 'dfd-restore'
       ? await api(url + '?item=' + encodeURIComponent(board.item) + (archive ? '&version=' + encodeURIComponent(archive) : ''))
-      : await api(url, { item: board.item, question, ...(type === 'dfd-text' ? { text } : { option, keepDefault: event.data.keepDefault === true }) });
+      : await api(url, { item: board.item, question, ...(type === 'dfd-text' ? { text } : { option }) });
     if (board === boardFrame() && load === board.load) {
       event.source.postMessage({ type: 'dfd-selections', labels: textLabels(), ...result }, boardOrigin);
       if (type === 'dfd-restore') {

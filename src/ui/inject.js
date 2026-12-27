@@ -380,7 +380,7 @@
       const { q, opt } = option.dataset;
       const deny = event.type === 'contextmenu';
       if (deny) event.preventDefault();
-      send('dfd-select', { question: q, option: deny ? 'deny' : opt, keepDefault: !deny && option.hasAttribute('data-rec') });
+      send('dfd-select', { question: q, option: deny ? 'deny' : opt });
     }
     document.addEventListener('pointerdown', () => send('dfd-close-menu'));
     document.addEventListener('scroll', () => send('dfd-close-menu'), true);
