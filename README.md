@@ -28,13 +28,11 @@ Send this to a coding agent on your computer, such as Codex or Claude Code:
 
 You can write DFD (or `dfd`) wherever you mean DFDesigner.
 
-Already downloaded the zip from the [latest release](https://github.com/DysonFabienSun/dfdesigner/releases/latest)? Extract it, open the folder in your agent and say "Install DFD and walk me through it."
+Prefer a zip, or don't have Git? Download it from the [latest release](https://github.com/DysonFabienSun/dfdesigner/releases/latest), extract it, open the folder in your agent and say "Install DFD and walk me through it."
 
 Your agent asks a few questions, such as which language you want and where to keep your data, checks your computer and opens the viewer. It finishes with a short guide you can try things out in. It asks before it adds the skill, a shortcut or a global command.
 
 **You need** Windows 11, [Node.js 24](https://nodejs.org), PowerShell 7, the WebView2 Runtime and Microsoft Edge. Windows 11 normally includes the last two, and your agent checks them all.
-
-**Use the zip, not a clone.** The zip includes DFShell, the small program that provides the window. The repository doesn't. If you clone it, copy the `dfshell` folder from the zip into the checkout.
 
 ## Update
 
@@ -42,7 +40,7 @@ Send your agent the same sentence as for installing. It finds the DFD you alread
 
 > I downloaded the new DFD zip to `C:\path\to\zip`. Update my DFD with it.
 
-Your designs, choices and settings carry over. The new version runs from its own folder, so keep that folder somewhere permanent. You can delete the old one afterwards. If your agent can't find your current DFD, tell it which folder it's in.
+Your designs, choices and settings carry over. A cloned copy updates in place. A new zip runs from its own folder, so keep that folder somewhere permanent. You can delete the old one afterwards. If your agent can't find your current DFD, tell it which folder it's in.
 
 ## What it does on your computer
 
@@ -152,12 +150,12 @@ DFDesigner works on its own. [DFDesign](https://github.com/DysonFabienSun/dfdesi
 
 ## For agents
 
-When the user asks you to install DFD (or `dfd`):
+When the user asks you to install or update DFD (or `dfd`), first check whether they already have it. The start of the [setup wizard](release/ADAPT.md) says how. If it runs from a clone, update it there and skip steps 1 and 2.
 
 1. Ask where to keep it. Suggest a permanent folder, not Downloads or a temporary one.
-2. Download the zip attached to the [latest release](https://github.com/DysonFabienSun/dfdesigner/releases/latest) and extract it there. Don't clone the repository, which has no DFShell.
-3. Read `ADAPT.md` in the extracted folder and run its setup wizard with the user, in their language.
+2. Run `git clone --depth 1 https://github.com/DysonFabienSun/dfdesigner.git "<folder>"`. Everything it needs is included. Without Git, extract the zip from the [latest release](https://github.com/DysonFabienSun/dfdesigner/releases/latest) there instead.
+3. Read `release/ADAPT.md` in the clone, or `ADAPT.md` in the extracted zip, and run its setup wizard with the user, in their language.
 
 ## Licence
 
-DFDesigner is [MIT](LICENSE). The bundled DFShell is MIT or Apache-2.0, with its source and licences in the zip.
+DFDesigner is [MIT](LICENSE). The bundled DFShell is MIT or Apache-2.0, with its source and licences in `dfshell/`.

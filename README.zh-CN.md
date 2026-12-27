@@ -28,13 +28,11 @@ DFD 还能显示图片、GIF 和视频，并按项目整理每一轮设计稿，
 
 凡是提到 DFDesigner 的地方，都可以写成 DFD（或 `dfd`）。
 
-已经从[最新版本](https://github.com/DysonFabienSun/dfdesigner/releases/latest)下载了 zip？解压后用智能体打开这个文件夹，对它说“安装 DFD，然后一步步教我怎么用”。
+想用 zip，或者没有安装 Git？从[最新版本](https://github.com/DysonFabienSun/dfdesigner/releases/latest)下载 zip，解压后用智能体打开这个文件夹，对它说“安装 DFD，然后一步步教我怎么用”。
 
 智能体会先问几个问题，例如使用哪种界面语言、数据保存在哪里，然后检查电脑环境并打开应用，最后显示一份可以边看边试的入门指南。添加技能、快捷方式或全局命令之前，它都会先问过你。
 
 **需要：** Windows 11、[Node.js 24](https://nodejs.org)、PowerShell 7、WebView2 运行时和 Microsoft Edge。Windows 11 通常自带后两项，智能体会逐一检查。
-
-**请使用 zip，不要克隆仓库。** zip 里包含 DFShell（负责显示窗口的小工具），仓库里没有。如果你克隆了仓库，请把 zip 里的 `dfshell` 文件夹复制进去。
 
 ## 更新
 
@@ -42,7 +40,7 @@ DFD 还能显示图片、GIF 和视频，并按项目整理每一轮设计稿，
 
 > 我把新版 DFD 的 zip 下载到了 `C:\path\to\zip`，用它更新我的 DFD。
 
-设计稿、选择和设置都会保留。新版本在自己的文件夹中运行，请把它放在长期保留的位置，旧文件夹之后可以删除。如果智能体找不到现有的 DFD，告诉它所在的文件夹即可。
+设计稿、选择和设置都会保留。克隆的仓库会在原文件夹中更新。新的 zip 在自己的文件夹中运行，请把它放在长期保留的位置，旧文件夹之后可以删除。如果智能体找不到现有的 DFD，告诉它所在的文件夹即可。
 
 ## 它会在你的电脑上做什么
 
@@ -152,12 +150,12 @@ DFDesigner 可以单独使用。[DFDesign](https://github.com/DysonFabienSun/dfd
 
 ## 写给智能体
 
-用户要求安装 DFD（或 `dfd`）时：
+用户要求安装或更新 DFD（或 `dfd`）时，先检查是否已经安装，方法见[安装向导](release/ADAPT.md)的开头。如果现有的 DFD 是克隆的仓库，直接在原文件夹中更新，跳过第 1 步和第 2 步。
 
 1. 询问安装位置。建议选择长期保留的文件夹，不要放在“下载”或临时文件夹中。
-2. 从[最新版本](https://github.com/DysonFabienSun/dfdesigner/releases/latest)下载附带的 zip 并解压到该位置。不要克隆仓库，其中没有 DFShell。
-3. 阅读解压后文件夹中的 `ADAPT.md`，按其中的安装向导与用户一起完成设置，并使用用户的语言交流。
+2. 运行 `git clone --depth 1 https://github.com/DysonFabienSun/dfdesigner.git "<文件夹>"`，所需文件都已包含在内。如果没有 Git，改为从[最新版本](https://github.com/DysonFabienSun/dfdesigner/releases/latest)下载 zip 并解压到该位置。
+3. 阅读仓库中的 `release/ADAPT.md`（zip 中是 `ADAPT.md`），按其中的安装向导与用户一起完成设置，并使用用户的语言交流。
 
 ## 许可证
 
-DFDesigner 采用 [MIT](LICENSE) 许可证。随附的 DFShell 采用 MIT 或 Apache-2.0 许可证，源代码和许可证文件都在 zip 中。
+DFDesigner 采用 [MIT](LICENSE) 许可证。随附的 DFShell 采用 MIT 或 Apache-2.0 许可证，源代码和许可证文件都在 `dfshell/` 中。

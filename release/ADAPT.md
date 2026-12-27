@@ -1,6 +1,6 @@
 # Start here · DFDesigner
 
-Extract the whole folder to a permanent location, open it in your coding agent and say:
+Keep this folder somewhere permanent, open it in your coding agent and say:
 
 > Install DFD and walk me through it.
 
@@ -8,7 +8,7 @@ DFDesigner, DFD (or `dfd`) for short, opens HTML boards, images, GIFs and videos
 
 ## Agent setup wizard
 
-Run this when the user asks to install or set up DFD (or `dfd`). They don't need to know this file exists, so ask the questions in plain words. Run it once and reuse choices already given. Before making changes, confirm the extracted folder will stay in place and collect the remaining choices together.
+Run this when the user asks to install or set up DFD (or `dfd`). They don't need to know this file exists, so ask the questions in plain words. Run it once and reuse choices already given. This file is `release/ADAPT.md` in a clone and `ADAPT.md` in a zip. Run every command from the DFDesigner folder, the one that holds `package.json`. Before making changes, confirm that folder will stay in place and collect the remaining choices together.
 
 First look for a DFDesigner that is already here, without changing it: `Invoke-RestMethod http://127.0.0.1:47800/api/health` gives the `root` of a running one, and the skill folders in the table below or the Start menu link may point to another. A copy can use a different port, set in the `config.local.json` of its folder, and a repository can have its own skill link, so check there too once the user names a folder or repository. There can be more than one copy: change only the one the user means. If you find one, follow "If DFDesigner is already installed" before the questions.
 
@@ -22,7 +22,8 @@ First look for a DFDesigner that is already here, without changing it: `Invoke-R
 
 Tell the user which folder it runs from, and ask whether to **update it** (recommended) or **keep both**.
 
-- **Update:** Copy the old folder's `config.local.json`, if it has one, into this folder. The list of designs and settings are in the data folder, so they carry over. Run `node .\bin\dfd.mjs stop` from the old folder, point at this folder only the skill links and Start menu shortcut that led to the old folder, replace a skill that was copied from it, and keep the language, agent and scope as they were. Tell the user what you kept, that there is no new shortcut or global command unless they ask, and that the language follows Windows if it was never set. Do this after `npm ci` and the tests below pass here, then run `open`. Leave the old folder for the user to delete.
+- **Update a clone:** If the folder it runs from has a `.git` folder, update it there. Check `git status --short` first, and ask before touching anything the user changed. Run `node .\bin\dfd.mjs stop` and ask the user to close the DFDesigner window, because Windows can't replace a program that is open. Then run `git pull --ff-only`, `npm ci`, the tests below and `open`. Skills, shortcuts and settings already point to this folder, so leave them alone. If you made a new clone for this, offer to delete it.
+- **Update a zip copy:** Copy the old folder's `config.local.json`, if it has one, into this folder. The list of designs and settings are in the data folder, so they carry over. Run `node .\bin\dfd.mjs stop` from the old folder, ask the user to close the DFDesigner window, point at this folder only the skill links and Start menu shortcut that led to the old folder, replace a skill that was copied from it, and keep the language, agent and scope as they were. Tell the user what you kept, that there is no new shortcut or global command unless they ask, and that the language follows Windows if it was never set. Do this after `npm ci` and the tests below pass here, then run `open`. Leave the old folder for the user to delete.
 - **Keep both:** Give this copy its own port and data folder in `config.local.json` before the first start, for example `{ "port": 47810, "dataDir": "D:/path/to/second-data" }`. Boards use the next port up. If the user already has a `dfdesigner` skill for all projects, it can win over one in a single repository, so install this copy's skill as a renamed copy, for example `dfdesigner-second`. In its `SKILL.md`, change `name`, start the `description` with the name the user will say for this copy, such as "DFD second", and replace the sentence about running `dfd` with: every `dfd` below means `node "<this folder>\bin\dfd.mjs"`. Tell the user to use that name, because "Open DFD" and "Open the DFD guide" can still reach the first copy. Give a second Start menu shortcut its own `-Path`.
 
 With either choice, a `dfdesigner` skill for all projects can win over one in a single repository. If they lead to different copies, tell the user which one "show this in DFD" is likely to reach.
@@ -31,7 +32,7 @@ If another program uses 47800 or 47801, set `port` the same way.
 
 ### Check the viewer
 
-Work from the extracted root in PowerShell 7 on Windows 11. Check Node.js 24, npm, Microsoft Edge and the WebView2 Runtime. This prints the WebView2 version, or nothing if it is missing:
+Work from the DFDesigner folder in PowerShell 7 on Windows 11. Check Node.js 24, npm, Microsoft Edge and the WebView2 Runtime. This prints the WebView2 version, or nothing if it is missing:
 
 ```powershell
 "HKLM:\SOFTWARE\WOW6432Node", "HKCU:\Software" | ForEach-Object { Get-ItemPropertyValue "$_\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" -Name pv -ErrorAction Ignore }
@@ -39,11 +40,7 @@ Work from the extracted root in PowerShell 7 on Windows 11. Check Node.js 24, np
 
 If Edge is missing or elsewhere, set `browser` in `config.local.json` to a Chromium browser. Without one, HTML snapshots and external links fail. Check for overrides (`DFD_*` environment variables) before opening anything.
 
-```powershell
-Get-FileHash .\dfshell\dfshell.exe -Algorithm SHA256
-```
-
-Compare with `dfshell/SHA256.txt` and `RELEASE.txt`. Stop on mismatch. DFShell source is included in `dfshell/source` for rebuilding with `cargo build --release --locked`. For an existing identical build, `DFD_DFSHELL_PATH` can point to it.
+The window comes from DFShell, a small program in `dfshell/`. The tests below compare it with `dfshell/SHA256.txt`. Stop on a mismatch. Its source is included in `dfshell/source` for rebuilding with `cargo build --release --locked`.
 
 Run each command separately and resolve failures before proceeding.
 
