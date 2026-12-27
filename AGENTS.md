@@ -41,6 +41,7 @@ Follow the `dfs-localization` zh-CN rules. Terms here:
 - For headless QA screenshots, drive Ego over CDP (`Emulation.setDeviceMetricsOverride`, `Page.captureScreenshot`); `--screenshot` alone wraps edges and does not exit on the viewer page, whose event stream stays open.
 - Fixtures use synthetic passes, a scratch `DFD_DATA_DIR`, separate `DFD_PORT` and `DFD_BOARD_PORT`, and `DFD_EXTERNAL_OPEN_LOG`. Confirm the fixture server owns both ports before registering any pass (P11-R1-B). For visible DFShell checks also set a unique `DFD_DFSHELL_APP_ID`.
 - When checking animations over CDP, set `prefers-reduced-motion` explicitly with `Emulation.setEmulatedMedia` and check both values. Ego and the viewer inherit this machine's Windows setting, which has animation effects off (P20-R1-C).
+- Check anything that depends on window focus in a real DFShell window. Headless Ego and a stubbed `document.hasFocus()` cannot show whether the page gets focus. The owner may be using the computer, so confirm which window is in front and discard interrupted runs.
 - Prefer screenshots from an isolated headless Ego/CDP session for UI QA. Scope Windows checks to the fixture's app ID and window handle. Store evidence under `.scratch/YYYY-MM-DD-topic/`.
 
 ## Scratch
