@@ -368,6 +368,11 @@ async function handle(request, response, pathname) {
       await registry.clearMark(leftPath[1]);
       return json(response, 200, { ok: true });
     }
+    if (pathname === '/api/read-all') {
+      await registry.clearMarks();
+      events.send('projects', {});
+      return json(response, 200, { ok: true });
+    }
     const openedPath = /^\/api\/pass\/([a-f0-9]{12})\/opened$/.exec(pathname);
     if (openedPath) {
       const body = await readBody(request);

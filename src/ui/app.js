@@ -58,7 +58,7 @@ function setPasses(records) {
 }
 
 function drawSidebar() {
-  renderSidebar(passes, state, currentRoute().id, showHidden.checked, updateState, reorderProjects, changePreference);
+  renderSidebar(passes, state, currentRoute().id, showHidden.checked, updateState, reorderProjects, changePreference, readAll);
 }
 
 function setStatus(message = () => '') {
@@ -146,6 +146,30 @@ function reportSeen(present = document.hasFocus()) {
   pass.seen = true;
   api('/api/pass/' + pass.id + '/seen', {}).catch(console.error);
 }
+function clearStamp(pass) {
+  delete pass.mark;
+  api('/api/pass/' + pass.id + '/left', {}).catch(console.error);
+}
+function readAll() {
+  for (const pass of passes) delete pass.mark;
+  drawSidebar();
+  api('/api/read-all', {}).then(() => setStatus(), () => {
+    setStatus(() => t('saveStateFailed'));
+    refreshPasses();
+  });
+}
+// Leaving the window counts as leaving the open board. While focus is inside the board's frame
+// this page gets no blur event, so compare the focus instead.
+let present = document.hasFocus();
+setInterval(() => {
+  const left = present && !document.hasFocus();
+  present = document.hasFocus();
+  reportSeen();
+  const pass = left && passes.find(pass => pass.id === openId);
+  if (!pass?.mark || !pass.seen || pass.imported) return;
+  clearStamp(pass);
+  drawSidebar();
+}, 500);
 window.addEventListener('focus', () => {
   reportOpened();
   reportSeen(true);
@@ -197,10 +221,7 @@ window.addEventListener('hashchange', event => {
   if (!left?.imported && passes.some(pass => pass.id === currentRoute().id && pass.imported)) {
     importReturn = new URL(event.oldURL).hash;
   }
-  if (left?.mark && !left.imported && !shownByAgent) {
-    delete left.mark;
-    api('/api/pass/' + left.id + '/left', {}).catch(console.error);
-  }
+  if (left?.mark && !left.imported && !shownByAgent) clearStamp(left);
   shownByAgent = false;
   openRoute();
   reportSeen();

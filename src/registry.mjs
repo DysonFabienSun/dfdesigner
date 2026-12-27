@@ -99,6 +99,18 @@ export function createRegistry(dataDir) {
         await writeAtomic(file, JSON.stringify(registry, null, 2) + '\n');
       });
     },
+    clearMarks() {
+      return enqueue(async () => {
+        const registry = await read();
+        const marked = registry.passes.filter(pass => pass.mark);
+        if (!marked.length) return;
+        for (const pass of marked) {
+          delete pass.mark;
+          delete pass.seen;
+        }
+        await writeAtomic(file, JSON.stringify(registry, null, 2) + '\n');
+      });
+    },
     rename(id, name) {
       if (typeof name !== 'string' || (name.trim() && !validProjectName(name))) return Promise.resolve(null);
       return enqueue(async () => {

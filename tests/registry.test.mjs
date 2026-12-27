@@ -137,6 +137,11 @@ test('a shown pass is new until it has been seen, then updated', async context =
   const second = await show('d02-second');
   await registry.markSeen(second.id, true);
   assert.equal((await registry.get(second.id, {})).mark, 'updated');
+  await show('d03-third');
+  await registry.clearMarks();
+  assert.deepEqual((await registry.list({})).filter(pass => pass.mark || pass.seen), []);
+  // Marked as read without being opened, so the next show is an update.
+  assert.equal((await show('d03-third')).mark, 'updated');
 });
 
 test('a lettered revision is an update, another board with the same number is new', async context => {
