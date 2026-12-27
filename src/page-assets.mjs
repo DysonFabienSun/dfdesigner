@@ -1,6 +1,6 @@
 // Runs in the loaded document through DevTools. Every returned URL is checked
 // against the serving root again before the version store reads it.
-export function pageAssetUrls(prefix) {
+export function pageAssetUrls(prefix, extended = false) {
   const urls = new Set();
   const seen = new Set();
   function add(value, base) {
@@ -16,6 +16,12 @@ export function pageAssetUrls(prefix) {
       add(token.replace(/,+$/, ''), element.baseURI);
       candidates = candidates.slice(token.length);
       if (!token.endsWith(',')) candidates = candidates.replace(/^[^,]*(?:,|$)/, '');
+    }
+  }
+  if (extended) {
+    for (const element of document.querySelectorAll('img[src],audio[src],video[src],source[src],track[src],iframe[src],video[poster]')) {
+      add(element.getAttribute('src'), element.baseURI);
+      add(element.getAttribute('poster'), element.baseURI);
     }
   }
   function readSheet(sheet) {

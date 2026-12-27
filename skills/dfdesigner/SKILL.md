@@ -29,6 +29,8 @@ Keep drafts in a pass. Put the finished files together in the folder where they 
 
 If a board presents the finished files, set `files` in its `pass.yaml` to their folder (an absolute local path or a path relative to the pass) and run `dfd show` again. Use this only when the board presents those same files. **Open in Explorer** and **Copy folder path** in the header then point to the finished files.
 
+An owner can use **Share a copy** on an open HTML board to save and copy a standalone HTML file or a full-board PNG with that version, theme and its saved picks. Dropping an HTML file in DFDesigner adds it to Recent as a temporary page. When asked to work from a dropped page, run `dfd imports` to find its stored path and display name, copy it into the project, and show the copy as usual. The import disappears on its own when it falls out of Recent.
+
 ## Tell the owner where it is
 
 `dfd show` prints a line such as `In the sidebar: Recipes › Card layout · D6`. Whenever you mention a pass in chat, use its name and tag exactly as that line gives them, for example **Card layout · D6**. Don't call it only "the board", "the results page" or a name the sidebar doesn't show. Give every pass you mention in the same reply its own name and tag, and keep a tag unique within its subject: a revision of D6 is D6b.

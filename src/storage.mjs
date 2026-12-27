@@ -15,18 +15,19 @@ export async function readJson(file, fallback) {
   }
 }
 
-export async function writeAtomic(file, contents) {
+export async function writeAtomic(file, contents, signal) {
   const temp = path.join(path.dirname(file), `.${path.basename(file)}-${randomUUID()}.tmp`);
   try {
-    await writeFile(temp, contents, { flag: 'wx' });
+    await writeFile(temp, contents, { flag: 'wx', signal });
     for (let attempt = 1; attempt <= renameAttempts; attempt++) {
       try {
+        signal?.throwIfAborted();
         await rename(temp, file);
         return;
       } catch (error) {
         if (attempt === renameAttempts || !retryableRenameErrors.has(error.code)) throw error;
         // On Windows, a concurrent reader can briefly prevent replacement.
-        await delay(10 * attempt);
+        await delay(10 * attempt, undefined, { signal });
       }
     }
   } finally {

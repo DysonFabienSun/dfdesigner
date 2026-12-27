@@ -4,6 +4,21 @@
   const viewerOrigin = script.origin;
   const load = script.searchParams.get('load');
   const send = (type, values = {}) => window.parent.postMessage({ type, load, ...values }, viewerOrigin);
+  for (const name of ['dragenter', 'dragover', 'drop']) {
+    window.addEventListener(name, event => {
+      const transfer = event.dataTransfer;
+      if (!event.isTrusted || !transfer?.types.includes('Files')) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (name !== 'drop') return send('dfd-file-drag', { phase: 'over' });
+      const items = Array.from(transfer.items).filter(item => item.kind === 'file');
+      const directories = new Set(items.filter(item => item.webkitGetAsEntry?.()?.isDirectory));
+      const rejected = directories.size > 0;
+      const files = rejected ? items.filter(item => !directories.has(item)).map(item => item.getAsFile()).filter(Boolean)
+        : [...transfer.files];
+      send('dfd-file-drag', { phase: 'drop', files, rejected, x: event.clientX, y: event.clientY });
+    }, true);
+  }
   const readOnly = script.searchParams.has('archive');
   const optionSelector = '[data-q][data-opt]';
   const textSelector = 'textarea[data-q][data-text], input[data-q][data-text]';

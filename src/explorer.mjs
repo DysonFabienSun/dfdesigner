@@ -54,17 +54,17 @@ export async function explorerTarget(manifest, id) {
   return { target, select };
 }
 
-export async function openExplorer({ target, select }) {
+export async function openExplorer({ target, select, signal }) {
   const log = process.env.DFD_EXTERNAL_OPEN_LOG;
   if (log) return appendFile(log, target + '\n');
   if (process.platform !== 'win32') throw new Error('Explorer is available on Windows.');
   if (select) {
     const powershell = path.join(process.env.SystemRoot, 'System32/WindowsPowerShell/v1.0/powershell.exe');
     try {
-      await run(powershell, ['-NoProfile', '-NonInteractive', '-Sta', '-File', selectScript, '-Target', target],
-        { windowsHide: true, timeout: 10000 });
+      await run(powershell, ['-NoProfile', '-NonInteractive', '-Sta', '-ExecutionPolicy', 'Bypass', '-File', selectScript, '-Target', target],
+        { windowsHide: true, timeout: 10000, signal });
     } catch {
-      throw new Error('Explorer could not select the TIFF. Refresh the board and retry.');
+      throw new Error('Explorer could not select the file.');
     }
     return;
   }

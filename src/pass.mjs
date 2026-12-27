@@ -23,6 +23,14 @@ const assetTypes = new Map([
   ['.js', 'text/javascript'],
   ['.mjs', 'text/javascript'],
   ['.json', 'application/json'],
+  ['.ico', 'image/x-icon'],
+  ['.avif', 'image/avif'],
+  ['.mp3', 'audio/mpeg'],
+  ['.wav', 'audio/wav'],
+  ['.ogg', 'audio/ogg'],
+  ['.m4a', 'audio/mp4'],
+  ['.ttf', 'font/ttf'],
+  ['.otf', 'font/otf'],
   ['.woff', 'font/woff'],
   ['.woff2', 'font/woff2'],
 ]);
@@ -181,6 +189,12 @@ function byteRange(header, size) {
   return start <= end ? { start, end } : null;
 }
 
+export function passFileType(file) {
+  const extension = path.extname(file).toLowerCase();
+  const [, mediaType] = mediaTypes.get(extension) ?? [];
+  return mediaType ?? assetTypes.get(extension) ?? 'application/octet-stream';
+}
+
 export async function servePassFile(request, response, folder, relative, mediaOnly, { archived, theme, readOnly } = {}) {
   const checked = passPath(folder, relative);
   const file = checked.status !== 200 ? checked : archived ?? await safePassFile(folder, relative);
@@ -189,13 +203,13 @@ export async function servePassFile(request, response, folder, relative, mediaOn
     return response.end();
   }
   const extension = path.extname(checked.path).toLowerCase();
-  const [kind, mediaType] = mediaTypes.get(extension) ?? [];
+  const kind = itemKind(checked.path);
   if (mediaOnly && kind !== 'image' && kind !== 'video') {
     response.writeHead(404);
     return response.end();
   }
   const headers = {
-    'Content-Type': mediaType ?? assetTypes.get(extension) ?? 'application/octet-stream',
+    'Content-Type': passFileType(checked.path),
     'Cache-Control': 'no-store',
     'X-Content-Type-Options': 'nosniff',
   };

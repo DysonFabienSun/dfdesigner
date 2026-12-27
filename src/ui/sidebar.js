@@ -28,7 +28,10 @@ function passRow(pass, context) {
     const icon = pass.icon ? element('img', 'project-icon') : element('span', 'project-icon project-initial', [...pass.project][0]?.toUpperCase());
     if (pass.icon) { icon.src = pass.icon; icon.alt = ''; }
     const top = element('span', 'recent-top');
-    top.append(icon, element('span', 'recent-project', pass.project), element('span', 'recent-subject', subjectName(pass.subject || '')));
+    const projectLabel = localized(element('span', 'recent-project'), node => {
+      node.textContent = pass.imported ? t('imported') : pass.project;
+    });
+    top.append(icon, projectLabel, element('span', 'recent-subject', subjectName(pass.subject || '')));
     link.append(top);
   }
   const { text, tag } = boardName(pass);
@@ -44,6 +47,10 @@ function passRow(pass, context) {
       node.setAttribute('aria-label', t(pass.mark));
     });
     words.append(stamp);
+  }
+  if (pass.imported) {
+    row.append(link);
+    return row;
   }
   if (tag) words.append(element('span', 'pass-tag', tag));
 
@@ -211,7 +218,7 @@ export function renderSidebar(passes, state, chosen, showingHidden, update, reor
   }
   allHeader.append(sort);
   tree.append(allHeader);
-  const shown = passes.filter(pass => showingHidden || !concealed(pass, hidden));
+  const shown = passes.filter(pass => !pass.imported && (showingHidden || !concealed(pass, hidden)));
   const projectsByBand = bands.map(() => []);
   if (state.sort !== 'time') for (const [project, entries] of groupBy(shown, 'project')) {
     const age = now - new Date(entries[0].lastShownAt);

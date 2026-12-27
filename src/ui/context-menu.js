@@ -36,7 +36,7 @@ export function wireContextMenu(getContext, refresh, update) {
       input.type = 'text'; input.value = value; input.maxLength = 80;
       const hint = localized(element('p', 'context-hint'), node => { node.textContent = ''; });
       label.append(caption, input); menu.append(label, hint);
-      let existing = getContext().passes.map(entry => ({ name: entry.project }));
+      let existing = getContext().passes.filter(entry => !entry.imported).map(entry => ({ name: entry.project }));
       if (kind === 'renameProject') api('/api/projects').then(result => { existing = [...existing, ...result.projects]; });
       const showHint = () => localized(hint, node => {
         node.textContent = existing.some(entry => entry.name.toLowerCase() === input.value.trim().toLowerCase() && entry.name !== value) ? t('joinProject') : '';
@@ -50,6 +50,19 @@ export function wireContextMenu(getContext, refresh, update) {
       };
       input.focus(); input.select();
     };
+    if (pass?.imported) {
+      menu.append(element('h4', 'context-heading', pass.title));
+      action('openFolder', async () => {
+        try { await api('/api/imports/' + pass.id + '/explorer', {}); close(); } catch (error) { failure(error); }
+      });
+      action('copyFilePath', async () => {
+        try { await navigator.clipboard.writeText(pass.path); close(); } catch (error) { failure(error); }
+      });
+      action('removeImport', async () => {
+        try { await api('/api/imports/' + pass.id + '/remove', {}); close(); await refresh(); } catch (error) { failure(error); }
+      });
+      return placeMenu(x, y);
+    }
     if (pass) {
       const boardHeading = element('h4', 'context-heading');
       const boardLabel = boardName(pass);
@@ -77,7 +90,7 @@ export function wireContextMenu(getContext, refresh, update) {
       menu.append(element('hr'));
     }
     const projectHeading = element('h4', 'context-heading');
-    const projectPass = getContext().passes.find(entry => entry.project === project);
+    const projectPass = getContext().passes.find(entry => !entry.imported && entry.project === project);
     const projectIcon = projectPass?.icon ? element('img', 'project-icon') : element('span', 'project-icon project-initial', [...project][0]?.toUpperCase());
     if (projectPass?.icon) { projectIcon.src = projectPass.icon; projectIcon.alt = ''; }
     if (projectPass) setProjectColours(projectHeading, projectPass);
@@ -86,7 +99,7 @@ export function wireContextMenu(getContext, refresh, update) {
     action('renameProject', () => edit('renameProject', project, async name => saveProject({ name: project, rename: name })));
     menu.append(localized(element('p', 'context-caption'), node => { node.textContent = t('projectColour'); }));
     const swatches = element('div', 'colour-swatches');
-    const first = getContext().passes.find(entry => entry.project === project);
+    const first = getContext().passes.find(entry => !entry.imported && entry.project === project);
     for (const color of PALETTE) {
       const button = element('button');
       button.style.background = color;
@@ -100,6 +113,9 @@ export function wireContextMenu(getContext, refresh, update) {
     localized(custom, node => node.setAttribute('aria-label', t('otherColour')));
     custom.onchange = () => saveProject({ name: project, color: custom.value });
     swatches.append(custom); menu.append(swatches);
+    placeMenu(x, y);
+  }
+  function placeMenu(x, y) {
     const bounds = menu.getBoundingClientRect();
     menu.style.left = Math.max(4, Math.min(x, innerWidth - bounds.width - 4)) + 'px';
     menu.style.top = Math.max(4, Math.min(y, innerHeight - bounds.height - 4)) + 'px';

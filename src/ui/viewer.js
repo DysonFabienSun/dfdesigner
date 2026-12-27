@@ -6,12 +6,14 @@ import { boardName, subjectName } from './names.js';
 import { pixelScale } from './pixel-scale.js';
 import { createPageTools } from './page-tools.js';
 import { navigateFrame, restoreFrame, revealFrame } from './frame-scroll.js';
+import { shareAction } from './share-action.js';
 export { restoreFrame as restorePageScroll, revealFrame };
 
 const pane = document.querySelector('#pass');
 let activeFrame;
 let viewedPass;
 let pageTools;
+let resetShare;
 let pagePreferences = {};
 
 export function setPagePreferences(state) {
@@ -76,8 +78,8 @@ export function stepPage(direction) {
   return pageTools?.history.step(direction);
 }
 
-export function pageComparison(event) {
-  return event ? pageTools?.compare.message(event) : pageTools?.compare.close();
+export function pageComparison(event, fileDrag) {
+  return event ? pageTools?.compare.message(event, fileDrag) : pageTools?.compare.close();
 }
 
 export function sendBoardTheme(theme) {
@@ -101,6 +103,7 @@ function setPageVersion(version) {
   const live = viewedPass.items.find(item => item.file === activeFrame.item).url;
   const url = new URL(live);
   if (version) url.pathname = url.pathname.replace('/p/' + viewedPass.id + '/', '/v/' + viewedPass.id + '/' + version + '/');
+  resetShare?.();
   activeFrame.archive = version;
   navigateFrame(activeFrame, url.href);
 }
@@ -161,7 +164,7 @@ function media(pass, item, miniature = false) {
       frame.tabIndex = -1;
       frame.setAttribute('aria-hidden', 'true');
     } else {
-      activeFrame = { frame, id: pass.id, item: item.file, version: pass.versions?.at(-1)?.id, page: pass.page };
+      activeFrame = { frame, id: pass.id, item: item.file, version: pass.versions?.at(-1)?.id, page: pass.page, imported: pass.imported };
       navigateFrame(activeFrame, url);
       return frame;
     }
@@ -243,9 +246,10 @@ function header(pass, backLabel, shown) {
   const heading = element('header', 'pass-header');
   const labels = element('div', 'pass-labels');
   const { text, tag } = boardName(pass);
-  const place = [pass.project, subjectName(pass.subject)].filter(Boolean).join(' / ');
-  const breadcrumb = element('div', 'breadcrumb', [place, tag].filter(Boolean).join(' · '));
-  breadcrumb.title = breadcrumb.textContent;
+  const breadcrumb = localized(element('div', 'breadcrumb'), node => {
+    const place = [pass.imported ? t('imported') : pass.project, subjectName(pass.subject)].filter(Boolean).join(' / ');
+    node.title = node.textContent = [place, tag].filter(Boolean).join(' · ');
+  });
   labels.append(breadcrumb);
   const title = element('h1', '', text);
   title.title = title.textContent;
@@ -253,18 +257,23 @@ function header(pass, backLabel, shown) {
   const folder = pass.files ?? { path: pass.path };
   const open = folderAction('openFolder', 'M2 12.5v-9h4l1.5 2H14v7z', folder.path, async flash => {
     try {
-      await api('/api/pass/' + pass.id + '/open-folder', {});
+      await api(pass.imported ? '/api/imports/' + pass.id + '/explorer' : '/api/pass/' + pass.id + '/open-folder', {});
     } catch {
       flash('notOpened');
     }
   }, folder.missing);
-  const copy = folderAction('copyFolderPath', 'M5.5 5.5h7v8h-7zM3.5 10.5v-8h7', folder.path,
+  const copy = folderAction(pass.imported ? 'copyFilePath' : 'copyFolderPath', 'M5.5 5.5h7v8h-7zM3.5 10.5v-8h7', folder.path,
     async flash => {
       await navigator.clipboard.writeText(folder.path);
       flash('copied');
     });
   const actions = element('div', 'folder-actions');
   actions.append(open, copy);
+  if (shown?.kind === 'html' && !pass.imported) {
+    const share = shareAction(pass, boardFrame);
+    resetShare = share.reset;
+    actions.append(share.control);
+  }
   const row = folderRow(folder.path, pass.files && 'filesLabel');
   if (folder.missing) row.append(localized(element('span', 'folder-missing'), node => {
     node.textContent = t('folderNotFound');
@@ -343,6 +352,8 @@ function tile(pass, item, compact = false) {
 }
 
 function clearPane() {
+  resetShare?.();
+  resetShare = undefined;
   pageTools?.disconnect();
   pageTools = undefined;
   closeLightbox();
@@ -409,7 +420,7 @@ export function displayPass(pass, itemName) {
     }
     const full = element('div', 'full-pane');
     full.append(media(pass, focused ?? board));
-    if (activeFrame) {
+    if (activeFrame && !activeFrame.imported) {
       const badge = element('span', 'fit-badge');
       const edge = element('span', 'fit-edge');
       badge.hidden = edge.hidden = true;

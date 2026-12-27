@@ -14,7 +14,7 @@ import { serverAction, sourceVersion } from '../src/version.mjs';
 import { picks } from '../src/picks.mjs';
 import { freeColours, similarColour } from '../src/ui/colours.js';
 
-const usage = 'Usage: dfd show <folder or file> [--page] [--tag TAG] [--project NAME] [--subject NAME] [--title NAME] [--no-window] [--explorer-manifest PATH] | dfd picks <folder or file> | dfd open | dfd stop | dfd project [<name> ([--color <#RRGGBB|#RGB> [--ground <hex>]] [--icon <png> | --no-icon] [--alias <folder>]... | --clear)] | dfd language [system|en|zh-CN] | dfd guide [en|zh-CN]';
+const usage = 'Usage: dfd show <folder or file> [--page] [--tag TAG] [--project NAME] [--subject NAME] [--title NAME] [--no-window] [--explorer-manifest PATH] | dfd picks <folder or file> | dfd imports | dfd open | dfd stop | dfd project [<name> ([--color <#RRGGBB|#RGB> [--ground <hex>]] [--icon <png> | --no-icon] [--alias <folder>]... | --clear)] | dfd language [system|en|zh-CN] | dfd guide [en|zh-CN]';
 const portError = port => new Error(`Port ${port} is in use by a service other than DFDesigner. Set "port" in config.local.json to use another one.`);
 const timeoutError = () => new Error(`DFDesigner did not start within 5 seconds. See ${path.join(DATA_DIR, 'server.log')}.`);
 const root = fileURLToPath(new URL('../src/', import.meta.url));
@@ -294,6 +294,12 @@ try {
     const absolute = await realpath(args[0]);
     const entry = await stat(absolute);
     console.log(await picks(entry.isDirectory() ? absolute : path.dirname(absolute), entry.isFile() ? path.basename(absolute) : undefined));
+  }
+  else if (command === 'imports' && args.length === 0) {
+    await startServer({ restart: false });
+    const response = await fetch(`${URL_BASE}/api/imports`);
+    if (!response.ok) throw new Error('Could not list imported pages.');
+    for (const entry of (await response.json()).imports) console.log(entry.path + '\t' + entry.name);
   }
   else if (command === 'project') await project(args);
   else if (command === 'language') await language(args);

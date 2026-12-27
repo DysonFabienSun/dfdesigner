@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { BOARD_PORT, BOARD_URL, DATA_DIR, ensureDataDir, HOST, PORT, readRoots, URL_BASE } from './config.mjs';
 import { createRegistry, isPage, passId } from './registry.mjs';
 import { createProjects, iconFilename } from './projects.mjs';
-import { currentPassFolder, inspectPass, itemKind, passFileUrl, passPath, resolvePassFolder, safePassFile, servePassFile } from './pass.mjs';
+import { currentPassFolder, inspectPass, itemKind, passFileUrl, resolvePassFolder, safePassFile, servePassFile } from './pass.mjs';
 import { servingRoot } from './infer.mjs';
 import { createState } from './state.mjs';
 import { createItemTimes } from './items.mjs';
@@ -23,10 +23,16 @@ import { resolvedTheme } from './theme.mjs';
 import { createVersions, versionTag } from './versions.mjs';
 import { savePage } from './page-capture.mjs';
 import { createQueue } from './storage.mjs';
+import { createSharing } from './share.mjs';
+import { versionFile } from './version-file.mjs';
+import { createImports } from './imports.mjs';
+import { importApi, importPass } from './import-api.mjs';
+import { serveImport } from './import-document.mjs';
 
 const root = fileURLToPath(new URL('./', import.meta.url));
 const version = sourceVersion(root);
 const registry = createRegistry(DATA_DIR);
+const imports = createImports(DATA_DIR);
 const versions = createVersions(DATA_DIR);
 const saveVersion = createQueue();
 const pageShows = new Map();
@@ -40,8 +46,11 @@ const events = createEvents(version, idle => {
   if (idle) {
     watchVersion++;
     watcher.close();
+    imports.prune(visibleBoards, null).catch(console.error);
   }
 });
+const share = createSharing({ registry, versions, boardTheme, readRoots, signal: shutdown.signal });
+const handleImport = importApi({ imports, list: () => imports.prune(visibleBoards), events, json });
 const viewer = createViewerWindow(events, shutdown.signal);
 const watcher = createPassWatcher(id => events.send('reload', { id }));
 let watchVersion = 0;
@@ -186,6 +195,7 @@ async function registerShow(response, body, roots, overrides, items, html, explo
   const page = isPage(pass) && html.length === 1;
   if (isPage(pass) && !page) notes.push('Versions are off. Use one HTML file for a page.');
   await itemTimes.record(pass.id, pass.path, items.map(item => item.file));
+  await imports.prune(visibleBoards);
   scheduleSnapshots(pass, body.noWindow || events.viewerConnected);
   if (!body.noWindow) {
     const item = typeof body.item === 'string' ? body.item : undefined;
@@ -272,6 +282,7 @@ async function passFile(request, response, pathname, mediaOnly) {
 }
 
 async function handleBoard(request, response, pathname) {
+  if (await serveImport(request, response, pathname, imports)) return;
   const archive = /^\/v\/([a-f0-9]{12})\/([a-f0-9-]{36})\/(.*)$/.exec(pathname);
   if (archive && ['GET', 'HEAD'].includes(request.method)) {
     const [, id, revision, relative] = archive;
@@ -280,28 +291,26 @@ async function handleBoard(request, response, pathname) {
     const version = pass && isPage(pass) && (await versions.list(id)).find(entry => entry.id === revision);
     if (!version) return json(response, 404, { error: 'Unknown version' });
     const folder = servingRoot(pass.path, roots);
-    const target = passPath(folder, relative);
-    const current = target.status === 200 ? await safePassFile(folder, relative) : target;
-    if (current.status !== 200 && current.status !== 404) {
-      response.writeHead(current.status);
+    const { status, archived: blob } = await versionFile(versions, version, folder, relative);
+    if (status !== 200 && status !== 404) {
+      response.writeHead(status);
       return response.end();
-    }
-    const key = target.status === 200
-      ? path.relative(folder, target.path).split(path.sep).map(encodeURIComponent).join('/') : '';
-    const stored = Object.hasOwn(version.files, key) && version.files[key];
-    let blob;
-    if (stored?.hash) {
-      const file = versions.blobPath(stored.hash);
-      const info = await stat(file).catch(error => {
-        if (error.code !== 'ENOENT') throw error;
-      });
-      if (info?.isFile()) blob = { status: 200, path: file, size: info.size };
     }
     return servePassFile(request, response, folder, relative, false, { archived: blob, theme: boardTheme, readOnly: true });
   }
   if (!await passFile(request, response, pathname, false)) {
     json(response, 404, { error: 'Not found' });
   }
+}
+
+async function visibleBoards() {
+  const hidden = new Set((await state.read()).hidden);
+  const passes = await registry.list(await readRoots());
+  const visible = await Promise.all(passes.filter(pass => !hidden.has(pass.id)).map(async pass => {
+    const { missing, items } = await inspectPass(pass.path).catch(() => ({ missing: true, items: [] }));
+    return !missing && items.length > 0 ? pass : null;
+  }));
+  return visible.filter(Boolean);
 }
 
 async function handle(request, response, pathname) {
@@ -314,8 +323,21 @@ async function handle(request, response, pathname) {
     return json(response, ok ? 200 : 503, { ok, app: 'dfdesigner', version, root });
   }
   if (!boardServer.listening) return json(response, 503, { error: 'DFDesigner is starting or stopping.' });
+  if (await handleImport(request, response, pathname)) return;
   const selectionPath = /^\/api\/pass\/([a-f0-9]{12})\/selections$/.exec(pathname);
   if (request.method === 'POST') {
+    if (pathname === '/api/shared/explorer') {
+      if (request.headers.origin !== URL_BASE) return json(response, 403, { error: 'Open files from the viewer.' });
+      const body = await readBody(request, 4096);
+      const opened = await share.explorer(body?.file).catch(() => false);
+      return json(response, opened ? 200 : 400, opened ? { ok: true } : { error: 'Could not select the file.' });
+    }
+    const sharePath = /^\/api\/pass\/([a-f0-9]{12})\/share$/.exec(pathname);
+    if (sharePath) {
+      if (request.headers.origin !== URL_BASE) return json(response, 403, { error: 'Share from the viewer.' });
+      const result = await share(sharePath[1], await readBody(request, 4096));
+      return json(response, 200, result);
+    }
     const pagePath = /^\/api\/pass\/([a-f0-9]{12})\/page$/.exec(pathname);
     if (pagePath) {
       const body = await readBody(request);
@@ -431,7 +453,10 @@ async function handle(request, response, pathname) {
       const version = ++watchVersion;
       const body = await readBody(request);
       const pass = typeof body?.id === 'string' ? await registry.get(body.id, await readRoots()) : undefined;
-      if (version === watchVersion) watcher.set(pass);
+      if (version === watchVersion) {
+        watcher.set(pass);
+        await imports.prune(visibleBoards, body?.id ?? null);
+      }
       return json(response, 200, { ok: true });
     }
     if (request.url === '/api/stop') {
@@ -480,13 +505,17 @@ async function handle(request, response, pathname) {
         const { missing, items } = await inspectPass(pass.path).catch(() => ({ missing: true, items: [] }));
         return { ...await pageDetails(pass, items, false), missing, empty: !missing && !items.length };
       }));
-      return json(response, 200, { passes });
+      const hidden = new Set((await state.read()).hidden);
+      const imported = await imports.prune(passes.filter(pass => !pass.missing && !pass.empty && !hidden.has(pass.id)));
+      return json(response, 200, { passes, imports: imported.map(record => importPass(record)) });
     }
     const details = /^\/api\/pass\/([a-f0-9]{12})$/.exec(pathname);
     if (details) {
       const roots = await readRoots();
       const pass = await registry.get(details[1], roots);
-      return pass ? json(response, 200, await passDetails(pass, roots)) : json(response, 404, { error: 'Unknown pass' });
+      if (pass) return json(response, 200, await passDetails(pass, roots));
+      const imported = await imports.get(details[1]);
+      return imported ? json(response, 200, importPass(imported, true)) : json(response, 404, { error: 'Unknown pass' });
     }
     const iconPrefix = '/project-icons/';
     if (pathname.startsWith(iconPrefix)) {
@@ -511,7 +540,7 @@ async function handle(request, response, pathname) {
           .replace('content="dark"', `content="${theme}"`)
           .replace('background: #0B0E13; color: #EEF2F6;', theme === 'light'
             ? 'background: #F6F8FA; color: #12181F;' : 'background: #0B0E13; color: #EEF2F6;');
-        headers['Content-Security-Policy'] = `frame-src ${BOARD_URL}/p/ ${BOARD_URL}/v/; frame-ancestors 'none'; object-src 'none'`;
+        headers['Content-Security-Policy'] = `frame-src ${BOARD_URL}/p/ ${BOARD_URL}/v/ ${BOARD_URL}/imports/; frame-ancestors 'none'; object-src 'none'`;
       }
       response.writeHead(200, headers);
       return response.end(body);

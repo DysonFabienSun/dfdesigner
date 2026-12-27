@@ -83,6 +83,10 @@ items:
 
 Use **Open in Explorer** or **Copy folder path** in either header mode. Both use the `files` folder when set and the pass folder otherwise. The [skill](skills/dfdesigner/SKILL.md) teaches your agent how to hand over finished files. [SPEC.md](SPEC.md) describes the full behaviour.
 
+Open **Share a copy** on an HTML board and choose **HTML file** for an interactive copy or **Image (PNG)** for a full-board picture. Both keep the open version, theme and saved picks. The copy is saved and placed on the clipboard. Use **Show in Explorer** below the button to find the file.
+
+Drop an HTML file onto the window to put it at the top of **Recent** as a temporary page. Click the card to open it. Right-click it to find the file or remove the entry.
+
 ## Review a web page
 
 Show the page from the same folder as it changes. The folder needs one HTML file. Use `--page` on the first show, or right-click the board and select **Treat as a page**.

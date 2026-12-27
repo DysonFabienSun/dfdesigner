@@ -7,12 +7,14 @@ import { incomingShow } from './incoming.js';
 import { renderSidebar } from './sidebar.js';
 import { boardFrame, displayFirstRun, displayMessage, displayPass, pageComparison, refitHeader, refreshPassLabels, reloadOpenBoard, restorePageScroll, revealFrame, sendBoardTheme, setBoardFit, setHeaderFold, setPagePreferences, stepPage, updateOpenPage } from './viewer.js';
 import { bracketDirection } from './page-history.js';
+import { wireFileDrop } from './drop-page.js';
 import { cancelFrameRestore } from './frame-scroll.js';
 
 const showHidden = document.querySelector('#show-hidden');
 const sidebarStatus = document.querySelector('#sidebar-status');
 let passes = [];
 let openId;
+let importReturn = '';
 // Set while an agent's show changes the page, which does not count as the owner leaving it.
 let shownByAgent = false;
 let state = { starred: [], hidden: [], expanded: [], order: [], header: 'expanded', language: 'system', theme: 'dark', recentCount: 5, sort: 'project', sidebarWidth: 300 };
@@ -104,7 +106,7 @@ function foldHeader(value) {
 async function openRoute(updateWatch = true, refresh = false) {
   const version = ++routeVersion;
   if (!location.hash) {
-    const mostRecent = passes.find(pass => !state.hidden.includes(pass.id) && !pass.missing && !pass.empty);
+    const mostRecent = passes.find(pass => !pass.imported && !state.hidden.includes(pass.id) && !pass.missing && !pass.empty);
     if (mostRecent) history.replaceState(null, '', route(mostRecent.id));
   }
   const { id, item } = currentRoute();
@@ -140,7 +142,7 @@ function reportOpened(board = boardFrame()) {
 // Tells the server that the open pass has been looked at, so the next show of it counts as an update.
 function reportSeen(present = document.hasFocus()) {
   const pass = passes.find(pass => pass.id === openId);
-  if (!present || document.hidden || !pass?.mark || pass.seen) return;
+  if (!present || document.hidden || !pass?.mark || pass.imported || pass.seen) return;
   pass.seen = true;
   api('/api/pass/' + pass.id + '/seen', {}).catch(console.error);
 }
@@ -151,6 +153,10 @@ window.addEventListener('focus', () => {
 
 function backToPass() {
   const { id, item } = currentRoute();
+  if (boardFrame()?.imported) {
+    location.hash = importReturn;
+    return;
+  }
   if (id && item) location.hash = route(id);
 }
 
@@ -186,9 +192,12 @@ const contextMenu = wireContextMenu(() => ({ passes, state, id: currentRoute().i
   await refreshPasses();
 }, updateState);
 showHidden.onchange = drawSidebar;
-window.addEventListener('hashchange', () => {
+window.addEventListener('hashchange', event => {
   const left = passes.find(pass => pass.id === openId && pass.id !== currentRoute().id);
-  if (left?.mark && !shownByAgent) {
+  if (!left?.imported && passes.some(pass => pass.id === currentRoute().id && pass.imported)) {
+    importReturn = new URL(event.oldURL).hash;
+  }
+  if (left?.mark && !left.imported && !shownByAgent) {
     delete left.mark;
     api('/api/pass/' + left.id + '/left', {}).catch(console.error);
   }
@@ -213,12 +222,27 @@ window.addEventListener('keydown', event => {
 function stepFromKey(direction) {
   return direction && !document.querySelector('dialog[open],.context-menu') && stepPage(direction);
 }
+const fileDrag = wireFileDrop(refreshPasses, setStatus);
 window.addEventListener('message', event => {
-  if (pageComparison(event)) return;
+  if (pageComparison(event, fileDrag)) return;
   const board = boardFrame();
   if (!board || event.origin !== boardOrigin || event.source !== board.frame.contentWindow) return;
   const { type, question, option, text, url } = event.data ?? {};
   if (event.data?.load !== board.load) return;
+  if (type === 'dfd-file-drag') return fileDrag(event.data, board);
+  if (board.imported) {
+    if (type === 'dfd-escape') {
+      if (document.querySelector('.context-menu')) contextMenu.close();
+      else backToPass();
+    }
+    if (type === 'dfd-import-link' && typeof url === 'string') {
+      const link = URL.parse(url);
+      if (link && ['https:', 'http:'].includes(link.protocol) && ![location.origin, boardOrigin].includes(link.origin)) {
+        api('/api/open-external', { url: link.href }).catch(console.error);
+      }
+    }
+    return;
+  }
   if (type === 'dfd-step' && [1, -1].includes(event.data.direction)) return stepFromKey(event.data.direction);
   if (type === 'dfd-scroll') {
     const { x, y, target, maxY } = event.data;
@@ -280,7 +304,7 @@ window.addEventListener('message', event => {
 
 try {
   const [result, saved] = await Promise.all([api('/api/passes'), api('/api/state')]);
-  setPasses(result.passes);
+  setPasses([...result.passes, ...(result.imports ?? [])]);
   state = saved;
   setPagePreferences(state);
   resizePanel();
@@ -347,9 +371,12 @@ async function refreshPasses() {
   try {
     const result = await api('/api/passes');
     if (version !== passesVersion) return;
-    setPasses(result.passes);
+    setPasses([...result.passes, ...(result.imports ?? [])]);
     const current = passes.find(pass => pass.id === currentRoute().id);
     if (current) refreshPassLabels(current);
+    else if (boardFrame()?.imported && route(boardFrame().id) === location.hash) {
+      location.hash = '';
+    }
     reportSeen();
     const board = boardFrame();
     if (current && board?.id === current.id && Boolean(board.page) !== current.page) openRoute(false);

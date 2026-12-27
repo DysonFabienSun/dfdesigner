@@ -844,3 +844,5 @@ body { grid-template-columns: var(--sidebar-width, 300px) 2px minmax(0, 1fr); }
 .colour-swatches [aria-pressed=true] { outline: 2px solid var(--dfs-night-text); outline-offset: 1px; }
 
 [data-theme=light] .project-initial { background: var(--dfs-night-c3); }
+
+.stamp.temporary { border: 1px dashed currentColor; background: transparent; }

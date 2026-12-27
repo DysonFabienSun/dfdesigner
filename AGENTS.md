@@ -32,6 +32,7 @@ Follow the `dfs-localization` zh-CN rules. Terms here:
 - click → 点击 · DFShell is a 小工具, never 小程序 (WeChat mini program)
 - Keep `DFDesigner`, DFD, `dfd`, `picks`, DFShell, file names and pass names in English.
 - tag → 编号 · guide → 入门指南
+- share a copy → 分享副本 · Imported (project label) → 导入 · temporary → 临时
 - Update `README.zh-CN.md` with `README.md`, and both pages in `guide/` together. A feature the owner can see belongs in the guide.
 
 ## Verification

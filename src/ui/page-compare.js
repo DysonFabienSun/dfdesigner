@@ -124,9 +124,10 @@ export function createPageCompare(board, stage, liveUrl) {
       if (button.disabled) close();
       else layout();
     },
-    message(event) {
+    message(event, fileDrag) {
       if (!latest || event.source !== latest.contentWindow || event.origin !== new URL(liveUrl).origin) return false;
       const frame = latest;
+      if (event.data?.type === 'dfd-file-drag') fileDrag?.(event.data, { frame, scale: board.scale });
       if (event.data?.type === 'dfd-restore') {
         maxLatest = event.data.maxY;
         this.theme(document.documentElement.dataset.theme);

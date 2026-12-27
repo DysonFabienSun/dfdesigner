@@ -4,6 +4,7 @@ import path from 'node:path';
 import { DATA_DIR } from './config.mjs';
 import { BROWSER } from './browser.mjs';
 import { parseDeclaredWidth } from './ui/fit-hint.js';
+import { imageBoard } from './share-image.mjs';
 import { scrollForAssets } from './page-assets.mjs';
 
 function connect(browser, signal, onEvent) {
@@ -48,15 +49,29 @@ function connect(browser, signal, onEvent) {
   };
 }
 
-async function capturePage(command, url, expression, recording) {
+async function pageSession(command) {
   const { targetInfos } = await command('Target.getTargets');
   const target = targetInfos.find(info => info.type === 'page');
   const targetId = target?.targetId ?? (await command('Target.createTarget', { url: 'about:blank' })).targetId;
   const { sessionId } = await command('Target.attachToTarget', { targetId, flatten: true });
-  const send = (method, params) => command(method, params, sessionId);
+  return (method, params) => command(method, params, sessionId);
+}
+
+async function capturePage(command, url, expression, recording) {
+  const send = await pageSession(command);
   const setSize = (width, height = 900) => send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
   const settle = 'new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))';
   if (recording) await send('Network.enable');
+  if (recording?.requestAllowed) {
+    await send('Runtime.enable');
+    recording.intercept = params => {
+      const method = recording.requestAllowed(params.request) ? 'Fetch.continueRequest' : 'Fetch.failRequest';
+      const args = { requestId: params.requestId };
+      if (method === 'Fetch.failRequest') args.errorReason = 'BlockedByClient';
+      send(method, args).catch(() => {});
+    };
+    await send('Fetch.enable', { patterns: [{ urlPattern: '*' }] });
+  }
   if (recording) await setSize(390, 844);
   else await setSize(1440);
   const navigation = await send('Page.navigate', { url });
@@ -116,24 +131,70 @@ async function capturePage(command, url, expression, recording) {
   return Buffer.from(data, 'base64');
 }
 
-export async function capture(url, shutdown, expression, recording) {
+async function withBrowser(shutdown, temporary, onEvent, run, releaseOnAbort = false, maxDuration = 12000) {
   shutdown.throwIfAborted();
-  const profile = expression ? await mkdtemp(path.join(process.env.DFS_TEST_TEMP || DATA_DIR, 'capture-profile-')) : path.join(DATA_DIR, 'ego-headless-profile');
+  const profile = temporary ? await mkdtemp(path.join(process.env.DFS_TEST_TEMP || DATA_DIR, 'capture-profile-')) : path.join(DATA_DIR, 'ego-headless-profile');
   const browser = spawn(BROWSER, [
     '--headless=new', '--disable-gpu', '--remote-debugging-pipe',
     '--user-data-dir=' + profile, 'about:blank',
   ], { windowsHide: true, stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
 
   const exited = new Promise(resolve => browser.once('close', resolve));
-  const command = connect(browser, AbortSignal.any([shutdown, AbortSignal.timeout(12000)]), recording?.onEvent);
+  const command = connect(browser, AbortSignal.any([shutdown, AbortSignal.timeout(maxDuration)]), onEvent);
   try {
-    return await capturePage(command, url, expression, recording);
+    return await run(command);
   } finally {
     browser.kill();
-    const cleanup = exited.then(() => expression && rm(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
-    if (recording && shutdown.aborted) {
+    const cleanup = exited.then(() => temporary && rm(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
+    if (releaseOnAbort && shutdown.aborted) {
       // Keep the save reserve available while a stalled renderer releases its profile.
       cleanup.catch(error => console.warn('Could not remove capture profile:', error.message));
     } else await cleanup;
   }
+}
+
+export function capture(url, shutdown, expression, recording) {
+  const onEvent = recording && (event => {
+    if (event.method === 'Fetch.requestPaused') recording.intercept?.(event.params);
+    recording.onEvent?.(event);
+  });
+  return withBrowser(shutdown, Boolean(expression), onEvent,
+    command => capturePage(command, url, expression, recording), Boolean(recording), recording?.requestAllowed ? 30000 : 12000);
+}
+
+export function evaluateInBrowser(expression, signal) {
+  return withBrowser(signal, true, undefined, async command => {
+    const send = await pageSession(command);
+    await send('Network.enable');
+    await send('Network.emulateNetworkConditions', {
+      offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0,
+    });
+    const response = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
+    if (response.exceptionDetails) {
+      throw new Error(response.exceptionDetails.exception?.description ?? 'Browser evaluation failed');
+    }
+    return response.result.value;
+  }, true);
+}
+
+export function inspectOffline(url, signal, onEvent, imageSize) {
+  return withBrowser(signal, true, onEvent, async command => {
+    const send = await pageSession(command);
+    await send('Network.enable');
+    await send('Runtime.enable');
+    await send('Network.emulateNetworkConditions', {
+      offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0,
+    });
+    if (imageSize) return imageBoard(send, url, imageSize, signal);
+    const { errorText } = await send('Page.navigate', { url });
+    if (errorText) throw new Error(errorText);
+    await send('Runtime.evaluate', {
+      expression: `new Promise(resolve => {
+        const settle = () => setTimeout(resolve, 200);
+        if (document.readyState === 'complete') settle();
+        else window.addEventListener('load', settle, { once: true });
+      })`,
+      awaitPromise: true, returnByValue: true,
+    });
+  }, true, 30000);
 }

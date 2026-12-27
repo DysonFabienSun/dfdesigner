@@ -36,7 +36,7 @@ Status board for this repository. One plan is `in progress` at a time. Statuses:
 | P30 | [Folder buttons in the header, handoff rule](030-folder-header.md) | done | 2026-12-26 | Accepted after R2; R1-C → F13 |
 | P31 | [Sidebar, settings, light theme and renaming](031-sidebar-and-settings.md) | done | 2026-12-26 | Accepted after R3; joins 1.5.0; R3-A → F15 |
 | P32 | [Pages: screen sizes and version history](032-board-tools.md) | done | 2026-12-27 | Accepted after R2; joins 1.5.0; R2-A → F17 |
-| P33 | [Share a copy, and open a dropped page](033-share-and-drop.md) | ready | 2026-12-27 | Joins 1.5.0 |
+| P33 | [Share a copy, and open a dropped page](033-share-and-drop.md) | done | 2026-12-27 | Accepted after R2; joins 1.5.0; R2-A → F19 |
 
 ## Ideas
 <!-- One line each, numbered F1, F2, … and never renumbered. When promoted, mark it "→ P<N>". -->
@@ -58,3 +58,4 @@ Status board for this repository. One plan is `in progress` at a time. Statuses:
 - F16 Show a page from a running development server (a localhost address) with versions and screen sizes (P32).
 - F17 Picks and keys on a second HTML file reached through a link inside a board are ignored until the board is opened again (P32-R2-A).
 - F18 `dfd share <folder>` so an agent can hand over a single-file copy (P33).
+- F19 A shared copy dropped into DFDesigner cannot script its own frames, because dropped pages have no origin (P33-R2-A).
