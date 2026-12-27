@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "id": "Example.Python",
+  "title": "DFShell Python example",
+  "url": "http://127.0.0.1:17671/",
+  "backend": {
+    "program": "python.exe",
+    "args": [
+      "server.py",
+      "17671",
+      "--managed"
+    ],
+    "readyPath": "/ready"
+  }
+}

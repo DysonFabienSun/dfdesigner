@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DFShell Python example</title>
+<style>
+  :root { color-scheme: light dark; font: 16px system-ui; }
+  body { margin: 32px; }
+  a { display: inline-block; padding: 10px 0; }
+</style>
+</head>
+<body>
+<h1>DFShell Python example</h1>
+<p>The local server is connected. Visits with this profile: <output id="visits"></output></p>
+<a id="external" href="https://example.com/">Open example.com</a>
+<script>
+  const previous = document.cookie.match(/(?:^|; )visits=(\d+)/);
+  const visits = Number(previous?.[1] ?? 0) + 1;
+  document.cookie = "visits=" + visits + "; Path=/; Max-Age=86400; SameSite=Lax";
+  document.getElementById("visits").textContent = visits;
+  const run = new URL(location.href).searchParams.get("run");
+  if (run) fetch("/seen?" + new URLSearchParams({run, visits}));
+</script>
+</body>
+</html>

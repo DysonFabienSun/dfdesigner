@@ -1,0 +1,66 @@
+name: Windows release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-release-${{ github.ref }}
+
+jobs:
+  package:
+    runs-on: windows-latest
+    env:
+      RUSTUP_TOOLCHAIN: 1.91.1-x86_64-pc-windows-msvc
+      RELEASE_TAG: ${{ github.ref_name }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install Rust x64 MSVC
+        run: rustup toolchain install $env:RUSTUP_TOOLCHAIN --profile minimal --no-self-update
+      - name: Validate annotated tag and build package
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          New-Item -ItemType Directory -Path dist | Out-Null
+          $version = ./packaging/read-release-notes.ps1 -Tag $env:RELEASE_TAG -OutputFile dist/release-notes.md
+          cargo build --locked --release --target x86_64-pc-windows-msvc
+          ./packaging/build-release.ps1 -Version $version -Exe target/x86_64-pc-windows-msvc/release/dfshell.exe -OutputDir dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dfshell-windows-release
+          if-no-files-found: error
+          path: |
+            dist/dfshell-*-windows-x64.zip
+            dist/SHA256SUMS.txt
+            dist/release-notes.md
+
+  draft:
+    needs: package
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dfshell-windows-release
+          path: dist
+      - name: Create draft using existing tag
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $version = $env:RELEASE_TAG.Substring(1)
+          gh release create $env:RELEASE_TAG --repo $env:GITHUB_REPOSITORY --verify-tag --draft --title "DFShell $version" --notes-file dist/release-notes.md "dist/dfshell-$version-windows-x64.zip" dist/SHA256SUMS.txt

@@ -1,6 +1,6 @@
 {
   "name": "dfdesigner",
-  "version": "1.5.2",
+  "version": "1.5.3",
   "adapt": "release/ADAPT.md",
   "agentStart": "release/AGENT-START.md",
   "include": [
@@ -14,6 +14,7 @@
     "package-lock.json",
     "assets/",
     "bin/",
+    "dfshell/",
     "guide/",
     "scripts/install-shortcut.ps1",
     "skills/",
@@ -27,28 +28,6 @@
     "Resources \\(for Projects\\)"
   ],
   "expected": [],
-  "bundles": [
-    {
-      "dir": "dfshell",
-      "version": "0.1.0",
-      "source": {
-        "repo": "D:/1. Workflow/2. Resources (for Projects)/DFS/DFShell",
-        "ref": "4eba8e4"
-      },
-      "files": [
-        {
-          "path": "D:/1. Workflow/2. Resources (for Projects)/DFS/DFShell-runtime/0.1.0-4eba8e4/dfshell.exe",
-          "sha256": "3CE15F67162B5432528975CE1D5E6CF7016D6B750593EB74A386464BD3042806"
-        },
-        {
-          "path": "D:/1. Workflow/2. Resources (for Projects)/DFS/DFShell-runtime/0.1.0-4eba8e4/LICENSE-MIT"
-        },
-        {
-          "path": "D:/1. Workflow/2. Resources (for Projects)/DFS/DFShell-runtime/0.1.0-4eba8e4/LICENSE-APACHE"
-        }
-      ]
-    }
-  ],
   "publicNames": [
     "DFS1"
   ]

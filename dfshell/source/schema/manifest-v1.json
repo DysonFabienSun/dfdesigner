@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DFShell manifest v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "id", "title", "url", "backend"],
+  "properties": {
+    "version": { "type": "integer", "const": 1 },
+    "id": { "type": "string", "maxLength": 128, "pattern": "^[A-Za-z0-9]+(\\.[A-Za-z0-9]+)+$" },
+    "title": { "type": "string", "pattern": "\\S" },
+    "url": { "type": "string", "pattern": "^http://127\\.0\\.0\\.1:[0-9]+/" },
+    "icon": { "type": "string", "pattern": "\\.[Ii][Cc][Oo]$" },
+    "storageDir": { "type": "string", "pattern": "\\S" },
+    "backend": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": { "enum": ["managed", "attach"], "default": "managed" },
+        "program": { "type": "string", "pattern": "\\S" },
+        "args": { "type": "array", "items": { "type": "string" } },
+        "cwd": { "type": "string", "pattern": "\\S" },
+        "readyPath": { "type": "string", "pattern": "^/(?!/)[^#\\\\]*$" },
+        "timeoutMs": { "type": "integer", "minimum": 1000, "maximum": 120000, "default": 15000 }
+      },
+      "if": { "required": ["mode"], "properties": { "mode": { "const": "attach" } } },
+      "then": { "not": { "anyOf": [{ "required": ["program"] }, { "required": ["args"] }, { "required": ["cwd"] }] } },
+      "else": { "required": ["program"] }
+    },
+    "window": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "width": { "type": "integer", "minimum": 0, "maximum": 4294967295, "default": 1100 },
+        "height": { "type": "integer", "minimum": 0, "maximum": 4294967295, "default": 740 },
+        "titleBar": { "enum": ["native", "html"], "default": "native" },
+        "theme": { "enum": ["system", "light", "dark"], "default": "system" },
+        "captionColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "textColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "backgroundColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "foregroundColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "titleBarFile": { "type": "string", "pattern": "\\S" }
+      },
+      "if": { "required": ["titleBar"], "properties": { "titleBar": { "const": "html" } } },
+      "then": { "not": { "anyOf": [{ "required": ["captionColor"] }, { "required": ["textColor"] }] } },
+      "else": { "not": { "required": ["titleBarFile"] } }
+    }
+  }
+}

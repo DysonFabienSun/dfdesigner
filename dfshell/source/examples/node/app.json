@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "id": "Example.Node",
+  "title": "DFShell Node.js example",
+  "url": "http://127.0.0.1:17672/",
+  "backend": {
+    "program": "node.exe",
+    "args": [
+      "server.cjs",
+      "17672",
+      "--managed"
+    ],
+    "readyPath": "/ready"
+  }
+}

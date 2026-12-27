@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Window controls</title>
+<style>
+  :root { color-scheme: light dark; font: 12px system-ui; }
+  :root[data-theme="light"] { color-scheme: light; }
+  :root[data-theme="dark"] { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: CanvasText; background: Canvas; height: 100vh; }
+  header { display: flex; height: 100%; align-items: stretch; user-select: none; }
+  [data-dfshell-drag] { flex: 1; display: flex; gap: 8px; align-items: center; padding: 0 12px; min-width: 0; }
+  #app-icon { width: 16px; height: 16px; display: none; }
+  #app-icon[src] { display: block; }
+  #app-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  button { border: 0; background: Canvas; color: inherit; width: 46px; flex: 0 0 46px; }
+  button:hover, button[data-hover] { background: color-mix(in srgb, CanvasText 12%, Canvas); }
+  button[data-dfshell-action="close"]:hover { color: white; background: #c42b1c; }
+  button:focus-visible { outline: 2px solid Highlight; outline-offset: -3px; }
+  svg { fill: none; stroke: currentColor; stroke-width: 1; }
+  @media (forced-colors: active) {
+    button:hover, button[data-hover] { background: Highlight; color: HighlightText; }
+  }
+</style>
+</head>
+<body>
+<header aria-label="Title bar">
+  <div data-dfshell-drag><img id="app-icon" alt=""><span id="app-title"></span></div>
+  <button type="button" data-dfshell-action="minimize" aria-label="Minimize">
+    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 6.5h10"/></svg>
+  </button>
+  <button type="button" data-dfshell-action="maximize" aria-label="Maximize">
+    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path id="maximize-glyph" d="M1.5 1.5h9v9h-9z"/></svg>
+  </button>
+  <button type="button" data-dfshell-action="close" aria-label="Close">
+    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="m1.5 1.5 9 9m0-9-9 9"/></svg>
+  </button>
+</header>
+</body>
+</html>
