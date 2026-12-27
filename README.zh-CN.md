@@ -150,7 +150,7 @@ DFDesigner 可以单独使用。[DFDesign](https://github.com/DysonFabienSun/dfd
 
 ## 写给智能体
 
-用户要求安装或更新 DFD（或 `dfd`）时，先检查是否已经安装，方法见[安装向导](release/ADAPT.md)的开头。如果现有的 DFD 是克隆的仓库，直接在原文件夹中更新，跳过第 1 步和第 2 步。
+用户要求安装或更新 DFD（或 `dfd`）时，先检查是否已经安装，方法见[安装向导](release/ADAPT.md)的开头。如果已经安装，询问用户是更新还是两个都保留。克隆的仓库直接在原文件夹中更新，不需要第 1 步和第 2 步。
 
 1. 询问安装位置。建议选择长期保留的文件夹，不要放在“下载”或临时文件夹中。
 2. 运行 `git clone --depth 1 https://github.com/DysonFabienSun/dfdesigner.git "<文件夹>"`，所需文件都已包含在内。如果没有 Git，改为从[最新版本](https://github.com/DysonFabienSun/dfdesigner/releases/latest)下载 zip 并解压到该位置。
