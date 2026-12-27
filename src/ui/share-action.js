@@ -6,7 +6,7 @@ export function shareAction(pass, board) {
   const button = element('button', 'folder-action share-action');
   button.type = 'button';
   button.setAttribute('aria-haspopup', 'menu');
-  button.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 10V2M5 4.8 8 1.8l3 3M3 8v6h10V8"/></svg>';
+  button.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M5.5 3h-2v11h9V3h-2M5.5 1.8h5v2.6h-5z"/></svg>';
   const label = element('span', 'folder-action-label');
   const caret = element('span', 'share-caret');
   const glyph = element('span', 'folder-action-glyph');
@@ -27,7 +27,11 @@ export function shareAction(pass, board) {
     menu.append(option);
     return option;
   });
+  const where = localized(element('p', 'share-where'), node => { node.textContent = t('shareWhere'); });
+  where.setAttribute('role', 'presentation');
+  menu.append(where);
   const panel = element('div', 'share-notes');
+  const paste = element('p', 'share-paste');
   const details = element('ul');
   const actions = element('div', 'share-panel-actions');
   const explorer = element('button', 'share-close');
@@ -36,11 +40,11 @@ export function shareAction(pass, board) {
   localized(explorer, () => { explorer.textContent = t('shareExplorer'); });
   localized(close, () => { close.textContent = t('shareDismiss'); });
   actions.append(explorer, close);
-  panel.append(details, actions);
+  panel.append(paste, details, actions);
   panel.hidden = true;
   control.append(button, menu, panel);
 
-  let state = 'shareCopy', timer, notes = [], file, menuListeners;
+  let state = 'shareCopy', timer, notes = [], file, copied = false, menuListeners;
   const render = () => {
     label.textContent = t(state);
     button.setAttribute('aria-label', label.textContent);
@@ -51,6 +55,8 @@ export function shareAction(pass, board) {
     details.replaceChildren(...notes.map(note =>
       element('li', '', t(note.code, { detail: note.detail ?? '', mb: note.mb ?? '' }))));
     details.hidden = !notes.length;
+    paste.textContent = t('sharePaste');
+    paste.hidden = !copied;
     explorer.hidden = !file;
   };
   localized(control, render);
@@ -81,6 +87,7 @@ export function shareAction(pass, board) {
     state = 'shareCopy';
     notes = [];
     file = undefined;
+    copied = false;
     panel.hidden = true;
     render();
   };
@@ -143,6 +150,7 @@ export function shareAction(pass, board) {
     if (!control.isConnected || board() !== current || current.archive !== archive) return reset();
     notes = result.error ? [{ code: result.error, mb: result.mb }] : result.notes;
     file = result.file;
+    copied = Boolean(result.copied);
     state = result.error ? 'shareFailed' : result.copied ? 'shareCopied' : 'shareSaved';
     panel.hidden = !file && !notes.length;
     position();

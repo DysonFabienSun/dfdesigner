@@ -9,7 +9,7 @@
 }
 .share-action svg { stroke-width: 1.5; }
 .share-action.flashing .folder-action-label { visibility: visible; }
-.share-action.flashing svg { visibility: visible; }
+.folder-action.share-action.flashing svg { visibility: visible; }
 .header-compact .drop-folder-labels .share-action.flashing svg { visibility: hidden; }
 @container (max-width: 640px) {
   #pass:not(.header-compact) .share-action.flashing svg { visibility: hidden; }
@@ -75,3 +75,5 @@
   color: var(--dfs-night-muted);
 }
 .share-panel-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.share-where { margin: 6px 0 0; padding: 8px 8px 4px; border-top: 1px solid var(--dfs-night-line); color: var(--dfs-night-muted); font-size: 12px; }
+.share-paste { margin: 0 0 10px; }
