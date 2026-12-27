@@ -37,6 +37,19 @@ Your agent asks a few questions, such as which language you want and where to ke
 - Its own data stays in `%LOCALAPPDATA%\DFDesigner`.
 - HTML boards are web pages and can run scripts, so only open ones you trust.
 
+## What to say in chat
+
+| Say | What happens |
+|---|---|
+| "Show me three card layouts in DFD" | Your agent makes a board and opens it |
+| "Show this folder in DFD" | Opens designs, images or videos you already have |
+| `picks` | Your agent reads your choices and carries on |
+| `picks, but make Q2 darker` | The same, with a change. What you say in chat comes first |
+| `Q1b Q2a` | Answers by letter, without clicking |
+| `wip, make the cards wider` | You're still deciding. Your agent changes the board, keeps your choices and doesn't act on them yet |
+| "Open DFD" | Brings the window back |
+| "Open the DFD guide" | Opens the short guide |
+
 ## Commands
 
 Your agent normally runs these. Run them from the DFDesigner folder.
@@ -101,7 +114,7 @@ Updates to an open board or page keep your scroll position and viewer controls i
 
 The gear beside the app title opens Settings. Choose System, English or 简体中文 for language, and System, Dark or Light for theme. Dark is the initial theme. The title bar adopts a changed theme when the window is next opened.
 
-Recent holds up to 20 boards. Settings or its bottom handle chooses how many cards fit at once, from 1 to 20. The panel line changes the sidebar width. Double-click either handle to reset it, or use the arrow keys while focused.
+Recent holds up to 20 boards. Settings or its bottom handle chooses how many cards fit at once, from 1 to 20. **Mark all as read** clears the New and Updated marks. The panel line changes the sidebar width. Double-click either handle to reset it, or use the arrow keys while focused.
 
 All boards switches between Project and Feed, which lists boards as they came in. Each project or day shows eight boards and an expansion button. Selected, starred, new and updated boards stay visible in project view. Right-click a board to rename, open, star or hide it. Right-click a project to rename it or choose a colour. Renaming to an existing project joins them. Board names and project names stay saved, and files keep their paths.
 
@@ -118,6 +131,10 @@ The defaults work without any settings. To change them, copy `config.local.examp
 `DFD_DATA_DIR`, `DFD_DFSHELL_PATH`, `DFD_BROWSER_PATH` and `DFD_PORT` override the file. Run `stop` before a change and `open` after it.
 
 To run a second copy, give it its own `port` and `dataDir`.
+
+## Works well together
+
+DFDesigner works on its own. [DFDesign](https://github.com/DysonFabienSun/dfdesign) is a set of skills that give your agent a steady way to work: it plans before it builds and checks the work afterwards. With both, you choose a design here, and your agent turns that choice into a plan. DFDesign adds its own replies for plans and reviews, such as `ok`, `go` and `accept`.
 
 ## For agents
 

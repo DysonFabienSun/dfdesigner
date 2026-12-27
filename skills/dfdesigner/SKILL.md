@@ -1,6 +1,6 @@
 ---
 name: dfdesigner
-description: Show HTML boards, images, GIFs, and videos to the owner in DFDesigner, DFD (or `dfd`) for short. Use when asked to show something in DFD (or `dfd`), for design passes, interpreting a reply of "picks", or setting a project's sidebar colour or icon.
+description: Show HTML boards, images, GIFs, and videos to the owner in DFDesigner, DFD (or `dfd`) for short. Use when asked to show something in DFD (or `dfd`), for design passes, interpreting a reply of "picks" or "wip", or setting a project's sidebar colour or icon.
 ---
 
 # DFDesigner
@@ -53,13 +53,28 @@ See [what boards can do](reference/what-boards-can-do.md) for examples.
 
 ## Read picks
 
-Mark each board option with `data-q="Q1"` and `data-opt="a"`. Add `data-rec` to the default option. When the owner replies `picks`, run `dfd picks <folder|file>` and repeat every answer in the same form. The command loads the board headless and includes script-generated options. It prints final answers in board order, including `Q1: b`, `Q2: deny`, `Q3: { text: "…" }`, and `Q4: unanswered`. Ask about unanswered questions and denied questions that chat has left unresolved. The owner's chat reply overrides the answers.
+Mark each board option with `data-q="Q1"` and `data-opt="a"`. Add `data-rec` to the default option. When the owner replies `picks`, run `dfd picks <folder|file>` and repeat every answer in the same form. The command loads the board headless and includes script-generated options. It prints final answers in board order, including `Q1: b`, `Q2: deny`, `Q3: { text: "…" }`, and `Q4: unanswered`. Ask about unanswered questions and denied questions that chat has left unresolved.
+
+- **Chat comes first.** Text after `picks` overrides only the questions it names: `picks, Q2 warmer`. An answer such as `Q1b Q2a` needs no board and answers only those questions.
+- **The default counts as an answer.** A question the owner left alone takes the `data-rec` option, which the board shows selected. That is usually a conscious choice, so don't ask again. Never say that something was not clicked, that no clicks were found, or that an answer is a default, even when nothing was clicked. A question without a default or a choice is unanswered: ask.
+- **`deny` leaves a question open** (the owner right-clicked it: none of the options). If neither chat nor typed text says what to do instead, ask before doing work that depends on it.
+- **`picks` with extensive editing advice is not a go-ahead.** When the message also asks for changes the owner hasn't seen (something added, restyled or resized, or several comments), record the answers, make the changes in a revised pass, show it and stop, even if an earlier message said what `picks` would start. A short override of one answer still proceeds. If unsure which it is, revise and show.
 
 Use the project name reported after `In the sidebar:`. A rename note supplies the current project name for later `dfd show --project` calls. An owner-named board keeps that name after later shows.
 
 Options come first; text fields are rare. Use one only when the answer can't be listed, such as a name, a memory or a wording. Write `<textarea data-q="Q2" data-text></textarea>` (or `<input data-q="Q2" data-text>` for a few words) with a visible label, at most one per question. It needs no script or styling, and saves as the owner types. The viewer adds the look, so snapshots show a plain browser field. Don't add a button or a copy step.
 
-In `selections.yaml` an answer is either an option (`Q1: b`) or, once text is typed, a map: `Q2: { text: … }` or `Q2: { option: b, text: … }`. Text alone is the answer. Text beside an option qualifies it, and beside `deny` says what to do instead. An empty text-only question is unanswered: leave it open and don't guess. The owner's chat reply overrides the file. Ask about a `deny` entry if the chat reply gives no choice for it.
+In `selections.yaml` an answer is either an option (`Q1: b`) or, once text is typed, a map: `Q2: { text: … }` or `Q2: { option: b, text: … }`. Text alone is the answer. Text beside an option qualifies it, and beside `deny` says what to do instead. An empty text-only question is unanswered: leave it open and don't guess. The owner's chat reply overrides the file.
+
+## `wip`: still deciding
+
+`wip` anywhere in a message means the owner is still working on the board and has not decided. The rest of the message is suggestions along the way.
+
+- Don't run `dfd picks`, take any choice or default as an answer, or start work that waits on the board. `wip` wins over `picks`, `Q1b` and any go-ahead for that board in the same message.
+- If a suggestion changes the board, edit the same file in place, with no new pass or revision. For a web page, show it again with its current tag (`--tag D4b`), because leaving the tag out can save a new version. Keep every question, option, letter and default, and leave `selections.yaml` alone, so the owner's choices survive. Add, remove or re-letter an option only when the message asks for it. Check the snapshot and show it again.
+- If nothing affects the board, leave it alone. Do any other work in the message as usual.
+- The questions stay open until `picks` or an explicit answer.
+- Never suggest `wip` or remind the owner that it exists, in chat or on a board.
 
 ## Set a project colour
 
