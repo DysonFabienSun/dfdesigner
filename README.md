@@ -150,7 +150,7 @@ DFDesigner works on its own. [DFDesign](https://github.com/DysonFabienSun/dfdesi
 
 ## For agents
 
-When the user asks you to install or update DFD (or `dfd`), first check whether they already have it. The start of the [setup wizard](release/ADAPT.md) says how. If they do, ask whether to update it or keep both. A clone is updated in its own folder, without steps 1 and 2.
+When the user asks you to install or update DFD (or `dfd`), first check whether they already have it. The start of the [setup wizard](https://github.com/DysonFabienSun/dfdesigner/blob/main/release/ADAPT.md) says how. If they do, ask whether to update it or keep both. A clone is updated in its own folder, without steps 1 and 2.
 
 1. Ask where to keep it. Suggest a permanent folder, not Downloads or a temporary one.
 2. Run `git clone --depth 1 https://github.com/DysonFabienSun/dfdesigner.git "<folder>"`. Everything it needs is included. Without Git, extract the zip from the [latest release](https://github.com/DysonFabienSun/dfdesigner/releases/latest) there instead.
