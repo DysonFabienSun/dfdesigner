@@ -1,5 +1,4 @@
 param(
-    [Parameter(Mandatory)] [string] $HostPath,
     [Parameter(Mandatory)] [string] $AppId,
     [Parameter(Mandatory)] [string] $NodePath,
     [Parameter(Mandatory)] [string] $RepoRoot,
@@ -13,7 +12,6 @@ $shellIdentity = Get-DfdShellIdentity $NodePath $RepoRoot
 
 $windowSource = @'
 using System;
-using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
@@ -23,7 +21,6 @@ public static class DfdNativeWindow
     private delegate bool EnumWindowsCallback(IntPtr window, IntPtr data);
     [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsCallback callback, IntPtr data);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
-    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern int GetClassName(IntPtr window, StringBuilder name, int capacity);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
@@ -33,7 +30,9 @@ public static class DfdNativeWindow
     private static extern void SHGetPropertyStoreForWindow(IntPtr window, ref Guid iid,
         [MarshalAs(UnmanagedType.Interface)] out IDfdPropertyStore store);
 
-    public static IntPtr Find(string executable, string appId)
+    // The app ID is enough: DFShell allows one window per ID. A window opened before an update can
+    // still run from the old dfshell.exe, so its path is no guide.
+    public static IntPtr Find(string appId)
     {
         IntPtr target = IntPtr.Zero;
         var name = new StringBuilder(64);
@@ -43,13 +42,8 @@ public static class DfdNativeWindow
             if (!IsWindowVisible(window) || GetClassName(window, name, name.Capacity) == 0
                 || name.ToString() != "DFShell.Window") return true;
 
-            GetWindowThreadProcessId(window, out uint pid);
             try
             {
-                using var process = Process.GetProcessById((int)pid);
-                if (!String.Equals(process.MainModule.FileName, executable, StringComparison.OrdinalIgnoreCase))
-                    return true;
-
                 SHGetPropertyStoreForWindow(window, ref iid, out var store);
                 try
                 {
@@ -60,9 +54,6 @@ public static class DfdNativeWindow
                 finally { Marshal.ReleaseComObject(store); }
             }
             // A candidate can disappear during enumeration.
-            catch (ArgumentException) { return true; }
-            catch (InvalidOperationException) { return true; }
-            catch (System.ComponentModel.Win32Exception) { return true; }
             catch (COMException) { return true; }
         }, IntPtr.Zero);
         return target;
@@ -170,7 +161,7 @@ public static class DfdActivation
 '@
 Add-Type -TypeDefinition ($windowSource + [Environment]::NewLine + $dfdPropertyStoreSource)
 
-$target = [DfdNativeWindow]::Find($HostPath, $AppId)
+$target = [DfdNativeWindow]::Find($AppId)
 if ($target -eq [IntPtr]::Zero) { exit 3 }
 
 [DfdNativeWindow]::SetRelaunch($target, $shellIdentity.Command, $shellIdentity.Name, $shellIdentity.IconResource)

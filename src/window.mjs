@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
-import { DFSHELL, startWindowHost, WINDOW_APP_ID, windowLog } from './dfshell.mjs';
+import { startWindowHost, WINDOW_APP_ID, windowLog } from './dfshell.mjs';
 import { createQueue } from './storage.mjs';
 
 const run = promisify(execFile);
@@ -12,7 +12,7 @@ const repo = fileURLToPath(new URL('..', import.meta.url));
 async function nativeWindow(mode, { caption, onResult } = {}) {
   const args = [
     '-NoProfile', '-NonInteractive', '-File', script,
-    '-HostPath', DFSHELL, '-AppId', WINDOW_APP_ID,
+    '-AppId', WINDOW_APP_ID,
     '-NodePath', process.execPath, '-RepoRoot', repo, '-Mode', mode,
   ];
   if (caption !== undefined) args.push('-Caption', caption);
@@ -71,7 +71,7 @@ export function createViewerWindow(events, signal) {
         await waitForViewer(AbortSignal.any([signal, exit.signal]));
         focused = focusRequested;
         const ready = await enqueueNative(() => nativeWindow(focused ? 'focus' : 'prepare'));
-        if (!ready) throw new Error(`DFShell window closed during startup. See ${windowLog}.`);
+        if (!ready) throw new Error(`The DFDesigner window could not be found after it loaded. It may still be open. See ${windowLog}.`);
       } finally {
         child.off('exit', onExit);
       }
