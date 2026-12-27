@@ -5,7 +5,7 @@ import test from 'node:test';
 import { getSelections, setText, toggleSelection } from '../src/selections.mjs';
 
 async function fixture(t) {
-  const scratch = path.resolve('.scratch/2026-12-09-001');
+  const scratch = path.resolve('.scratch/tests');
   await mkdir(scratch, { recursive: true });
   const folder = await mkdtemp(path.join(scratch, 'selection-'));
   t.after(() => rm(folder, { force: true, recursive: true }));

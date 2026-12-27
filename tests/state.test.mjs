@@ -5,7 +5,7 @@ import test from 'node:test';
 import { createState } from '../src/state.mjs';
 
 async function fixture(t) {
-  const scratch = path.resolve('.scratch/2026-12-12-018-sidebar');
+  const scratch = path.resolve('.scratch/tests');
   await mkdir(scratch, { recursive: true });
   const data = await mkdtemp(path.join(scratch, 'state-'));
   t.after(() => rm(data, { force: true, recursive: true }));

@@ -7,7 +7,7 @@ import { createRegistry } from '../src/registry.mjs';
 import { createState } from '../src/state.mjs';
 
 test('renames and joins preserve every pass, former names, built-in keys and sidebar state', async t => {
-  const scratch=path.resolve('.scratch/2026-12-26-031-sidebar-and-settings');
+  const scratch=path.resolve('.scratch/tests');
   await mkdir(scratch,{recursive:true});
   const data=await mkdtemp(path.join(scratch,'rename-'));
   t.after(()=>rm(data,{recursive:true,force:true}));
@@ -41,7 +41,7 @@ test('renames and joins preserve every pass, former names, built-in keys and sid
 
 
 test('owner board name survives re-show and empty restores the agent title', async t => {
-  const scratch=path.resolve('.scratch/2026-12-26-031-sidebar-and-settings');
+  const scratch=path.resolve('.scratch/tests');
   await mkdir(scratch,{recursive:true});const data=await mkdtemp(path.join(scratch,'board-name-'));
   t.after(()=>rm(data,{recursive:true,force:true}));
   const registry=createRegistry(data);

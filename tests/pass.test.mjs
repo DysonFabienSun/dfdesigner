@@ -6,7 +6,7 @@ import { currentPassFolder, injectScript, inspectPass, passFileUrl, resolvePassF
 import { URL_BASE } from '../src/config.mjs';
 
 async function fixture(t) {
-  const base = path.resolve('.scratch/2026-12-09-001');
+  const base = path.resolve('.scratch/tests');
   await mkdir(base, { recursive: true });
   const root = await mkdtemp(path.join(base, 'pass-'));
   t.after(() => rm(root, { recursive: true, force: true }));

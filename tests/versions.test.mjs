@@ -11,7 +11,7 @@ const save = (store, bytes, options) => store.save(id, {
 });
 
 async function fixture(t, options) {
-  const scratch = path.resolve('.scratch/2026-12-27-032-board-tools');
+  const scratch = path.resolve('.scratch/tests');
   await mkdir(scratch, { recursive: true });
   const dir = await mkdtemp(path.join(scratch, 'store-'));
   t.after(() => rm(dir, { force: true, recursive: true }));

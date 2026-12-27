@@ -44,7 +44,7 @@ test('openExternal rejects when Ego fails to spawn', async t => {
 
 test('openExternal appends to the test log without spawning Ego', async t => {
   unsetLog(t);
-  const scratch = path.resolve('.scratch/2026-12-12-017-external-links');
+  const scratch = path.resolve('.scratch/tests');
   await mkdir(scratch, { recursive: true });
   const folder = await mkdtemp(path.join(scratch, 'unit-'));
   t.after(() => rm(folder, { recursive: true, force: true }));

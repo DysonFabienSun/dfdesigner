@@ -22,14 +22,20 @@ First look for a DFDesigner that is already here, without changing it: `Invoke-R
 
 Tell the user which folder it runs from, and ask whether to **update it** (recommended) or **keep both**.
 
-- **Update:** Copy the old folder's `config.local.json`, if it has one, into this folder. The list of designs and settings are in the data folder, so they carry over. Run `node .\bin\dfd.mjs stop` from the old folder, point the existing skill links and Start menu shortcut at this folder, and skip the questions already settled. Leave the old folder for the user to delete.
-- **Keep both:** Give this copy its own port and data folder in `config.local.json` before the first start, for example `{ "port": 47810, "dataDir": "D:/path/to/second-data" }`. Boards use the next port up. If the user already has a `dfdesigner` skill for all projects, it can win over one in a single repository, so install this copy's skill under another name, as a copy with its `name` changed and the absolute path to this folder's CLI. Give a second Start menu shortcut its own `-Path`.
+- **Update:** Copy the old folder's `config.local.json`, if it has one, into this folder. The list of designs and settings are in the data folder, so they carry over. Run `node .\bin\dfd.mjs stop` from the old folder, point the existing skill links and Start menu shortcut at this folder, replace any copied skill with this version, and skip the questions already settled. Leave the old folder for the user to delete.
+- **Keep both:** Give this copy its own port and data folder in `config.local.json` before the first start, for example `{ "port": 47810, "dataDir": "D:/path/to/second-data" }`. Boards use the next port up. If the user already has a `dfdesigner` skill for all projects, it can win over one in a single repository, so install this copy's skill as a renamed copy, for example `dfdesigner-second`. In its `SKILL.md`, change `name`, start the `description` with the name the user will say for this copy, such as "DFD second", and replace the sentence about running `dfd` with: every `dfd` below means `node "<this folder>\bin\dfd.mjs"`. Tell the user to use that name, because "Open DFD" and "Open the DFD guide" can still reach the first copy. Give a second Start menu shortcut its own `-Path`.
 
 If another program uses 47800 or 47801, set `port` the same way.
 
 ### Check the viewer
 
-Work from the extracted root in PowerShell 7 on Windows 11. Check Node.js 24, npm, WebView2 Evergreen and Microsoft Edge. If Edge is missing or elsewhere, set `browser` in `config.local.json` to a Chromium browser. Without one, HTML snapshots and external links fail. Check for overrides (`DFD_*` environment variables) before opening anything.
+Work from the extracted root in PowerShell 7 on Windows 11. Check Node.js 24, npm, Microsoft Edge and the WebView2 Runtime. This prints the WebView2 version, or nothing if it is missing:
+
+```powershell
+"HKLM:\SOFTWARE\WOW6432Node", "HKCU:\Software" | ForEach-Object { Get-ItemPropertyValue "$_\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" -Name pv -ErrorAction Ignore }
+```
+
+If Edge is missing or elsewhere, set `browser` in `config.local.json` to a Chromium browser. Without one, HTML snapshots and external links fail. Check for overrides (`DFD_*` environment variables) before opening anything.
 
 ```powershell
 Get-FileHash .\dfshell\dfshell.exe -Algorithm SHA256
@@ -45,7 +51,7 @@ node --test tests/index.js
 node .\bin\dfd.mjs open
 ```
 
-Check that the window opens and that `/api/health` on this copy's port (47800 unless changed) reports this folder as its `root`. The guide at the end checks the rest: after it opens, look at `guide/<language>/.dfd/snapshots/guide.html.png`.
+Check that the window opens and that `/api/health` on this copy's port (47800 unless changed) reports this folder's `src` as its `root`. The guide at the end checks snapshots: a few seconds after it opens, look at `guide/<language>/.dfd/snapshots/guide.html.png`, which shows its first screen.
 
 ### Apply only the selected integrations
 
@@ -76,7 +82,7 @@ Report what worked, paths created, skipped options and any checks still pending.
 node .\bin\dfd.mjs guide
 ```
 
-It opens in the language chosen in question 1. Add `en` or `zh-CN` if the user has been talking to you in the other one. Tell the user that the guide is open and that its sample website is there to click on. The sample is only practice, so don't ask them to reply `picks` or act on its `selections.yaml`. They can say "Open the DFD guide" at any time.
+It opens in the language chosen in question 1. Add `en` or `zh-CN` if the user has been talking to you in the other one. Tell the user that the guide is open and that its sample website is there to click on. Say plainly that clicking on a board only saves a choice: nothing reaches you until they reply in chat, with `picks`, a typed answer such as `Q1b`, or both. The sample is only practice, so don't ask them to reply `picks` or act on its `selections.yaml`. They can say "Open the DFD guide" at any time.
 
 If the user plans larger changes with their agent, mention [DFDesign](https://github.com/DysonFabienSun/dfdesign) once: a separate set of skills for planning and checking work, which can use the choices made here. DFDesigner works without it. Don't install it unless they ask. Setup ends here.
 

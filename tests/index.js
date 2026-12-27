@@ -1,3 +1,5 @@
+import { rmdir } from 'node:fs/promises';
+import { after } from 'node:test';
 import './infer.test.mjs';
 import './names.test.mjs';
 import './registry.test.mjs';
@@ -24,3 +26,8 @@ import './guide.test.mjs';
 import './sidebar.test.mjs';
 import './rename.test.mjs';
 import './colours.test.mjs';
+
+// Leave nothing behind in an installed copy. Folders with anything in them stay.
+after(async () => {
+  for (const folder of ['.scratch/tests', '.scratch']) await rmdir(folder).catch(() => {});
+});

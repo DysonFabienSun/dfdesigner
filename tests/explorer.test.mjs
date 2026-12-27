@@ -6,7 +6,7 @@ import { explorerManifest, explorerTarget } from '../src/explorer.mjs';
 import { createRegistry } from '../src/registry.mjs';
 
 test('scope Explorer actions to one registered board and reject reparse points', async t => {
-  const scratch = path.resolve('.scratch/2026-12-21-darkroom-explorer');
+  const scratch = path.resolve('.scratch/tests');
   await mkdir(scratch, { recursive: true });
   const dir = await mkdtemp(path.join(scratch, 'viewer-'));
   t.after(() => rm(dir, { recursive: true, force: true }));

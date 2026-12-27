@@ -25,7 +25,7 @@ test('remembers a page and gives the owner’s choice priority over shows', asyn
 });
 
 async function fixture(t) {
-  const scratch = path.resolve('.scratch/2026-12-09-001');
+  const scratch = path.resolve('.scratch/tests');
   await mkdir(scratch, { recursive: true });
   const data = await mkdtemp(path.join(scratch, 'registry-'));
   t.after(() => rm(data, { force: true, recursive: true }));

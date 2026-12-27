@@ -13,7 +13,7 @@ test('uses the earlier of creation and modification time', () => {
 });
 
 test('stores the first time once and keeps it when the file is rewritten', async t => {
-  const scratch = path.resolve('.scratch/2026-12-09-007');
+  const scratch = path.resolve('.scratch/tests');
   await mkdir(scratch, { recursive: true });
   const root = await mkdtemp(path.join(scratch, 'items-'));
   t.after(() => rm(root, { force: true, recursive: true }));

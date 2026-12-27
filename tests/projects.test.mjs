@@ -5,7 +5,7 @@ import test from 'node:test';
 import { createProjects } from '../src/projects.mjs';
 
 async function fixture(t) {
-  const scratch = path.resolve('.scratch/2026-12-12-018-sidebar');
+  const scratch = path.resolve('.scratch/tests');
   await mkdir(scratch, { recursive: true });
   const data = await mkdtemp(path.join(scratch, 'projects-'));
   t.after(() => rm(data, { force: true, recursive: true }));
