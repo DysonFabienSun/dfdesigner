@@ -57,6 +57,7 @@ Your designs, choices and settings carry over. A cloned copy updates in place. A
 | "Show this folder in DFD" | Opens designs, images or videos you already have |
 | `picks` | Your agent reads your choices and carries on |
 | `picks, but make Q2 darker` | The same, with a change. What you say in chat comes first |
+| `picks D6` | Reads only board D6. When several boards are waiting, name the ones you mean, such as `picks D6 D7`. Plain `picks` isn't accepted then |
 | `Q1b Q2a` | Answers by letter, without clicking |
 | `wip, make the cards wider` | You're still deciding. Your agent changes the board, keeps your choices and doesn't act on them yet |
 | "Open DFD" | Brings the window back |

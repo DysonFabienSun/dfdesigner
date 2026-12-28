@@ -35,6 +35,24 @@ An owner can use **Copy board** on an open HTML board to put a standalone HTML f
 
 `dfd show` prints a line such as `In the sidebar: Recipes › Card layout · D6`. Whenever you mention a pass in chat, use its name and tag exactly as that line gives them, for example **Card layout · D6**. Don't call it only "the board", "the results page" or a name the sidebar doesn't show. Give every pass you mention in the same reply its own name and tag, and keep a tag unique within its subject: a revision of D6 is D6b.
 
+### When more than one board needs an answer
+
+Plain `picks` is not accepted while more than one board is waiting: every reply names its board, as in `picks D6`. Say so before the owner starts choosing, in the message that hands the boards over. Count every board from this chat that still waits for an answer, including one from an earlier message and each HTML board in a pass that has several. A revision replaces the board it revises. End the message with:
+
+- How many boards are waiting, and one line for each: its name and tag, what it decides, and its number of questions.
+- Which to do first, if one affects the other. If the first answer could change the second board, show only the first and hold the second back.
+- How to reply: `picks D6` for one board, or `picks D6 D7` for both. Say that plain `picks` won't work here. To change an answer in chat, name its board: `picks D7, Q2 warmer`, or `picks D6 D7, D7-Q2 warmer`.
+
+For example:
+
+> Two boards need your choices:
+> 1. **Card layout · D6**: how the cards are arranged (3 questions)
+> 2. **Card colours · D7**: the palette (2 questions)
+>
+> They don't depend on each other, so any order works. Reply `picks D6` or `picks D7` as you finish each one, or `picks D6 D7` for both. Plain `picks` won't work while both are open, because it doesn't say which board you mean.
+
+Give each board its own tag, or use its name in the reply if it has none. A pass's tag covers every board in it. When boards go out together, write the tag into each board's hint too: "reply **picks D6** in chat". If a board is only there to look at, say that it needs no answer. When a reply settles one board, name the ones still waiting. Once only one is left, plain `picks` works again. If a second board appears while the first is still open, send the whole list again.
+
 ## Board starters
 
 DFDesigner sets `data-dfd-theme` on the HTML root before styles apply and updates it while the board is open. Keep the board dark by default for opening it outside DFDesigner. Apply the theme to the board's surroundings. The design preview keeps its own palette, and a light and dark design can show both versions or offer a switch.
@@ -62,6 +80,7 @@ See [what boards can do](reference/what-boards-can-do.md) for examples.
 Mark each board option with `data-q="Q1"` and `data-opt="a"`. Add `data-rec` to the default option. When the owner replies `picks`, run `dfd picks <folder|file>` and repeat every answer in the same form. The command loads the board headless and includes script-generated options. It prints final answers in board order, including `Q1: b`, `Q2: deny`, `Q3: { text: "…" }`, and `Q4: unanswered`. Ask about unanswered questions and denied questions that chat has left unresolved.
 
 - **Chat comes first.** Text after `picks` overrides only the questions it names: `picks, Q2 warmer`. An answer such as `Q1b Q2a` needs no board and answers only those questions.
+- **With several boards waiting, plain `picks` is not an answer,** even with an override after it. Don't run `dfd picks`, take any choice, guess from the latest or open board, or start work. List the waiting boards and the exact replies (`picks D6`, `picks D7`, `picks D6 D7`), then stop. An override in that message still counts once the owner names the board. `picks D6` answers only D6: take nothing from the others, defaults included, and hold work that depends on them. For `picks D6 D7`, run `dfd picks` for each pass and repeat the answers under each board's name and tag. If an answer such as `Q2b` fits more than one board, ask which. Boards from other chats are never included.
 - **The default counts as an answer.** A question the owner left alone takes the `data-rec` option, which the board shows selected. That is usually a conscious choice, so don't ask again. Never say that something was not clicked, that no clicks were found, or that an answer is a default, even when nothing was clicked. A question without a default or a choice is unanswered: ask.
 - **`deny` leaves a question open** (the owner right-clicked it: none of the options). If neither chat nor typed text says what to do instead, ask before doing work that depends on it.
 - **`picks` with extensive editing advice is not a go-ahead.** When the message also asks for changes the owner hasn't seen (something added, restyled or resized, or several comments), record the answers, make the changes in a revised pass, show it and stop, even if an earlier message said what `picks` would start. A short override of one answer still proceeds. If unsure which it is, revise and show.
