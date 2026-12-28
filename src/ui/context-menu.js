@@ -3,7 +3,7 @@ import { PALETTE, setProjectColours } from './colours.js';
 import { localized, t } from './i18n.js';
 import { boardName } from './names.js';
 
-export function wireContextMenu(getContext, refresh, update) {
+export function wireContextMenu(getContext, refresh, update, markUnread, concealed) {
   let menu;
   const close = () => { menu?.remove(); menu = undefined; };
   document.addEventListener('pointerdown', event => { if (!menu?.contains(event.target)) close(); });
@@ -15,11 +15,12 @@ export function wireContextMenu(getContext, refresh, update) {
     menu = element('div', 'context-menu');
     menu.setAttribute('role', 'menu');
     document.body.append(menu);
+    let section = menu;
     const action = (key, run) => {
       const button = localized(element('button', 'context-action'), node => { node.textContent = t(key); });
       button.setAttribute('role', 'menuitem');
       button.onclick = () => run();
-      menu.append(button);
+      section.append(button);
       return button;
     };
     const failure = error => {
@@ -69,6 +70,17 @@ export function wireContextMenu(getContext, refresh, update) {
       boardHeading.append(element('span', 'context-heading-name', boardLabel.text));
       if (boardLabel.tag) boardHeading.append(element('span', 'context-heading-tag', boardLabel.tag));
       menu.append(boardHeading);
+      const state = getContext().state;
+      // Recent leaves concealed boards out, so there is nowhere to show the mark.
+      if (!concealed(pass)) {
+        const unread = pass.mark !== 'unread';
+        action(unread ? 'markUnread' : 'markRead', () => { close(); markUnread(pass, unread); });
+      }
+      action(state.starred.includes(pass.id) ? 'unstar' : 'star', () => { update('starred', pass.id, !state.starred.includes(pass.id)); close(); });
+      menu.append(element('hr'));
+      action('openFolder', async () => {
+        try { await api('/api/pass/' + pass.id + '/open-folder', {}); close(); } catch (error) { failure(error); }
+      });
       action('renameBoard', () => edit('renameBoard', pass.ownerTitle || boardName(pass).text, async name => {
         await api('/api/pass/' + pass.id + '/rename', { name }); close(); await refresh();
       }));
@@ -81,13 +93,11 @@ export function wireContextMenu(getContext, refresh, update) {
         toggle.setAttribute('aria-checked', String(pass.page));
         toggle.classList.toggle('page-checked', pass.page);
       }
-      action('openFolder', async () => {
-        try { await api('/api/pass/' + pass.id + '/open-folder', {}); close(); } catch (error) { failure(error); }
-      });
-      const state = getContext().state;
-      action(state.starred.includes(pass.id) ? 'unstar' : 'star', () => { update('starred', pass.id, !state.starred.includes(pass.id)); close(); });
-      action(state.hidden.includes(pass.id) ? 'unhide' : 'hide', () => { update('hidden', pass.id, !state.hidden.includes(pass.id)); close(); });
       menu.append(element('hr'));
+      action(state.hidden.includes(pass.id) ? 'unhide' : 'hide', () => { update('hidden', pass.id, !state.hidden.includes(pass.id)); close(); });
+      // The project's actions sit in a quieter block below the board's.
+      section = element('div', 'context-project');
+      menu.append(section);
     }
     const projectHeading = element('h4', 'context-heading');
     const projectPass = getContext().passes.find(entry => !entry.imported && entry.project === project);
@@ -95,9 +105,9 @@ export function wireContextMenu(getContext, refresh, update) {
     if (projectPass?.icon) { projectIcon.src = projectPass.icon; projectIcon.alt = ''; }
     if (projectPass) setProjectColours(projectHeading, projectPass);
     projectHeading.append(projectIcon, element('span', 'context-heading-name', project));
-    menu.append(projectHeading);
+    section.append(projectHeading);
     action('renameProject', () => edit('renameProject', project, async name => saveProject({ name: project, rename: name })));
-    menu.append(localized(element('p', 'context-caption'), node => { node.textContent = t('projectColour'); }));
+    section.append(localized(element('p', 'context-caption'), node => { node.textContent = t('projectColour'); }));
     const swatches = element('div', 'colour-swatches');
     const first = getContext().passes.find(entry => !entry.imported && entry.project === project);
     for (const color of PALETTE) {
@@ -112,7 +122,7 @@ export function wireContextMenu(getContext, refresh, update) {
     custom.type = 'color'; custom.value = /^#[\da-f]{6}$/i.test(first?.colour) ? first.colour : '#43B6C3';
     localized(custom, node => node.setAttribute('aria-label', t('otherColour')));
     custom.onchange = () => saveProject({ name: project, color: custom.value });
-    swatches.append(custom); menu.append(swatches);
+    swatches.append(custom); section.append(swatches);
     placeMenu(x, y);
   }
   function placeMenu(x, y) {

@@ -1,4 +1,4 @@
-import { groupBy, projectBoards, timeGroups } from './sidebar-groups.js';
+import { groupBy, projectBoards, recentBoards, timeGroups } from './sidebar-groups.js';
 import { currentLanguage, localized } from './i18n.js';
 import { setProjectColours } from './colours.js';
 import { wireBandOrder, deferDuringDrag } from './sidebar-order.js';
@@ -8,7 +8,7 @@ import { t } from './i18n.js';
 import { ago, boardName, subjectName } from './names.js';
 
 // Missing or empty passes are kept out of view like hidden ones, until they have files again.
-const concealed = (pass, hidden) => hidden.has(pass.id) || pass.missing || pass.empty;
+export const concealed = (pass, hidden) => hidden.has(pass.id) || pass.missing || pass.empty;
 
 function passRow(pass, context) {
   const { chosen, starred, hidden, update, recent, now, marked } = context;
@@ -18,6 +18,7 @@ function passRow(pass, context) {
   row.classList.toggle('missing', pass.missing || pass.empty);
   row.classList.toggle('hidden-pass', isHidden);
   row.classList.toggle('active', chosen === pass.id);
+  row.classList.toggle('starred', isStarred);
   row.dataset.passId = pass.id;
   const link = element('a', 'pass-link');
   link.href = route(pass.id);
@@ -187,7 +188,7 @@ export function renderSidebar(passes, state, chosen, showingHidden, update, reor
   const order = state.order ?? [];
   const orderIndex = new Map(order.map((name, index) => [name, index]));
   const now = new Date();
-  const visibleRecent = passes.filter(pass => !concealed(pass, hidden)).slice(0, 20);
+  const visibleRecent = recentBoards(passes.filter(pass => !concealed(pass, hidden)), starred);
   // A stamp lasts while its board is in Recent, so old ones never pile up in the full list.
   const marked = new Set(visibleRecent.filter(pass => pass.mark).map(pass => pass.id));
   const redraw = () => renderSidebar(passes, state, chosen, showingHidden, update, reorder, preference, readAll);

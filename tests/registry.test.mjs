@@ -144,6 +144,26 @@ test('a shown pass is new until it has been seen, then updated', async context =
   assert.equal((await show('d03-third')).mark, 'updated');
 });
 
+test('a board marked as unread stays so until read, and shows again as updated', async context => {
+  const directory = await mkdtemp(path.join(tmpdir(), 'dfd-marks-'));
+  context.after(() => rm(directory, { recursive: true, force: true }));
+  const registry = createRegistry(directory);
+  const show = () => registry.register('D:/fixture/project/passes/d01-first', {});
+  const { id, lastShownAt } = await show();
+  await registry.markSeen(id);
+  await registry.markUnread(id);
+  let pass = await registry.get(id, {});
+  assert.deepEqual([pass.mark, pass.seen, pass.recentAt], ['unread', undefined, undefined]);
+  const pulled = new Date(Date.now() + 1000);
+  await registry.markUnread(id, true, pulled);
+  await registry.clearMark(id);
+  pass = await registry.get(id, {});
+  assert.deepEqual([pass.mark, pass.recentAt, pass.lastShownAt], [undefined, pulled.toISOString(), lastShownAt]);
+  await registry.markUnread(id);
+  assert.equal((await show()).mark, 'updated');
+  assert.equal(await registry.markUnread('000000000000'), null);
+});
+
 test('a lettered revision is an update, another board with the same number is new', async context => {
   const directory = await mkdtemp(path.join(tmpdir(), 'dfd-marks-'));
   context.after(() => rm(directory, { recursive: true, force: true }));

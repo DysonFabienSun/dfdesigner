@@ -8,6 +8,21 @@ export function groupBy(passes, field) {
   return groups;
 }
 
+// A board marked as unread can be pulled back into Recent without changing when it was last shown.
+export function recentTime(pass) {
+  return pass.recentAt > pass.lastShownAt ? pass.recentAt : pass.lastShownAt;
+}
+
+// Starred boards stay on top. They and unread boards do not use up the places for recent ones.
+export function recentBoards(passes, starred, limit = 20) {
+  const sorted = [...passes].sort((a, b) => recentTime(b).localeCompare(recentTime(a)));
+  let places = limit;
+  return [
+    ...sorted.filter(pass => starred.has(pass.id)),
+    ...sorted.filter(pass => !starred.has(pass.id) && (pass.mark === 'unread' || places-- > 0)),
+  ];
+}
+
 export function projectBoards(passes, { chosen, starred, marked }, open, expanded = false) {
   return passes.filter((pass, index) => (open && (expanded || index < 8)) ||
     pass.id === chosen || starred.has(pass.id) || marked.has(pass.id));

@@ -4,7 +4,7 @@ import { wireSettings } from './settings.js';
 import { api, route } from './dom.js';
 import { currentLanguage, localized, resolveLanguage, serverText, setLanguage, t } from './i18n.js';
 import { incomingShow } from './incoming.js';
-import { renderSidebar } from './sidebar.js';
+import { concealed, renderSidebar } from './sidebar.js';
 import { boardFrame, displayFirstRun, displayMessage, displayPass, pageComparison, refitHeader, refreshPassLabels, reloadOpenBoard, restorePageScroll, revealFrame, sendBoardTheme, setBoardFit, setHeaderFold, setPagePreferences, stepPage, updateOpenPage } from './viewer.js';
 import { bracketDirection } from './page-history.js';
 import { wireFileDrop } from './drop-page.js';
@@ -15,6 +15,8 @@ const sidebarStatus = document.querySelector('#sidebar-status');
 let passes = [];
 let openId;
 let importReturn = '';
+// The open board, when it was marked as unread while open. It stays unread until it is opened again.
+let keptUnread;
 // Set while an agent's show changes the page, which does not count as the owner leaving it.
 let shownByAgent = false;
 let state = { starred: [], hidden: [], expanded: [], order: [], header: 'expanded', language: 'system', theme: 'dark', recentCount: 5, sort: 'project', sidebarWidth: 300 };
@@ -142,9 +144,31 @@ function reportOpened(board = boardFrame()) {
 // Tells the server that the open pass has been looked at, so the next show of it counts as an update.
 function reportSeen(present = document.hasFocus()) {
   const pass = passes.find(pass => pass.id === openId);
-  if (!present || document.hidden || !pass?.mark || pass.imported || pass.seen) return;
+  if (!present || document.hidden || !pass?.mark || pass.imported || pass.seen || staysUnread(pass)) return;
   pass.seen = true;
   api('/api/pass/' + pass.id + '/seen', {}).catch(console.error);
+}
+function staysUnread(pass) {
+  return pass.mark === 'unread' && pass.id === keptUnread;
+}
+async function markUnread(pass, unread) {
+  // The list can be replaced while the menu is open.
+  pass = passes.find(entry => entry.id === pass.id) ?? pass;
+  if (!unread) {
+    clearStamp(pass);
+    drawSidebar();
+    return;
+  }
+  const card = () => document.querySelector(`.recent-cards [data-pass-id="${pass.id}"]`);
+  const pull = !card();
+  if (pass.id === openId) keptUnread = pass.id;
+  pass.mark = 'unread';
+  delete pass.seen;
+  let failed = false;
+  try { await api('/api/pass/' + pass.id + '/unread', { pull }); } catch { failed = true; }
+  await refreshPasses();
+  setStatus(failed ? () => t('saveStateFailed') : undefined);
+  card()?.scrollIntoView({ block: 'nearest' });
 }
 function clearStamp(pass) {
   delete pass.mark;
@@ -214,14 +238,15 @@ window.addEventListener('focus', async () => {
 const contextMenu = wireContextMenu(() => ({ passes, state, id: currentRoute().id }), async () => {
   state = await api('/api/state');
   await refreshPasses();
-}, updateState);
+}, updateState, markUnread, pass => concealed(pass, new Set(state.hidden)));
 showHidden.onchange = drawSidebar;
 window.addEventListener('hashchange', event => {
   const left = passes.find(pass => pass.id === openId && pass.id !== currentRoute().id);
   if (!left?.imported && passes.some(pass => pass.id === currentRoute().id && pass.imported)) {
     importReturn = new URL(event.oldURL).hash;
   }
-  if (left?.mark && !left.imported && !shownByAgent) clearStamp(left);
+  if (left?.mark && !left.imported && !shownByAgent && !staysUnread(left)) clearStamp(left);
+  if (left) keptUnread = undefined;
   shownByAgent = false;
   openRoute();
   reportSeen();

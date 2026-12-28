@@ -45,6 +45,8 @@ export function wireFileDrop(refresh, status) {
         const cards = document.querySelector('.recent-cards');
         if (cards) cards.scrollTop = 0;
         const target = cards?.querySelector(`[data-pass-id="${id}"]`);
+        // Starred boards sit above it.
+        target?.scrollIntoView({ block: 'nearest' });
         if (target) landImport(target, x, y);
       }
       status(warning ? () => t(warning) : undefined);
