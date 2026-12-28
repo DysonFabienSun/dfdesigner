@@ -40,7 +40,7 @@ Send your agent the same sentence as for installing. It finds the DFD you alread
 
 > I downloaded the new DFD zip to `C:\path\to\zip`. Update my DFD with it.
 
-Your designs, choices and settings carry over. A cloned copy updates in place. A new zip runs from its own folder, so keep that folder somewhere permanent. You can delete the old one afterwards. If your agent can't find your current DFD, tell it which folder it's in.
+Your designs, choices and settings carry over. If you changed DFD itself, your agent tries to keep those changes, and asks you if they clash with the new version. A cloned copy updates in place. A new zip runs from its own folder, so keep that folder somewhere permanent. You can delete the old one afterwards. If your agent can't find your current DFD, tell it which folder it's in.
 
 ## What it does on your computer
 
