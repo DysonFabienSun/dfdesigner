@@ -17,9 +17,19 @@
   background: color-mix(in srgb, var(--copied) 12%, var(--dfs-night-c1));
   animation: share-copied 900ms ease-out;
 }
+#pass:not(.header-compact) .share-action:not(:hover) {
+  border-color: color-mix(in srgb, var(--dfs-lead) 60%, var(--dfs-night-line));
+}
+#pass:not(.header-compact) .share-action.copied:not(:hover) {
+  border-color: color-mix(in srgb, var(--copied) 64%, var(--dfs-night-line));
+}
+#pass:not(.header-compact) .share-action {
+  --pulse-strength: 32%;
+  --pulse-size: 5px 4px;
+}
 @keyframes share-copied {
-  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--copied) 40%, transparent); }
-  100% { box-shadow: 0 0 6px 8px transparent; }
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--copied) var(--pulse-strength, 40%), transparent); }
+  100% { box-shadow: 0 0 var(--pulse-size, 6px 8px) transparent; }
 }
 :where(.share-labels) { display: inline-grid; justify-items: start; }
 .share-control [data-format=html] { --format: var(--html); }

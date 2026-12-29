@@ -399,13 +399,14 @@ button, .pass-link { border-radius: var(--dfs-radius); }
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 24px;
-  padding: 0 8px;
+  height: 32px;
+  min-width: 32px;
+  padding: 0 12px;
   border: 1px solid var(--dfs-night-line2);
   border-radius: var(--dfs-radius);
   background: var(--dfs-night-c2);
   color: var(--dfs-night-text);
-  font: 12px/1 var(--dfs-font-ui);
+  font: 13px/1 var(--dfs-font-ui);
   white-space: nowrap;
 }
 /* Provide a text baseline before the icon, including when the label is hidden. */
@@ -417,8 +418,8 @@ button, .pass-link { border-radius: var(--dfs-radius); }
 .folder-action.flashing :is(svg, .folder-action-label) { visibility: hidden; }
 .folder-action.flashing .folder-action-feedback { display: grid; }
 
-#pass:not(.header-compact) { --folder-icon-width: 28px; }
-.header-compact .drop-folder-labels { --folder-icon-width: 32px; }
+#pass { --folder-icon-width: 32px; }
+#pass:not(.header-compact) .folder-action { border-radius: 6px; }
 .header-compact .drop-folder-labels .folder-action { width: var(--folder-icon-width); padding: 0; }
 .header-compact .drop-folder-labels .folder-action-label,
 .header-compact .drop-folder-labels .folder-action-feedback { display: none; }
@@ -507,7 +508,6 @@ button, .pass-link { border-radius: var(--dfs-radius); }
 .header-compact .folder-row { display: contents; }
 .header-compact .folder-row > :not(.folder-actions), .header-compact .folder-row + .folder-row { display: none; }
 .header-compact .folder-actions { order: 7; margin: 0; }
-.header-compact .folder-action { height: 32px; min-width: 32px; padding: 0 12px; font-size: 13px; }
 .header-compact .back { order: 8; padding: 0 12px; }
 .header-compact .header-fold { position: static; order: 9; margin-inline-start: -8px; }
 .header-compact .drop-project .breadcrumb, .header-compact .drop-time .item-time { display: none; }
