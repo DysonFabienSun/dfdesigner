@@ -44,6 +44,12 @@ export function activeCardToDismiss({ cards, starred }, chosen) {
   return cards.find(pass => pass.id === chosen && !pass.imported && !starred.has(pass.id));
 }
 
+// Use the displayed order before removal, including pins and excluding earlier dismissals.
+export function nextRecentCard(cards, chosen) {
+  const index = cards.findIndex(pass => pass.id === chosen);
+  return index < 0 ? undefined : cards[index + 1] ?? cards[index - 1];
+}
+
 export function dismissCards(cards, dismissed) {
   for (const pass of cards) dismissed.set(pass.id, recentTime(pass));
 }

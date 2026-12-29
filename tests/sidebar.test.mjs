@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { activeCardToDismiss, dismissCards, groupBy, projectBoards, readCards, recentBoards, recentView, timeGroups } from '../src/ui/sidebar-groups.js';
+import { activeCardToDismiss, dismissCards, groupBy, nextRecentCard, projectBoards, readCards, recentBoards, recentView, timeGroups } from '../src/ui/sidebar-groups.js';
 import { fitRecentCount } from '../src/ui/sidebar-resize.js';
 import { recentForSidebar } from '../src/ui/sidebar.js';
 import { searchBoards } from '../src/ui/sidebar-search.js';
@@ -98,6 +98,23 @@ test('Ctrl+W only targets an open Recent card that also has a dismiss button', (
   assert.equal(target('open'), undefined);
   assert.equal(target('other'), passes[0]);
   assert.equal(passes[1].mark, 'unread');
+});
+
+test('dismissing the displayed card chooses below, then above, including pins in Recent order', () => {
+  const [first, middle, last, pin] = ['first', 'middle', 'last', 'pin'].map((id, i) => ({
+    id, lastShownAt: new Date(2026, 11, 29 - i).toISOString(),
+  }));
+  const dismissed = new Map();
+  const cards = () => recentView([first, middle, last, pin], new Set(['pin']), dismissed).cards;
+  assert.deepEqual(cards(), [pin, first, middle, last]);
+  assert.equal(nextRecentCard(cards(), middle.id), last);
+  assert.equal(nextRecentCard(cards(), last.id), middle);
+  dismissCards([middle], dismissed);
+  assert.equal(nextRecentCard(cards(), first.id), last);
+  assert.equal(nextRecentCard(cards(), middle.id), undefined);
+  dismissCards([last], dismissed);
+  assert.equal(nextRecentCard(cards(), first.id), pin);
+  assert.equal(nextRecentCard([first], first.id), undefined);
 });
 
 test('individual dismissal removes just the card, keeping its badge and history available', () => {

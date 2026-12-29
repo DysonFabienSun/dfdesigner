@@ -352,6 +352,7 @@ function tile(pass, item, compact = false) {
 }
 
 function clearPane() {
+  delete pane.dataset.passId;
   resetShare?.();
   resetShare = undefined;
   pageTools?.disconnect();
@@ -396,8 +397,8 @@ export function displayFirstRun() {
 }
 
 export function displayPass(pass, itemName) {
-  pane.dataset.passId = pass.id;
   clearPane();
+  pane.dataset.passId = pass.id;
   viewedPass = pass;
   document.title = 'DFDesigner — ' + boardName(pass).text;
   const boards = pass.items.filter(item => item.kind === 'html');

@@ -5,7 +5,7 @@ import { api, route } from './dom.js';
 import { currentLanguage, localized, resolveLanguage, serverText, setLanguage, t } from './i18n.js';
 import { incomingShow, linkedView } from './incoming.js';
 import { recentForSidebar, renderSidebar } from './sidebar.js';
-import { activeCardToDismiss, availableBoard, dismissCards, recentTime } from './sidebar-groups.js';
+import { activeCardToDismiss, availableBoard, dismissCards, nextRecentCard, recentTime } from './sidebar-groups.js';
 import { boardFrame, displayFirstRun, displayMessage, displayPass, pageComparison, refitHeader, refreshPassLabels, reloadOpenBoard, restorePageScroll, revealFrame, sendBoardTheme, setBoardFit, setHeaderFold, setPagePreferences, stepPage, updateOpenPage } from './viewer.js';
 import { bracketDirection } from './page-history.js';
 import { wireFileDrop } from './drop-page.js';
@@ -184,12 +184,26 @@ function clearStamp(pass) {
 function dismissActive(id) {
   if (!id || id !== currentRoute().id) return;
   if (document.querySelector('dialog[open], [role=dialog], [role=menu]:not([hidden])')) return;
-  const card = activeCardToDismiss(recentForSidebar(passes, state, dismissed), id);
-  if (card) dismiss([card]);
+  const recent = recentForSidebar(passes, state, dismissed);
+  const card = activeCardToDismiss(recent, id);
+  if (card) dismiss([card], recent.cards);
 }
-function dismiss(cards) {
+function dismiss(cards, recent = recentForSidebar(passes, state, dismissed).cards) {
+  const { id } = currentRoute();
   dismissCards(cards, dismissed);
-  drawSidebar();
+  if (cards.some(card => card.id === id)) {
+    const next = nextRecentCard(recent, id);
+    // Dismissing preserves the badge. Normal navigation marks the previous board as read.
+    resetSearch();
+    keptUnread = undefined;
+    importReturn = '#/select';
+    history.replaceState(null, '', next ? route(next.id) : '#/select');
+    openRoute();
+    reportSeen();
+    document.querySelector('.recent-cards .pass-row.active')?.scrollIntoView({ block: 'nearest' });
+  } else {
+    drawSidebar();
+  }
   try {
     localStorage.setItem(dismissalKey, JSON.stringify([...dismissed]));
     setStatus();
