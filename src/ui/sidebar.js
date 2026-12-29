@@ -55,8 +55,15 @@ function passRow(pass, context) {
   }
   if (tag) words.append(element('span', 'pass-tag', tag));
 
-  const star = element('button', 'row-action star', isStarred ? '★' : '☆');
-  star.title = t(isStarred ? 'unstar' : 'star');
+  const star = element('button', 'row-action star');
+  if (recent) {
+    star.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">' +
+      '<g transform="rotate(38 12 12)"><path d="M6.5 3H17.5M8 3V9L5 12V14H19V12L16 9V3Z"/><path d="M12 14V22"/></g></svg>';
+    star.title = t(isStarred ? 'unpinBoard' : 'pinBoard');
+  } else {
+    star.textContent = isStarred ? '★' : '☆';
+    star.title = t(isStarred ? 'unstar' : 'star');
+  }
   star.setAttribute('aria-label', star.title);
   star.setAttribute('aria-pressed', isStarred);
   star.onclick = () => update('starred', pass.id, !isStarred);
@@ -67,16 +74,20 @@ function passRow(pass, context) {
   hide.onclick = () => update('hidden', pass.id, !isHidden);
   const slot = element('div', 'row-slot');
   const metadata = element('span', 'row-meta');
-  if (isStarred) {
+  if (isStarred && !recent) {
     const mark = element('span', 'row-starred', '★');
     mark.setAttribute('aria-hidden', 'true');
     metadata.append(mark);
   }
   metadata.append(element('span', 'pass-age', ago(pass.lastShownAt, now)));
   const actions = element('div', 'row-actions');
-  actions.append(star, hide);
+  // A pinned card keeps the same toggle visible below its project icon.
+  row.append(link);
+  if (recent && isStarred) row.append(star);
+  else actions.append(star);
+  actions.append(hide);
   slot.append(metadata, actions);
-  row.append(link, slot);
+  row.append(slot);
   return row;
 }
 
