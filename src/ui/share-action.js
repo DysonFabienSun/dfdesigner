@@ -24,22 +24,14 @@ function pageState({ frame, load }) {
   });
 }
 
-export function shareAction(pass, board) {
+export function shareAction(pass, board, refitHeader) {
   const control = element('div', 'share-control');
   const button = element('button', 'folder-action share-action');
   button.type = 'button';
   button.setAttribute('aria-haspopup', 'menu');
-  button.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M5.5 3h-2v11h9V3h-2M5.5 1.8h5v2.6h-5z"/></svg>';
-  // Every label shares one cell, so the button keeps its width as they fade into each other.
-  const label = element('span', 'folder-action-label share-labels');
-  const labels = ['shareCopy', 'shareSaving', 'shareCopied', 'shareSaved', 'shareFailed'].map(key => {
-    const text = element('span');
-    text.append(localized(element('span'), node => { node.textContent = t(key); }));
-    text.dataset.state = key;
-    if (['shareCopied', 'shareSaved'].includes(key)) text.append(element('span', 'share-tag'));
-    label.append(text);
-    return text;
-  });
+  button.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.25" y="5.25" width="9.25" height="9.25" rx="1.7"/>' +
+    '<path d="M10.75 3V2.9c0-.8-.6-1.4-1.4-1.4H3.1c-.9 0-1.6.7-1.6 1.6v6.25c0 .8.6 1.4 1.4 1.4H3"/></svg>';
+  const label = element('span', 'folder-action-label');
   const caret = element('span', 'share-caret');
   const glyph = element('span', 'folder-action-glyph');
   glyph.setAttribute('aria-hidden', 'true');
@@ -86,17 +78,19 @@ export function shareAction(pass, board) {
   control.append(button, menu, panel);
 
   let state = 'shareCopy', notes = [], file, copied = false, menuListeners, countdown, shownAt = 0, held = false;
+  let formatName;
   const render = () => {
     // The panel lists the notes, so the visible label stays short.
     const shown = state === 'shareNoted' ? 'shareCopied' : state;
-    for (const text of labels) text.classList.toggle('current', text.dataset.state === shown);
-    const tag = labels.find(text => text.dataset.state === shown).querySelector('.share-tag')?.textContent;
-    button.title = [t(state), tag].filter(Boolean).join(' · ');
+    label.textContent = t(shown, { format: formatName });
+    button.title = t(state, { format: formatName });
     button.setAttribute('aria-label', button.title);
     button.disabled = state === 'shareSaving';
     button.classList.toggle('copied', ['shareCopied', 'shareNoted'].includes(state));
     button.classList.toggle('flashing', ['shareCopied', 'shareSaved', 'shareNoted', 'shareFailed'].includes(state));
     glyph.textContent = { shareCopied: '✓', shareSaved: '✓', shareNoted: '!', shareFailed: '×' }[state] ?? '';
+    // A result can change the space left for the title without resizing the header itself.
+    if (control.isConnected) refitHeader();
     // Keep the last result in place while the panel fades out.
     if (!file && !notes.length) return;
     details.replaceChildren(...notes.map(note =>
@@ -202,10 +196,7 @@ export function shareAction(pass, board) {
     if (!current) return;
     const archive = current.archive;
     const { clientWidth: width, clientHeight: height } = current.frame;
-    for (const node of label.querySelectorAll('.share-tag')) {
-      node.dataset.format = format;
-      node.textContent = format.toUpperCase();
-    }
+    formatName = format.toUpperCase();
     state = 'shareSaving';
     render();
     let result;
@@ -221,8 +212,8 @@ export function shareAction(pass, board) {
     copied = Boolean(result.copied);
     state = result.error ? 'shareFailed' : !result.copied ? 'shareSaved' : notes.length ? 'shareNoted' : 'shareCopied';
     showPanel();
-    position();
     render();
+    position();
   }
   return { control, reset };
 }

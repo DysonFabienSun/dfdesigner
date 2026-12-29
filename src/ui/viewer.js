@@ -270,7 +270,7 @@ function header(pass, backLabel, shown) {
   const actions = element('div', 'folder-actions');
   actions.append(open, copy);
   if (shown?.kind === 'html' && !pass.imported) {
-    const share = shareAction(pass, boardFrame);
+    const share = shareAction(pass, boardFrame, refitHeader);
     resetShare = share.reset;
     actions.append(share.control);
   }

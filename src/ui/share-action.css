@@ -7,7 +7,14 @@
 .share-control .share-action:hover:not(:disabled) {
   background: color-mix(in srgb, var(--dfs-lead) 30%, var(--dfs-night-c1));
 }
-.share-action svg { stroke-width: 1.5; }
+.folder-row:has(.share-control) .pass-path { margin-inline-end: auto; }
+.folder-action.share-action svg {
+  width: 1.23em;
+  height: 1.23em;
+  stroke-width: 1.38;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .share-action.flashing .folder-action-label { visibility: visible; }
 .share-control .share-action { transition: opacity 160ms ease-out, background-color 160ms ease-out, border-color 160ms ease-out; }
 .share-control { --copied: #69A888; --html: #DCC198; --png: #BCB5E1; --pdf: #E1AAAF; }
@@ -31,26 +38,14 @@
   0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--copied) var(--pulse-strength, 40%), transparent); }
   100% { box-shadow: 0 0 var(--pulse-size, 6px 8px) transparent; }
 }
-:where(.share-labels) { display: inline-grid; justify-items: start; }
 .share-control [data-format=html] { --format: var(--html); }
 .share-control [data-format=png] { --format: var(--png); }
 .share-control [data-format=pdf] { --format: var(--pdf); }
-.share-tag {
-  /* Reserve space for HTML in the same type as the adjacent result label. */
-  box-sizing: border-box;
-  min-width: 3.25em;
-  margin-inline-start: 6px;
-  padding: 2px 3px;
-  border-radius: var(--dfs-radius);
-  background: color-mix(in srgb, var(--format) 14%, var(--dfs-night-c1));
-  color: var(--format);
-  text-align: center;
-}
-.share-labels > span { display: inline-flex; align-items: center; white-space: nowrap; grid-area: 1 / 1; opacity: 0; transition: opacity 160ms ease-out; }
-.share-labels > .current { opacity: 1; }
 .folder-action.share-action.flashing svg { visibility: visible; }
+.header-compact .drop-folder-labels .share-action svg { width: 18px; height: 18px; }
 .header-compact .drop-folder-labels .share-action.flashing svg { visibility: hidden; }
 @container (max-width: 640px) {
+  #pass:not(.header-compact) .share-action svg { width: 18px; height: 18px; }
   #pass:not(.header-compact) .share-action.flashing svg { visibility: hidden; }
 }
 .share-notes {
