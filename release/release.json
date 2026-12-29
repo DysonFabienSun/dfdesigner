@@ -1,6 +1,6 @@
 {
   "name": "dfdesigner",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "adapt": "release/ADAPT.md",
   "agentStart": "release/AGENT-START.md",
   "include": [
