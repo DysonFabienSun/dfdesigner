@@ -824,13 +824,12 @@ button, .pass-link { border-radius: var(--dfs-radius); }
 [data-theme=light] .recent-cards .pass-row:hover:not(.active) { background-color: #fff; }
 
 /* The fill stays with the pin. Only the frame follows the open board. */
-.recent-cards { --open-frame: #B4C2D0; --pin: #D1DAE4; --pin-column: rgb(5 11 19 / 32%); }
-[data-theme=light] .recent-cards { --open-frame: #4B6175; --pin: #45596D; --pin-column: rgb(14 26 42 / 12%); }
+.recent-cards { --open-frame: #B4C2D0; --pin: #D1DAE4; }
+[data-theme=light] .recent-cards { --open-frame: #4B6175; --pin: #45596D; }
 .recent-cards .pass-row.starred {
   --tint-source: var(--project-text, var(--dfs-night-muted));
   --tint: oklch(from var(--tint-source) 37% calc(min(c, .076) / 2) h);
   background-color: var(--tint);
-  background-image: linear-gradient(to right, var(--pin-column) 36px, transparent 36px);
 }
 [data-theme=light] .recent-cards .pass-row.starred {
   --tint: oklch(from var(--tint-source) 90% calc(min(c, .062) / 2) h);
@@ -880,10 +879,7 @@ button, .pass-link { border-radius: var(--dfs-radius); }
   stroke-linejoin: round;
 }
 .recent .dismiss-card svg { stroke-width: 1.25; }
-.recent .starred .pass-link { padding-left: 44px; }
-.recent .starred .recent-bottom { padding-left: 0; }
 .row-actions:has(> :only-child) { width: 24px; }
-.recent .starred .project-icon { position: absolute; left: 10px; top: 11px; }
 .recent .starred .star {
   position: absolute;
   left: 6px;
