@@ -1,169 +1,63 @@
 # DFDesigner
 
-<img src="assets/icon/dfdesigner-256.svg" alt="DFDesigner 图标" width="72">
+<img src="assets/icon/dfdesigner-256.svg" alt="DFDesigner 图标" width="72" align="right">
 
 [English](README.md) · **简体中文**
 
-**DFDesigner，简称 DFD（或 `dfd`），是一款 Windows 应用，用来查看编程智能体为你制作的设计稿。** 智能体给出选项，你点选喜欢的，它再读取你的选择。
+DFDesigner（简称 DFD）是一款 Windows 应用，方便你在本机查看编程智能体制作的设计稿。在画板上选好方案后，回到对话中回复 `picks`，智能体就会按你的选择继续。DFD 也能显示图片、GIF、视频和网页。
 
-![DFDesigner 显示两个设计问题，每个问题已选中一个选项](assets/readme/viewer.zh-CN.png)
+## 安装或更新
 
-1. 让智能体设计点什么，例如：“用 DFD 给我出三种卡片布局。”
-2. 如果 DFD 已打开画板，请在“最近”中打开新的设计稿。点击即可选择，右键点击表示都不合适。
-3. 在对话中回复 `picks`，智能体就会读取你的选择并继续。
-
-**点击并不等于提交。** 选择会自动保存，但要等你在对话中回复，智能体才会行动。有三种回答方式：
-
-- **点选后回复 `picks`。**
-- **直接打字：** `Q1b Q2a`，或者用自己的话说。
-- **两者结合：** `picks，不过 Q2 再深一点`。如果两者不一致，以打字的内容为准。
-
-DFD 还能显示图片、GIF 和视频，并按项目整理每一轮设计稿，方便随时回看。
-
-## 让智能体帮你安装
-
-把这句话发给你电脑上的编程智能体，例如 Codex 或 Claude Code：
+在 Windows 11 上，把这句话发给你的编程智能体。
 
 > 从 https://github.com/DysonFabienSun/dfdesigner 安装 DFD，然后一步步教我怎么用。
 
-凡是提到 DFDesigner 的地方，都可以写成 DFD（或 `dfd`）。
+智能体会检查 [Node.js 24](https://nodejs.org)、PowerShell 7、WebView2 运行时和 Microsoft Edge。如果已安装 DFD，智能体会询问是否更新。更新后，画板、选择和设置都会保留。
 
-想用 zip，或者没有安装 Git？从[最新版本](https://github.com/DysonFabienSun/dfdesigner/releases/latest)下载 zip，解压后用智能体打开这个文件夹，对它说“安装 DFD，然后一步步教我怎么用”。
+**没有 Git 也可以安装。** 下载[最新的 ZIP 安装包](https://github.com/DysonFabienSun/dfdesigner/releases/latest)，解压到长期保留的文件夹，用智能体打开该文件夹，让它安装或更新 DFD。
 
-智能体会先问几个问题，例如使用哪种界面语言、数据保存在哪里，然后检查电脑环境并打开应用，最后显示一份可以边看边试的入门指南。添加技能、快捷方式或全局命令之前，它都会先问过你。
+## 试用第一个画板
 
-**需要：** Windows 11、[Node.js 24](https://nodejs.org)、PowerShell 7、WebView2 运行时和 Microsoft Edge。Windows 11 通常自带后两项，智能体会逐一检查。
+1. 对智能体说“用 DFD 给我看三种卡片布局”。
+2. 从“最近”打开画板，或点击 Orca 中的画板链接。点击喜欢的布局，如果都不合适，就右键点击任一选项。
+3. 选好后回复 `picks`。如果有多个画板等你选择，请写明编号，例如 `picks D6 D7`。
 
-## 更新
+**点击只会在本机保存选择。** 智能体会等你回复后再行动。你也可以直接输入 `Q1B Q2A`，或补充要求，例如 `picks，不过 Q2 的颜色再深一点`。如有出入，以对话中的回复为准。
 
-把安装时的那句话再发给智能体一次，它会找到已有的 DFD，并询问是否更新。如果你已经自己下载了新的 zip，告诉它文件在哪里：
+![画板上的两个设计问题，每个问题都已选中一个选项](assets/readme/viewer.zh-CN.png)
 
-> 我把新版 DFD 的 zip 下载到了 `C:\path\to\zip`，用它更新我的 DFD。
+让智能体“打开 DFD 入门指南”，了解如何搜索画板、切换网页尺寸、对比版本，以及如何将画板复制为 HTML、PNG 或 PDF。
 
-设计稿、选择和设置都会保留。如果你改过 DFD 本身，智能体会尽量保留这些改动，与新版本冲突时会先问你。克隆的仓库会在原文件夹中更新。新的 zip 在自己的文件夹中运行，请把它放在长期保留的位置，旧文件夹之后可以删除。如果智能体找不到现有的 DFD，告诉它所在的文件夹即可。
+## 本地文件
 
-## 它会在你的电脑上做什么
+DFD 只接受来自本机的连接（`127.0.0.1`，默认端口为 47800 和 47801）。应用数据默认保存在 `%LOCALAPPDATA%\DFDesigner`。在设计稿文件夹中，DFD 只会写入 `selections.yaml` 和 `.dfd/snapshots/` 下的预览图。HTML 画板可以运行脚本，请只打开你信任的画板。
 
-- 只在本机运行，也只接受来自本机的连接（`127.0.0.1`，端口 47800 和 47801）。
-- 不会改动你的设计稿，只会在设计稿文件夹中写入你的选择（`selections.yaml`）和预览图（`.dfd/snapshots/`）。
-- 应用自己的数据保存在 `%LOCALAPPDATA%\DFDesigner`，也可以另选文件夹。
-- HTML 画板就是网页，可以运行脚本，因此请只打开你信任的画板。
+<details>
+<summary>PowerShell 命令和配置</summary>
 
-## 在对话中可以说什么
+在 DFDesigner 文件夹中运行以下命令。如果已启用全局命令 `dfd`，可以用它代替 `node bin/dfd.mjs`。
 
-| 说法 | 作用 |
+| 操作 | 命令 |
 |---|---|
-| “用 DFD 给我出三种卡片布局” | 智能体制作画板并打开 |
-| “用 DFD 显示这个文件夹” | 查看已有的设计稿、图片或视频 |
-| `picks` | 智能体读取你的选择并继续 |
-| `picks，不过 Q2 再深一点` | 同上，并补充修改要求，以对话中说的为准 |
-| `picks D6` | 只读取画板 D6。有多个画板等你选择时，需要写明编号，例如 `picks D6 D7`，只回复 `picks` 无效 |
-| `Q1b Q2a` | 不用点击，直接用字母回答 |
-| `wip，卡片再宽一点` | 你还没决定。智能体会修改画板并保留你的选择，但暂时不会照着做 |
-| “打开 DFD” | 重新打开窗口 |
-| “打开 DFD 入门指南” | 打开简短的入门指南 |
+| 打开查看器 | `node bin/dfd.mjs open` |
+| 打开入门指南 | `node bin/dfd.mjs guide` |
+| 显示画板 | `node bin/dfd.mjs show "C:\Designs\cards"` |
+| 保存网页版本 | `node bin/dfd.mjs show "C:\Designs\website" --page` |
+| 用 `show` 返回的 ID 获取链接 | `node bin/dfd.mjs link <id>` |
+| 读取选择 | `node bin/dfd.mjs picks "C:\Designs\cards"` |
 
-在 Orca 中点击带链接的画板名称，DFDesigner 就会切到前台，打开对应的画板或文件。即使窗口已关闭，也能重新打开。链接仅在本机有效，打开的是当前内容。如果浏览器显示**在 DFDesigner 中打开**，点击即可。如果浏览器无法连接，请从“开始”菜单打开 DFDesigner，再点击链接。
+如需更改路径或端口，请先运行 `node bin/dfd.mjs stop`，参考[示例配置](config.local.example.json)编辑 `config.local.json`，只填写需要的配置项。改好后运行 `node bin/dfd.mjs open`。
 
-## 命令
-
-这些命令通常由智能体运行。请在 DFDesigner 文件夹中执行。
-
-| 命令 | 作用 |
-|---|---|
-| `node bin/dfd.mjs show "C:\path\to\folder"` | 显示一个文件夹，或其中的某个文件 |
-| `node bin/dfd.mjs show "C:\path\to\folder" --page` | 显示网页并保存版本 |
-| `node bin/dfd.mjs link <id>` | 输出已登记的设计稿文件夹链接，无需再次显示设计稿 |
-| `node bin/dfd.mjs open` | 打开应用；更新后运行会自动重启 |
-| `node bin/dfd.mjs picks "C:\path\to\folder"` | 输出画板的最终答案 |
-| `node bin/dfd.mjs stop` | 停止后台服务 |
-| `node bin/dfd.mjs project` | 列出各项目的颜色和图标 |
-| `node bin/dfd.mjs guide` | 打开入门指南 |
-| `node bin/dfd.mjs language zh-CN` | 设置语言：`en`、`zh-CN` 或 `system`（跟随系统） |
-
-如果想用 `dfd` 代替 `node bin/dfd.mjs`，运行一次 `npm link` 即可。
-
-`dfd show` 只在标准输出中显示设计稿 ID。侧边栏中的名称和链接会写入标准错误流，使用 `--no-window` 时也一样。指定单个文件即可获取该文件的链接。如果旧版服务无法提供链接，请运行 `dfd open` 后重试。
-
-## 制作画板
-
-一个装有设计内容的文件夹就是一份**设计稿**（英文文档中称为 pass）。放入 HTML 页面、图片、GIF 或视频，然后用上面的命令显示。需要提供选项时，从 `skills/dfdesigner/reference/` 复制一个模板：
-
-- `board-questions.html`：问题自上而下排列。
-- `board-preview.html`：提供一个大预览区，内容随当前选项变化。
-
-每个选项是一个按钮，带有问题编号和选项字母。`data-rec` 用来标记默认选项：
-
-```html
-<button data-q="Q1" data-opt="a">堆叠</button>
-<button data-q="Q1" data-opt="b" data-rec>分栏</button>
-```
-
-选择会保存在画板同目录的 `selections.yaml` 中。未改动的问题保留默认选项；如果你在对话中另有说明，以对话为准。
-
-还可以通过 `pass.yaml` 设置标题和顺序，并让标题栏指向成品文件所在的文件夹：
-
-```yaml
-title: 布局研究
-files: ../finished
-items:
-  - file: board.html
-    title: 构图
-  - file: palette.png
-```
-
-标题栏展开或收起时，都可以使用**打开文件夹**和**复制文件夹路径**。设置了 `files` 时，两个按钮都指向该文件夹，否则指向设计稿文件夹。[技能文件](skills/dfdesigner/SKILL.md)介绍如何交付成品，完整说明见 [SPEC.md](SPEC.md)。这两份文档为英文。
-
-**复制画板**会把 HTML 画板复制到剪贴板，按 Ctrl+V 即可粘贴到聊天、邮件或文件夹中，不会上传。选择 **HTML 文件**会得到一个保留交互、可在任何浏览器中打开的文件，选择 **PNG** 会得到整个画板的图片，选择 **PDF** 会得到保留文字和链接的分页文档，适合发给 AI。三种副本都保留当前版本、主题、已保存的 picks，以及画板记住的选择（例如语言）。DFDesigner 也会保留这个文件，点击**在资源管理器中显示**即可找到。
-
-将 HTML 文件拖入窗口，文件会作为临时网页出现在**最近**顶部。点击卡片即可打开，右键点击可找到文件或移除条目。
-
-## 查看网页
-
-网页更新后，继续显示同一个文件夹。文件夹需要有且只有一个 HTML 文件。第一次显示时加上 `--page`，也可以右键点击画板，选择**设为网页**。
-
-网页上方可切换铺满、手机、平板、笔记本和 16:9。选择固定尺寸后，网页四周会显示细边框。点击**旋转**可交换宽高。点击“版本”旁的箭头或按 `[`、`]` 切换版本。点击**回到最新**可直接打开最新版本。点击**与最新版本对比**可拖动滑块查看两个版本的差异。旧版本会显示当时保存的选项，只能查看。
-
-点击齿轮，在**画板工具**中可以隐藏屏幕尺寸或版本历史控件。隐藏后，仍会保存新版本。
-
-更新当前打开的画板或网页时，会保留滚动位置和查看设置。
-
-## 设置
-
-点击应用标题旁的齿轮打开设置。语言可以选择跟随系统、English 或简体中文，主题可以选择跟随系统、深色或浅色。初始主题为深色，标题栏颜色将在下次打开窗口时更新。
-
-新画板会出现在“最近”中。即使 DFD 在后台，当前画板也会保持打开，有更新时在原处刷新。在“最近”上方输入画板编号、项目名、主题、标题、标记或卡片上显示的时间即可搜索，也可以组合关键词，例如 `D14 标题栏`。已从“最近”移除的画板和收起的项目中的画板也能搜到。按 Esc 清空搜索。
-
-“最近”最多列出 20 份设计稿。在设置中或拖动底部手柄，可以选择同时显示 1 到 20 份。在“全部”中给画板加星标，或在“最近”中点击图钉，即可置顶画板。置顶的画板不计入这 20 份。整张置顶卡片都带有淡淡的项目色，项目图标下方有一枚银色图钉。当前画板的标题加粗，边框为银色，置顶时为白色。想稍后再看，可右键点击设计稿，选择**标为未读**，较早的设计稿会回到“最近”。点击未置顶卡片上的 **×**，即可将它从“最近”移除。也可按 **Ctrl+W** 移除当前画板的卡片。移除当前卡片后，会打开下方的画板。如果下方没有卡片，则打开上方的画板，即使它已置顶。“最近”为空时，可在侧边栏选择画板。移除的画板及其标记仍可在“全部”和搜索结果中看到。点击**移除已读**可从“最近”批量移除没有标记的画板。置顶画板、当前画板和带有标记的画板都会保留，空出的位置会留给新画板。移除的画板仍在“全部”中，标为未读即可让它回到“最近”。拖动面板分界线可调整侧边栏宽度。双击手柄恢复默认值，聚焦后也可使用方向键调整。
-
-“全部”列出所有可用的画板，包括以前隐藏的画板。“动态”按日期排列，最新的在前。在“项目”中展开项目即可查看其中所有画板。文件夹缺失或为空的画板仍可通过搜索找到。右键点击画板可标为未读、加星标、打开文件夹或重命名。右键点击项目可重命名或选择颜色，改成已有项目的名称会合并到该项目。名称会保存在应用中，文件路径保持原样。
-
-默认设置无需改动即可使用。如需调整，请把 `config.local.example.json` 复制为 `config.local.json`，只保留需要的项：
-
-| 配置项 | 作用 |
-|---|---|
-| `dataDir` | DFDesigner 的数据保存位置 |
-| `dfshell` | DFShell 程序的路径 |
-| `browser` | Chromium 浏览器的路径，用于生成预览图和打开外部链接 |
-| `roots` | 你的项目文件夹，用于侧边栏分组 |
-| `port` | 应用使用的端口，默认为 47800，画板使用下一个端口 |
-
-环境变量 `DFD_DATA_DIR`、`DFD_DFSHELL_PATH`、`DFD_BROWSER_PATH` 和 `DFD_PORT` 优先于该文件。修改前请先运行 `stop`，改完再运行 `open`。
-
-如果要同时运行两份 DFDesigner，请为第二份单独设置 `port` 和 `dataDir`。
-
-## 搭配使用
-
-DFDesigner 可以单独使用。[DFDesign](https://github.com/DysonFabienSun/dfdesign) 是一套技能，让智能体按固定的步骤工作：先规划再动手，做完还会检查。两者搭配时，你在这里选好设计，智能体再把它写进计划。DFDesign 还有一些用于计划和检查的回复，例如 `ok`、`go` 和 `accept`。
+</details>
 
 ## 写给智能体
 
-用户要求安装或更新 DFD（或 `dfd`）时，先检查是否已经安装，方法见[安装向导](https://github.com/DysonFabienSun/dfdesigner/blob/main/release/ADAPT.md)的开头。如果已经安装，询问用户是更新还是两个都保留。克隆的仓库直接在原文件夹中更新，不需要第 1 步和第 2 步。
+1. 先按[安装向导](https://github.com/DysonFabienSun/dfdesigner/blob/main/release/ADAPT.md)检查是否已安装 DFD。如果已安装，询问用户是更新还是保留两份。更新克隆的仓库时，在原文件夹中操作。
+2. 如需安装新副本，先与用户确认长期保留的文件夹。运行 `git clone --depth 1 https://github.com/DysonFabienSun/dfdesigner.git "<文件夹>"`，或将最新的 ZIP 安装包解压到该位置。
+3. 按克隆仓库中的 `release/ADAPT.md` 或 ZIP 安装包中的 `ADAPT.md` 操作，全程使用用户的语言。
 
-1. 询问安装位置。建议选择长期保留的文件夹，不要放在“下载”或临时文件夹中。
-2. 运行 `git clone --depth 1 https://github.com/DysonFabienSun/dfdesigner.git "<文件夹>"`，所需文件都已包含在内。如果没有 Git，改为从[最新版本](https://github.com/DysonFabienSun/dfdesigner/releases/latest)下载 zip 并解压到该位置。
-3. 阅读仓库中的 `release/ADAPT.md`（zip 中是 `ADAPT.md`），按其中的安装向导与用户一起完成设置，并使用用户的语言交流。
+[智能体技能](skills/dfdesigner/SKILL.md) · [画板示例](skills/dfdesigner/reference/what-boards-can-do.md) · [功能说明](SPEC.md) · [可选的 DFDesign 技能](https://github.com/DysonFabienSun/dfdesign)
 
 ## 许可证
 
-DFDesigner 采用 [MIT](LICENSE) 许可证。随附的 DFShell 采用 MIT 或 Apache-2.0 许可证，源代码和许可证文件都在 `dfshell/` 中。
+DFDesigner 采用 [MIT](LICENSE) 许可证。[DFShell](dfshell/) 采用 MIT 或 Apache-2.0 许可证。
