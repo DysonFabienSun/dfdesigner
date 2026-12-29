@@ -63,6 +63,8 @@ DFD 还能显示图片、GIF 和视频，并按项目整理每一轮设计稿，
 | “打开 DFD” | 重新打开窗口 |
 | “打开 DFD 入门指南” | 打开简短的入门指南 |
 
+在 Orca 中点击带链接的画板名称，DFDesigner 就会切到前台，打开对应的画板或文件。即使窗口已关闭，也能重新打开。链接仅在本机有效，打开的是当前内容。如果浏览器显示**在 DFDesigner 中打开**，点击即可。如果浏览器无法连接，请从“开始”菜单打开 DFDesigner，再点击链接。
+
 ## 命令
 
 这些命令通常由智能体运行。请在 DFDesigner 文件夹中执行。
@@ -71,6 +73,7 @@ DFD 还能显示图片、GIF 和视频，并按项目整理每一轮设计稿，
 |---|---|
 | `node bin/dfd.mjs show "C:\path\to\folder"` | 显示一个文件夹，或其中的某个文件 |
 | `node bin/dfd.mjs show "C:\path\to\folder" --page` | 显示网页并保存版本 |
+| `node bin/dfd.mjs link <id>` | 输出已登记的设计稿文件夹链接，无需再次显示设计稿 |
 | `node bin/dfd.mjs open` | 打开应用；更新后运行会自动重启 |
 | `node bin/dfd.mjs picks "C:\path\to\folder"` | 输出画板的最终答案 |
 | `node bin/dfd.mjs stop` | 停止后台服务 |
@@ -79,6 +82,8 @@ DFD 还能显示图片、GIF 和视频，并按项目整理每一轮设计稿，
 | `node bin/dfd.mjs language zh-CN` | 设置语言：`en`、`zh-CN` 或 `system`（跟随系统） |
 
 如果想用 `dfd` 代替 `node bin/dfd.mjs`，运行一次 `npm link` 即可。
+
+`dfd show` 只在标准输出中显示设计稿 ID。侧边栏中的名称和链接会写入标准错误流，使用 `--no-window` 时也一样。指定单个文件即可获取该文件的链接。如果旧版服务无法提供链接，请运行 `dfd open` 后重试。
 
 ## 制作画板
 

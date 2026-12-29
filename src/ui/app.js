@@ -3,7 +3,7 @@ import { wirePanelResize } from './sidebar-resize.js';
 import { wireSettings } from './settings.js';
 import { api, route } from './dom.js';
 import { currentLanguage, localized, resolveLanguage, serverText, setLanguage, t } from './i18n.js';
-import { incomingShow } from './incoming.js';
+import { incomingShow, linkedView } from './incoming.js';
 import { recentForSidebar, renderSidebar } from './sidebar.js';
 import { activeCardToDismiss, availableBoard, dismissCards, recentTime } from './sidebar-groups.js';
 import { boardFrame, displayFirstRun, displayMessage, displayPass, pageComparison, refitHeader, refreshPassLabels, reloadOpenBoard, restorePageScroll, revealFrame, sendBoardTheme, setBoardFit, setHeaderFold, setPagePreferences, stepPage, updateOpenPage } from './viewer.js';
@@ -111,7 +111,7 @@ function foldHeader(value) {
   state = { ...state, header: value };
   saveState({ field: 'header', value });
 }
-async function openRoute(updateWatch = true, refresh = false) {
+async function openRoute(updateWatch = true, refresh = false, loadedPass) {
   const version = ++routeVersion;
   if (!location.hash) {
     const mostRecent = passes.find(pass => !pass.imported && availableBoard(pass));
@@ -127,7 +127,7 @@ async function openRoute(updateWatch = true, refresh = false) {
     return;
   }
   try {
-    const pass = await api('/api/pass/' + id);
+    const pass = loadedPass ?? await api('/api/pass/' + id);
     if (version === routeVersion) {
       if (!refresh || !reloadOpenBoard(pass)) displayPass(pass, item);
       const board = boardFrame();
@@ -290,16 +290,17 @@ const contextMenu = wireContextMenu(() => ({ passes, state, id: currentRoute().i
   state = await api('/api/state');
   await refreshPasses();
 }, updateState, markUnread);
-window.addEventListener('hashchange', event => {
+function changeRoute(oldURL, loadedPass) {
   const left = passes.find(pass => pass.id === openId && pass.id !== currentRoute().id);
   if (!left?.imported && passes.some(pass => pass.id === currentRoute().id && pass.imported)) {
-    importReturn = new URL(event.oldURL).hash;
+    importReturn = new URL(oldURL).hash;
   }
   if (left?.mark && !left.imported && !staysUnread(left)) clearStamp(left);
   if (left) keptUnread = undefined;
-  openRoute();
+  openRoute(true, false, loadedPass);
   reportSeen();
-});
+}
+window.addEventListener('hashchange', event => changeRoute(event.oldURL));
 for (const type of ['pointerdown', 'wheel', 'keydown']) {
   window.addEventListener(type, event => {
     if (!event.isTrusted) return;
@@ -447,6 +448,33 @@ events.addEventListener('reload', event => {
 });
 events.addEventListener('snapshot', event => {
   if (currentRoute().id === JSON.parse(event.data).id && document.querySelector('.item-grid')) openRoute(false);
+});
+let latestLink;
+events.addEventListener('select', async event => {
+  const target = JSON.parse(event.data);
+  if (!windowId || Date.now() >= target.expiresAt) return;
+  latestLink = target;
+  // Resolve the current files before changing the hash or acknowledging the old board.
+  const pass = await api('/api/pass/' + target.id).catch(() => null);
+  if (latestLink !== target || Date.now() >= target.expiresAt) return;
+  const action = pass ? linkedView(currentRoute(), target, pass, boardFrame()?.archive) : 'missing';
+  if (action !== 'missing') {
+    resetSearch();
+    contextMenu.close();
+    pageComparison();
+    const hash = route(target.id, target.item);
+    if (action === 'keep') {
+      if (hash !== location.hash) history.replaceState(null, '', hash);
+      drawSidebar();
+      reportSeen();
+    } else {
+      const oldURL = location.href;
+      if (hash !== location.hash) history.pushState(null, '', hash);
+      changeRoute(oldURL, pass);
+    }
+    refreshPasses();
+  }
+  api('/api/selected', { viewer: windowId, token: target.token, ok: action !== 'missing' }).catch(console.error);
 });
 events.addEventListener('show', event => {
   const { front, ...show } = JSON.parse(event.data);

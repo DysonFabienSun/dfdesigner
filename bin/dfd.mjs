@@ -13,8 +13,10 @@ import { sidebarPlace } from '../src/ui/names.js';
 import { serverAction, sourceVersion } from '../src/version.mjs';
 import { picks } from '../src/picks.mjs';
 import { freeColours, similarColour } from '../src/ui/colours.js';
+import { boardLink, validBoardId } from '../src/board-links.mjs';
 
-const usage = 'Usage: dfd show <folder or file> [--page] [--tag TAG] [--project NAME] [--subject NAME] [--title NAME] [--no-window] [--explorer-manifest PATH] | dfd picks <folder or file> | dfd imports | dfd open | dfd stop | dfd project [<name> ([--color <#RRGGBB|#RGB> [--ground <hex>]] [--icon <png> | --no-icon] [--alias <folder>]... | --clear)] | dfd language [system|en|zh-CN] | dfd guide [en|zh-CN]';
+const usage = 'Usage: dfd show <folder or file> [--page] [--tag TAG] [--project NAME] [--subject NAME] [--title NAME] [--no-window] [--explorer-manifest PATH] | dfd link <id> | dfd picks <folder or file> | dfd imports | dfd open | dfd stop | dfd project [<name> ([--color <#RRGGBB|#RGB> [--ground <hex>]] [--icon <png> | --no-icon] [--alias <folder>]... | --clear)] | dfd language [system|en|zh-CN] | dfd guide [en|zh-CN]';
+const unsupportedLink = 'Board links require a current DFDesigner server. Run dfd open and retry.';
 const portError = port => new Error(`Port ${port} is in use by a service other than DFDesigner. Set "port" in config.local.json to use another one.`);
 const timeoutError = () => new Error(`DFDesigner did not start within 5 seconds. See ${path.join(DATA_DIR, 'server.log')}.`);
 const root = fileURLToPath(new URL('../src/', import.meta.url));
@@ -148,13 +150,14 @@ async function show(args) {
   if (!entry.isDirectory() && !entry.isFile()) throw new Error('Expected a folder or file.');
   const { 'no-window': noWindow, 'explorer-manifest': manifest, ...overrides } = values;
   const explorer = manifest ? JSON.parse(await readFile(manifest, 'utf8')) : undefined;
+  const item = entry.isFile() ? path.basename(absolute) : undefined;
   await startServer({ restart: false });
   const response = await fetch(`${URL_BASE}/api/show`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       folder: entry.isDirectory() ? absolute : path.dirname(absolute),
-      item: entry.isFile() ? path.basename(absolute) : undefined,
+      item,
       noWindow, explorer,
       ...overrides,
     }),
@@ -168,6 +171,10 @@ async function show(args) {
     // Standard output holds only the ID, which other tools read.
     console.log(result.pass.id);
     console.warn('In the sidebar: ' + sidebarPlace(result.pass));
+    if (response.ok) {
+      const link = boardLink(result.pass.id, item);
+      console.warn(link && result.link === link ? 'Open in DFDesigner: ' + link : unsupportedLink);
+    }
     const pass = result.pass;
     if (pass.formerProject) console.warn(`The owner renamed "${pass.formerProject}" to "${pass.project}". Use the new name.`);
     if (pass.ownerTitle) console.warn(`The owner named this board "${pass.ownerTitle}".`);
@@ -178,6 +185,19 @@ async function show(args) {
     }
   }
   if (!response.ok) throw new Error(result.pass ? 'Pass registered, but the viewer could not open. ' + result.error : result.error);
+}
+
+async function link(id) {
+  if (!validBoardId(id)) throw new Error('Expected a 12-character lowercase hexadecimal pass ID.');
+  const { status } = await checkHealth();
+  if (status === 'occupied') throw portError(PORT);
+  if (status !== 'ready') throw new Error('Open DFDesigner from the Start menu and retry.');
+  const response = await fetch(`${URL_BASE}/api/link?id=${id}`);
+  const result = await response.json();
+  if (!response.ok && result.error !== 'Not found') throw new Error(result.error);
+  if (!response.ok || result.link !== boardLink(id) || result.pass?.id !== id) throw new Error(unsupportedLink);
+  console.warn('In the sidebar: ' + sidebarPlace(result.pass));
+  console.log(result.link);
 }
 
 async function listProjects() {
@@ -290,6 +310,7 @@ async function openViewer() {
 try {
   const [command, ...args] = process.argv.slice(2);
   if (command === 'show') await show(args);
+  else if (command === 'link' && args.length === 1) await link(args[0]);
   else if (command === 'picks' && args.length === 1) {
     const absolute = await realpath(args[0]);
     const entry = await stat(absolute);

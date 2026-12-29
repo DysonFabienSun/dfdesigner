@@ -12,6 +12,8 @@ import { createState } from './state.mjs';
 import { createItemTimes } from './items.mjs';
 import { WINDOW_APP_ID } from './dfshell.mjs';
 import { createViewerWindow } from './window.mjs';
+import { createHandoff } from './handoff.mjs';
+import { boardLink, parseTarget } from './board-links.mjs';
 import { explorerManifest, explorerTarget, openExplorer } from './explorer.mjs';
 import { externalUrl, openExternal } from './external.mjs';
 import { createEvents } from './events.mjs';
@@ -53,6 +55,7 @@ const events = createEvents(version, idle => {
 const share = createSharing({ registry, versions, boardTheme, readRoots, signal: shutdown.signal });
 const handleImport = importApi({ imports, list: () => imports.prune(visibleBoards), events, json });
 const viewer = createViewerWindow(events, shutdown.signal);
+const handoff = createHandoff({ state, registry, readRoots, activate: target => viewer.activate(target), json });
 const watcher = createPassWatcher(id => events.send('reload', { id }));
 let watchVersion = 0;
 const waitingForViewer = new Set();
@@ -150,6 +153,9 @@ async function show(request, response) {
     .filter(key => typeof body[key] === 'string').map(key => [key, body[key]]));
   const { title, items } = await inspectPass(body.folder);
   if (!items.length) return json(response, 400, { error: `No viewable files in ${body.folder}.` });
+  if (body.item !== undefined && !items.some(item => item.file === body.item)) {
+    return json(response, 400, { error: 'Expected a viewable file in the pass folder.' });
+  }
   if (title !== undefined && overrides.title === undefined) overrides.title = title;
   const roots = await readRoots();
   const existing = await registry.get(passId(body.folder), roots);
@@ -209,7 +215,8 @@ async function registerShow(response, body, roots, overrides, items, html, explo
     events.send('reload', { id: pass.id });
     events.send('projects', {});
   }
-  json(response, 200, { pass: page ? await pageDetails(pass, items, false) : pass, notes, explorerRegistered: explorer ? true : undefined });
+  json(response, 200, { pass: page ? await pageDetails(pass, items, false) : pass,
+    link: boardLink(pass.id, body.item), notes, explorerRegistered: explorer ? true : undefined });
 }
 
 function scheduleSnapshots(pass, ready) {
@@ -326,6 +333,7 @@ async function handle(request, response, pathname) {
     return json(response, ok ? 200 : 503, { ok, app: 'dfdesigner', version, root });
   }
   if (!boardServer.listening) return json(response, 503, { error: 'DFDesigner is starting or stopping.' });
+  if (pathname === '/open' || pathname === '/api/activate') return handoff(request, response, pathname);
   if (await handleImport(request, response, pathname)) return;
   const selectionPath = /^\/api\/pass\/([a-f0-9]{12})\/selections$/.exec(pathname);
   if (request.method === 'POST') {
@@ -453,6 +461,12 @@ async function handle(request, response, pathname) {
       const error = await requestWindow(undefined, { focus: true });
       return error ? json(response, 503, { error }) : json(response, 200, { ok: true });
     }
+    if (request.url === '/api/selected') {
+      const body = await readBody(request);
+      if (request.headers.origin !== URL_BASE || body?.viewer !== WINDOW_APP_ID ||
+          !viewer.selected(body.token, body.ok === true)) return json(response, 409, { error: 'No current board request.' });
+      return json(response, 200, { ok: true });
+    }
     if (selectionPath) return selections(request, response, selectionPath[1]);
     if (request.url === '/api/window-title') {
       const body = await readBody(request);
@@ -496,6 +510,15 @@ async function handle(request, response, pathname) {
   }
   if (await passFile(request, response, pathname, true)) return;
   if (request.method === 'GET') {
+    if (pathname === '/api/link') {
+      const target = parseTarget(request.url.slice(pathname.length));
+      if (!target || target.item !== undefined) return json(response, 400, { error: 'Expected a pass ID.' });
+      const pass = await registry.get(target.id, await readRoots());
+      if (!pass) return json(response, 404, { error: 'Unknown pass' });
+      const { items } = await inspectPass(pass.path).catch(() => ({ items: [] }));
+      if (!items.length) return json(response, 404, { error: 'The pass folder is unavailable or empty.' });
+      return json(response, 200, { link: boardLink(pass.id), pass: await pageDetails(pass, items, false) });
+    }
     if (selectionPath) return selections(request, response, selectionPath[1]);
     if (pathname === '/api/events') {
       const site = request.headers['sec-fetch-site'];

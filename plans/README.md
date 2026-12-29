@@ -38,7 +38,7 @@ Status board for this repository. One plan is `in progress` at a time. Statuses:
 | P32 | [Pages: screen sizes and version history](032-board-tools.md) | done | 2026-12-27 | Accepted after R2; joins 1.5.0; R2-A → F17 |
 | P33 | [Share a copy, and open a dropped page](033-share-and-drop.md) | done | 2026-12-27 | Accepted after R2; joins 1.5.0; R2-A → F19 |
 | P34 | [Build and verify the installer ZIP for a GitHub draft](034-agent-installer-ci.md) | done | 2026-12-29 | Accepted after R2 for v1.7.1. R1-B and R1-C → F20 and F21. |
-| P35 | [Open a board in DFDesigner from an Orca link](035-open-board-links.md) | ready | 2026-12-29 | Explicit local links select and focus a registered board. Passive arrivals stay quiet. |
+| P35 | [Open a board in DFDesigner from an Orca link](035-open-board-links.md) | done | 2026-12-29 | Accepted after R1. Explicit links select and focus the exact board. Ordinary arrivals preserve the current selection. |
 
 ## Ideas
 <!-- One line each, numbered F1, F2, … and never renumbered. When promoted, mark it "→ P<N>". -->

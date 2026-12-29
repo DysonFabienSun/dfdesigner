@@ -2,6 +2,16 @@ export const languages = ['en', 'zh-CN'];
 
 export const messages = {
   en: {
+    linkReady: 'This board opens in the desktop viewer.',
+    linkOpen: 'Open in DFDesigner',
+    linkOpening: 'Opening the board…',
+    linkOpened: 'Board opened. You can close this tab.',
+    linkFailed: 'Could not open the viewer. Start DFDesigner and try again.',
+    linkRetry: 'Try again',
+    linkInvalid: 'Invalid board link.',
+    linkUnknown: 'This board is not registered in DFDesigner.',
+    linkUnavailable: 'The board folder is unavailable or empty.',
+    linkMissingItem: 'This file is no longer on the board.',
     "renameBoard": "Rename board",
     "treatAsPage": "Treat as a page",
     "boardTools": "Board tools",
@@ -156,6 +166,16 @@ export const messages = {
     textNotSaved: 'Not saved. Copy this text before leaving.',
   },
   'zh-CN': {
+    linkReady: '画板将在桌面查看器中打开',
+    linkOpen: '在 DFDesigner 中打开',
+    linkOpening: '正在打开画板…',
+    linkOpened: '画板已打开，可以关闭此标签页',
+    linkFailed: '无法打开查看器，请启动 DFDesigner 后重试',
+    linkRetry: '重试',
+    linkInvalid: '画板链接无效',
+    linkUnknown: 'DFDesigner 中没有这份画板',
+    linkUnavailable: '画板文件夹无法访问或没有可查看的文件',
+    linkMissingItem: '画板中已没有此文件',
     "renameBoard": "重命名设计稿",
     "treatAsPage": "设为网页",
     "boardTools": "画板工具",

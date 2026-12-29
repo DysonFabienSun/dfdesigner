@@ -23,7 +23,15 @@ One place to see what agents make for review: HTML boards, images, GIFs and vide
 
 ## Names and tags
 - A pass shows its name in words. A number at the start of its folder name or title becomes a tag in the sidebar and after the project in the header: `06-crops` has the tag `06`. One letter before the number makes it an ID, shown without leading zeros: `d06b-crops` has the tag `D6b`.
-- `dfd show` prints the pass ID on standard output and the pass's place in the sidebar on standard error, so an agent can name it exactly as shown.
+- `dfd show` prints only the pass ID on standard output. Standard error gives the pass's place in the sidebar and, on success, its local link. This includes `--no-window`. An older server without link support produces a warning and no link. The show still succeeds.
+
+## Opening a board from chat
+
+- In Orca the agent links the exact sidebar name and tag using the address printed by DFDesigner. `dfd link <id>` prints a registered pass's folder link on standard output and the current sidebar location on standard error. It leaves the registry, versions and window alone. Temporary imports have no links.
+- The link uses `/open?id=<12 lowercase hex digits>` on the configured 127.0.0.1 viewer port. Showing a file adds `&item=<encoded top-level filename>`. The ID survives a rename, dismissal or folded project. A folder opens its normal view. A file opens that exact current item. Unavailable folders, unknown boards and missing files show a localized error and leave the selection alone.
+- A fresh, visible, focused top-level navigation with a user gesture can hand off once. The browser offers **Open in DFDesigner** when intent is uncertain and a retry after failure. GET, HEAD, previews, speculative requests, frames, background tabs, reload and history restoration cannot request selection. Only a same-origin activation POST can. The status tab stays open.
+- An explicit click brings the native viewer forward, reopening its window if necessary. Windows can signal on the taskbar if it declines focus. If the server has stopped, open DFDesigner from Start and retry the link. The latest valid click wins. Failed and expired requests are discarded.
+- Navigation clears search, follows normal read behaviour and keeps an already open target's scroll and choices. It creates no show, stamp or version and leaves timestamps, pins, dismissals and picks intact. Passive arrivals still follow the viewer rules below.
 
 ## Web pages
 

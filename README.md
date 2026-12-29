@@ -63,6 +63,8 @@ Your designs, choices and settings carry over. If you changed DFD itself, your a
 | "Open DFD" | Brings the window back |
 | "Open the DFD guide" | Opens the short guide |
 
+Click a linked board name in Orca to bring DFDesigner forward on that board or file, even after closing its window. The link works on this computer and opens the current contents. If the browser shows **Open in DFDesigner**, click it. If the browser can’t connect, open DFDesigner from the Start menu and try the link again.
+
 ## Commands
 
 Your agent normally runs these. Run them from the DFDesigner folder.
@@ -71,6 +73,7 @@ Your agent normally runs these. Run them from the DFDesigner folder.
 |---|---|
 | `node bin/dfd.mjs show "C:\path\to\folder"` | Show a folder, or one file in it |
 | `node bin/dfd.mjs show "C:\path\to\folder" --page` | Show a website and save its version |
+| `node bin/dfd.mjs link <id>` | Print a registered folder’s link without showing it again |
 | `node bin/dfd.mjs open` | Open the viewer, and restart it after an update |
 | `node bin/dfd.mjs picks "C:\path\to\folder"` | Print final board answers |
 | `node bin/dfd.mjs stop` | Stop the background server |
@@ -79,6 +82,8 @@ Your agent normally runs these. Run them from the DFDesigner folder.
 | `node bin/dfd.mjs language zh-CN` | Set the language: `en`, `zh-CN` or `system` |
 
 Run `npm link` once if you want to type `dfd` instead of `node bin/dfd.mjs`.
+
+`dfd show` prints just the pass ID on standard output. The sidebar name and link appear on standard error, including with `--no-window`. Show a file to get its exact link. If an older server can’t supply links, run `dfd open` and retry.
 
 ## Make a board
 
