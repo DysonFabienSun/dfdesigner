@@ -1,4 +1,4 @@
-import { canDismiss, groupBy, projectBoards, recentBoards, timeGroups } from './sidebar-groups.js';
+import { groupBy, projectBoards, readCards, recentView, timeGroups } from './sidebar-groups.js';
 import { currentLanguage, localized, t } from './i18n.js';
 import { setProjectColours } from './colours.js';
 import { wireBandOrder, deferDuringDrag } from './sidebar-order.js';
@@ -10,8 +10,11 @@ import { searchBoards } from './sidebar-search.js';
 // Missing or empty passes are kept out of view like hidden ones, until they have files again.
 export const concealed = (pass, hidden) => hidden.has(pass.id) || pass.missing || pass.empty;
 
-export function recentCards(passes, hidden, starred, dismissed) {
-  return recentBoards(passes.filter(pass => !concealed(pass, hidden)), starred, dismissed);
+export function recentForSidebar(passes, state, dismissed) {
+  const hidden = new Set(state.hidden);
+  const starred = new Set(state.starred);
+  const eligible = passes.filter(pass => !concealed(pass, hidden));
+  return { hidden, starred, eligible, ...recentView(eligible, starred, dismissed) };
 }
 
 function passRow(pass, context) {
@@ -61,8 +64,9 @@ function passRow(pass, context) {
 
   const star = element('button', 'row-action star');
   if (recent) {
-    star.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">' +
-      '<g transform="rotate(38 12 12)"><path d="M6.5 3H17.5M8 3V9L5 12V14H19V12L16 9V3Z"/><path d="M12 14V22"/></g></svg>';
+    const viewBox = isStarred ? '0 0 12 12' : '-0.5 -0.5 13 13';
+    star.innerHTML = `<svg aria-hidden="true" viewBox="${viewBox}"><g transform="translate(.22 -.25)">` +
+      '<path d="M6 1.4 10.6 6 M6.8 2.2 4 5 2 5.25 6.75 10 7 8 9.8 5.2 M4.4 7.6 1.5 10.5"/></g></svg>';
     star.title = t(isStarred ? 'unpinBoard' : 'pinBoard');
   } else {
     star.textContent = isStarred ? '★' : '☆';
@@ -72,10 +76,6 @@ function passRow(pass, context) {
   star.setAttribute('aria-pressed', isStarred);
   star.onclick = () => update('starred', pass.id, !isStarred);
 
-  const hide = element('button', 'row-action hide', isHidden ? '↶' : '×');
-  hide.title = t(isHidden ? 'unhide' : 'hide');
-  hide.setAttribute('aria-label', hide.title);
-  hide.onclick = () => update('hidden', pass.id, !isHidden);
   const slot = element('div', 'row-slot');
   const metadata = element('span', 'row-meta');
   if (isStarred && !recent) {
@@ -89,8 +89,25 @@ function passRow(pass, context) {
   row.append(link);
   if (recent && isStarred) row.append(star);
   else actions.append(star);
-  actions.append(hide);
-  slot.append(metadata, actions);
+  // Only a Recent card can be dismissed. Hiding a pass is an explicit menu action.
+  if (context.dismiss && !isStarred) {
+    const close = localized(element('button', 'row-action dismiss-card'), node => {
+      node.title = t('dismissCard');
+      node.setAttribute('aria-label', node.title);
+    });
+    close.innerHTML = '<svg aria-hidden="true" viewBox="0 0 12 12"><path d="M2.25 2.25 9.75 9.75M9.75 2.25 2.25 9.75"/></svg>';
+    close.onclick = () => context.dismiss([pass]);
+    actions.append(close);
+  } else if (isHidden) {
+    const restore = localized(element('button', 'row-action unhide', '↶'), node => {
+      node.title = t('unhide');
+      node.setAttribute('aria-label', node.title);
+    });
+    restore.onclick = () => update('hidden', pass.id, false);
+    actions.append(restore);
+  }
+  slot.append(metadata);
+  if (actions.childElementCount) slot.append(actions);
   row.append(slot);
   return row;
 }
@@ -187,8 +204,8 @@ function renderProject(project, passes, defaultOpen, context, collapsed, expande
 let treeScroll = 0;
 let recentScroll = 0;
 
-export function renderSidebar(passes, state, chosen, showingHidden, update, reorder, preference, dismissed, dismiss) {
-  const redraw = () => renderSidebar(passes, state, chosen, showingHidden, update, reorder, preference, dismissed, dismiss);
+export function renderSidebar(passes, state, chosen, showingHidden, dismissed, actions) {
+  const redraw = () => renderSidebar(passes, state, chosen, showingHidden, dismissed, actions);
   if (deferDuringDrag(redraw)) return;
   const scroller = document.querySelector('#pass-navigation');
   const query = document.querySelector('#board-search').value.trim();
@@ -199,22 +216,18 @@ export function renderSidebar(passes, state, chosen, showingHidden, update, reor
   }
   const focused = scroller.contains(document.activeElement) ? document.activeElement : null;
   const row = focused?.closest('.pass-row');
-  const action = focused?.classList.contains('row-action') && (focused.classList.contains('star') ? '.star' : '.hide');
+  const action = focused?.classList.contains('star') ? '.star' : '.pass-link';
   const recentRow = Boolean(row?.closest('.recent'));
   const projectKey = focused?.dataset.projectKey;
   const dismissFocused = focused?.classList.contains('dismiss-read');
   const resizeFocused = focused?.classList.contains('recent-resize');
 
-  const starred = new Set(state.starred);
-  const hidden = new Set(state.hidden);
   const now = new Date();
-  const visibleRecent = recentCards(passes, hidden, starred, dismissed);
-  // A stamp lasts while its board is in Recent, so old ones never pile up in the full list.
-  const marked = new Set(visibleRecent.filter(pass => pass.mark).map(pass => pass.id));
-  const context = { chosen, starred, hidden, update, now, marked, redraw };
+  const { cards: visibleRecent, marked, hidden, starred, eligible } = recentForSidebar(passes, state, dismissed);
+  const context = { chosen, starred, hidden, update: actions.update, now, marked, redraw };
   const fit = fitRecentCount(scroller.clientHeight, state.recentCount);
   scroller.dataset.recentFit = fit;
-  const shown = passes.filter(pass => showingHidden || !concealed(pass, hidden));
+  const shown = showingHidden ? passes : eligible;
   if (query) {
     const results = searchBoards(shown, query, context);
     const section = element('section', 'recent board-results');
@@ -231,21 +244,21 @@ export function renderSidebar(passes, state, chosen, showingHidden, update, reor
     scroller.replaceChildren(section);
     cards.scrollTop = offset;
   } else {
-    renderLists(scroller, visibleRecent, shown.filter(pass => !pass.imported), state, context, fit, preference, dismiss, reorder);
+    renderLists(scroller, visibleRecent, shown.filter(pass => !pass.imported), state, context, fit, actions);
   }
   if (resizeFocused) scroller.querySelector('.recent-resize')?.focus({ preventScroll: true });
   else if (dismissFocused) scroller.querySelector('.dismiss-read:enabled, .pass-link, .recent-resize')?.focus({ preventScroll: true });
   else if (row) {
     const replacement = [...scroller.querySelectorAll('.pass-row')].find(candidate =>
       candidate.dataset.passId === row.dataset.passId && Boolean(candidate.closest('.recent')) === recentRow);
-    replacement?.querySelector(action || '.pass-link')?.focus({ preventScroll: true });
+    replacement?.querySelector(action)?.focus({ preventScroll: true });
   } else if (projectKey) {
     [...scroller.querySelectorAll('.project-toggle')].find(button => button.dataset.projectKey === projectKey)
       ?.focus({ preventScroll: true });
   }
 }
 
-function renderLists(scroller, visibleRecent, shown, state, context, fit, preference, dismiss, reorder) {
+function renderLists(scroller, visibleRecent, shown, state, context, fit, { preference, dismiss, reorder }) {
   const { now, chosen, starred, redraw } = context;
   const collapsed = new Set(state.collapsed ?? []);
   const expanded = new Set(state.expanded ?? []);
@@ -259,13 +272,14 @@ function renderLists(scroller, visibleRecent, shown, state, context, fit, prefer
     node.title = t('dismissHint');
   });
   clear.type = 'button';
-  clear.disabled = !visibleRecent.some(pass => canDismiss(pass, starred, chosen));
-  clear.onclick = () => dismiss(visibleRecent, starred, chosen);
+  const read = readCards(visibleRecent, starred, chosen);
+  clear.disabled = read.length === 0;
+  clear.onclick = () => dismiss(read);
   heading.append(clear);
   recent.append(heading);
   const cards = element('div', 'recent-cards');
   for (const pass of visibleRecent) {
-    cards.append(passRow(pass, { ...context, recent: true }));
+    cards.append(passRow(pass, { ...context, recent: true, dismiss }));
   }
   sizeRecent(cards, fit);
   recent.append(cards);

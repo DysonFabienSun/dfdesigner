@@ -318,7 +318,7 @@ button, .pass-link { border-radius: var(--dfs-radius); }
 .pass-age { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .row-starred { color: var(--starred); font-size: 11px; }
 .row-actions { position: absolute; inset: 0 0 0 auto; display: flex; width: 48px; opacity: 0; pointer-events: none; }
-.pass-row:hover .row-meta, .pass-row:focus-within .row-meta { visibility: hidden; }
+.pass-row:is(:hover, :focus-within) .row-meta:has(+ .row-actions) { visibility: hidden; }
 .pass-row:hover .row-actions, .pass-row:focus-within .row-actions { opacity: 1; pointer-events: auto; }
 
 .row-action {
@@ -864,11 +864,25 @@ button, .pass-link { border-radius: var(--dfs-radius); }
 .recent-subject { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dfs-night-muted); font-size: 12px; }
 .recent .pass-name { font-size: 14px; }
 .recent .row-slot { position: absolute; right: 4px; top: 10px; width: 44px; }
-.recent .row-actions { height: 20px; }
-.recent .star svg { display: block; width: 16px; height: 16px; margin: auto; pointer-events: none; }
+/* Centre the pin and dismiss glyph on the 18 px project line, preserving both hit targets. */
+.recent .row-actions { height: 18px; }
+.recent .row-action { display: grid; place-items: center; }
+.recent .row-actions .row-action { height: 20px; margin-top: -1px; }
+.recent .row-action svg {
+  display: block;
+  width: 12px;
+  height: 12px;
+  pointer-events: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.recent .dismiss-card svg { stroke-width: 1.25; }
 .recent .starred .pass-link { padding-left: 44px; }
 .recent .starred .recent-bottom { padding-left: 0; }
-.recent .starred .row-actions { width: 24px; }
+.row-actions:has(> :only-child) { width: 24px; }
 .recent .starred .project-icon { position: absolute; left: 10px; top: 11px; }
 .recent .starred .star {
   position: absolute;
@@ -878,7 +892,6 @@ button, .pass-link { border-radius: var(--dfs-radius); }
   border: 0;
   color: var(--pin);
 }
-.recent .starred .star svg { fill: currentColor; }
 .recent .starred .star:is(:hover, :focus-visible) {
   color: var(--dfs-night-text);
   background: color-mix(in srgb, var(--dfs-night-text) 14%, transparent);

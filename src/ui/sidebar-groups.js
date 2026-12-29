@@ -14,25 +14,30 @@ export function recentTime(pass) {
 }
 
 // Starred boards stay on top. They and unread boards do not use up the places for recent ones.
-export function recentBoards(passes, starred, dismissed = new Map()) {
+export function recentBoards(passes, starred, limit = 20) {
   const sorted = [...passes].sort((a, b) => recentTime(b).localeCompare(recentTime(a)));
-  let places = 20;
+  let places = limit;
   return [
     ...sorted.filter(pass => starred.has(pass.id)),
-    // Apply the history limit first so dismissing a card leaves an empty place.
-    ...sorted.filter(pass => !starred.has(pass.id) && (pass.mark === 'unread' || places-- > 0))
-      .filter(pass => pass.mark || dismissed.get(pass.id) !== recentTime(pass)),
+    ...sorted.filter(pass => !starred.has(pass.id) && (pass.mark === 'unread' || places-- > 0)),
   ];
 }
 
-export function canDismiss(pass, starred, chosen) {
-  return !pass.mark && !starred.has(pass.id) && pass.id !== chosen;
+export function recentView(passes, starred, dismissed) {
+  // Bound the history before dismissing cards. This preserves badges elsewhere and prevents backfill.
+  const history = recentBoards(passes, starred);
+  return {
+    cards: history.filter(pass => starred.has(pass.id) || dismissed.get(pass.id) !== recentTime(pass)),
+    marked: new Set(history.filter(pass => pass.mark).map(pass => pass.id)),
+  };
 }
 
-export function dismissRead(cards, starred, chosen, dismissed) {
-  for (const pass of cards) {
-    if (canDismiss(pass, starred, chosen)) dismissed.set(pass.id, recentTime(pass));
-  }
+export function readCards(cards, starred, chosen) {
+  return cards.filter(pass => !pass.mark && !starred.has(pass.id) && pass.id !== chosen);
+}
+
+export function dismissCards(cards, dismissed) {
+  for (const pass of cards) dismissed.set(pass.id, recentTime(pass));
 }
 
 export function projectBoards(passes, { chosen, starred, marked }, open, expanded = false) {

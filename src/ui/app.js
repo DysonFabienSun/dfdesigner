@@ -4,8 +4,8 @@ import { wireSettings } from './settings.js';
 import { api, route } from './dom.js';
 import { currentLanguage, localized, resolveLanguage, serverText, setLanguage, t } from './i18n.js';
 import { incomingShow } from './incoming.js';
-import { concealed, recentCards, renderSidebar } from './sidebar.js';
-import { dismissRead, recentTime } from './sidebar-groups.js';
+import { concealed, recentForSidebar, renderSidebar } from './sidebar.js';
+import { dismissCards, recentTime } from './sidebar-groups.js';
 import { boardFrame, displayFirstRun, displayMessage, displayPass, pageComparison, refitHeader, refreshPassLabels, reloadOpenBoard, restorePageScroll, revealFrame, sendBoardTheme, setBoardFit, setHeaderFold, setPagePreferences, stepPage, updateOpenPage } from './viewer.js';
 import { bracketDirection } from './page-history.js';
 import { wireFileDrop } from './drop-page.js';
@@ -65,7 +65,9 @@ function setPasses(records) {
 }
 
 function drawSidebar() {
-  renderSidebar(passes, state, currentRoute().id, showHidden.checked, updateState, reorderProjects, changePreference, dismissed, dismiss);
+  renderSidebar(passes, state, currentRoute().id, showHidden.checked, dismissed, {
+    update: updateState, reorder: reorderProjects, preference: changePreference, dismiss,
+  });
 }
 
 function setStatus(message = () => '') {
@@ -166,7 +168,7 @@ async function markUnread(pass, unread) {
   }
   const card = () => document.querySelector(`.recent-cards [data-pass-id="${pass.id}"]`);
   // Search includes older and dismissed boards that aren't in Recent.
-  const pull = !recentCards(passes, new Set(state.hidden), new Set(state.starred), dismissed).includes(pass);
+  const pull = !recentForSidebar(passes, state, dismissed).cards.includes(pass);
   if (pass.id === openId) keptUnread = pass.id;
   pass.mark = 'unread';
   delete pass.seen;
@@ -180,8 +182,8 @@ function clearStamp(pass) {
   delete pass.mark;
   api('/api/pass/' + pass.id + '/left', {}).catch(console.error);
 }
-function dismiss(cards, starred, chosen) {
-  dismissRead(cards, starred, chosen, dismissed);
+function dismiss(cards) {
+  dismissCards(cards, dismissed);
   drawSidebar();
   try {
     localStorage.setItem(dismissalKey, JSON.stringify([...dismissed]));

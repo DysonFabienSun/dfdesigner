@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { dismissRead, groupBy, projectBoards, recentBoards, timeGroups } from '../src/ui/sidebar-groups.js';
+import { dismissCards, groupBy, projectBoards, readCards, recentBoards, recentView, timeGroups } from '../src/ui/sidebar-groups.js';
 import { fitRecentCount } from '../src/ui/sidebar-resize.js';
 
 test('project limits retain selected, starred and new boards beyond the newest eight', () => {
@@ -48,13 +48,13 @@ test('Dismiss read keeps pins, the open board and badges, without backfilling fr
   const before = structuredClone(passes);
   const starred = new Set(['6']);
   const dismissed = new Map();
-  const recent = () => recentBoards(passes, starred, dismissed);
-  dismissRead(recent(), starred, '5', dismissed);
+  const recent = () => recentView(passes, starred, dismissed).cards;
+  dismissCards(readCards(recent(), starred, '5'), dismissed);
   assert.deepEqual(recent().map(p => p.id), ['6', '0', '1', '2', '3', '5']);
   assert.deepEqual(passes, before);
   delete passes[0].mark;
   assert.ok(recent().includes(passes[0]));
-  dismissRead(recent(), starred, '5', dismissed);
+  dismissCards(readCards(recent(), starred, '5'), dismissed);
   assert.deepEqual(recent().map(p => p.id), ['6', '1', '2', '3', '5']);
   passes[7].lastShownAt = '2027-01-01T00:00:00Z';
   passes[8].recentAt = '2027-01-02T00:00:00Z';
@@ -64,4 +64,22 @@ test('Dismiss read keeps pins, the open board and badges, without backfilling fr
   assert.ok(recent().includes(passes[8]));
   starred.add('9');
   assert.ok(recent().includes(passes[9]));
+});
+
+test('individual dismissal removes just the card, keeping its badge and history available', () => {
+  const passes = ['new', 'updated', 'unread', undefined].map((mark, index) => ({
+    id: String(index), lastShownAt: '2026-12-29T10:00:00Z', mark,
+  }));
+  const saved = structuredClone(passes);
+  const dismissed = new Map();
+  for (const pass of passes) {
+    dismissCards([pass], dismissed);
+    const { cards, marked } = recentView(passes, new Set(), dismissed);
+    assert.deepEqual(cards, passes.slice(dismissed.size));
+    assert.deepEqual(marked, new Set(['0', '1', '2']));
+    assert.deepEqual(passes, saved);
+  }
+  const restored = new Map(JSON.parse(JSON.stringify([...dismissed])));
+  passes[1].lastShownAt = '2026-12-29T11:00:00Z';
+  assert.deepEqual(recentView(passes, new Set(), restored).cards, [passes[1]]);
 });
