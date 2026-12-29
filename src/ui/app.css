@@ -412,9 +412,11 @@ button, .pass-link { border-radius: var(--dfs-radius); }
 .folder-action:hover:not(:disabled) { border-color: var(--dfs-lead); }
 .folder-action:disabled { color: var(--dfs-night-muted); cursor: default; opacity: .6; }
 .folder-action svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.25; }
+/* Lift the text within the 32 px buttons while keeping the icons centred. */
+.folder-action-label { position: relative; top: -1px; }
 .folder-action-feedback, .folder-action-glyph { display: none; position: absolute; inset: 0; place-items: center; }
 .folder-action.flashing :is(svg, .folder-action-label) { visibility: hidden; }
-.folder-action.flashing .folder-action-feedback { display: grid; }
+.folder-action.flashing .folder-action-feedback { display: grid; inset-block: -1px 1px; }
 
 #pass { --folder-icon-width: 32px; }
 #pass:not(.header-compact) .folder-action { border-radius: 6px; }
