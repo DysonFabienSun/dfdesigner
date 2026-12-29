@@ -2,9 +2,9 @@ import { api, element } from './dom.js';
 import { localized, t } from './i18n.js';
 
 const formats = [
-  { kind: 'html', tag: 'HTML', name: 'shareHtml', help: 'shareHtmlHelp', icon: 'M5 4.5 1.5 8 5 11.5M11 4.5 14.5 8 11 11.5M9.2 3 6.8 13' },
-  { kind: 'png', tag: 'IMG', name: 'sharePng', help: 'sharePngHelp', icon: 'M2 3h12v10H2zM2 11.5 6 7.5l3 3 2-2 3 3M10.5 6h.01' },
-  { kind: 'pdf', tag: 'PDF', name: 'sharePdf', help: 'sharePdfHelp', icon: 'M3.5 1.5h6l3 3v10h-9zM9.5 1.5v3h3M5.5 8h5M5.5 11h5' },
+  { kind: 'html', name: 'shareHtml', help: 'shareHtmlHelp', icon: 'M5 4.5 1.5 8 5 11.5M11 4.5 14.5 8 11 11.5M9.2 3 6.8 13' },
+  { kind: 'png', name: 'sharePng', help: 'sharePngHelp', icon: 'M2 3h12v10H2zM2 11.5 6 7.5l3 3 2-2 3 3M10.5 6h.01' },
+  { kind: 'pdf', name: 'sharePdf', help: 'sharePdfHelp', icon: 'M3.5 1.5h6l3 3v10h-9zM9.5 1.5v3h3M5.5 8h5M5.5 11h5' },
 ];
 
 // The copy is rendered from a fresh load, so it needs the choices the open board has saved.
@@ -202,10 +202,9 @@ export function shareAction(pass, board) {
     if (!current) return;
     const archive = current.archive;
     const { clientWidth: width, clientHeight: height } = current.frame;
-    const { tag } = formats.find(({ kind }) => kind === format);
     for (const node of label.querySelectorAll('.share-tag')) {
       node.dataset.format = format;
-      node.textContent = tag;
+      node.textContent = format.toUpperCase();
     }
     state = 'shareSaving';
     render();

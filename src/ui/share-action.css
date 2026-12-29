@@ -10,32 +10,30 @@
 .share-action svg { stroke-width: 1.5; }
 .share-action.flashing .folder-action-label { visibility: visible; }
 .share-control .share-action { transition: opacity 160ms ease-out, background-color 160ms ease-out, border-color 160ms ease-out; }
-.share-control { --copied: var(--dfs-status-ok); }
-[data-theme=light] .share-control { --copied: #1E8A55; }
+.share-control { --copied: #69A888; --html: #DCC198; --png: #BCB5E1; --pdf: #E1AAAF; }
+[data-theme=light] .share-control { --copied: #478060; --html: #785827; --png: #5B5186; --pdf: #8B494F; }
 .share-control .share-action.copied, .share-control .share-action.copied:hover:not(:disabled) {
   border-color: var(--copied);
-  background: color-mix(in srgb, var(--copied) 18%, var(--dfs-night-c1));
+  background: color-mix(in srgb, var(--copied) 12%, var(--dfs-night-c1));
   animation: share-copied 900ms ease-out;
 }
 @keyframes share-copied {
-  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--copied) 70%, transparent); }
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--copied) 40%, transparent); }
   100% { box-shadow: 0 0 6px 8px transparent; }
 }
 :where(.share-labels) { display: inline-grid; justify-items: start; }
-.share-control { --html: var(--dfs-status-attention); --png: var(--dfs-second); --pdf: var(--dfs-status-danger); --on-tag: #14100C; }
-[data-theme=light] .share-control { --html: #8F5A00; --png: #6450C4; --pdf: #B92F3A; --on-tag: #fff; }
 .share-control [data-format=html] { --format: var(--html); }
 .share-control [data-format=png] { --format: var(--png); }
 .share-control [data-format=pdf] { --format: var(--pdf); }
 .share-tag {
+  /* Reserve space for HTML in the same type as the adjacent result label. */
   box-sizing: border-box;
-  min-width: 32px;
+  min-width: 3.25em;
   margin-inline-start: 6px;
-  padding: 0 4px;
+  padding: 2px 3px;
   border-radius: var(--dfs-radius);
-  background: var(--format);
-  color: var(--on-tag);
-  font: 700 10px/14px var(--dfs-font-mono);
+  background: color-mix(in srgb, var(--format) 14%, var(--dfs-night-c1));
+  color: var(--format);
   text-align: center;
 }
 .share-labels > span { display: inline-flex; align-items: center; white-space: nowrap; grid-area: 1 / 1; opacity: 0; transition: opacity 160ms ease-out; }

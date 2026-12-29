@@ -109,7 +109,7 @@ items:
 
 Use **Open in Explorer** or **Copy folder path** in either header mode. Both use the `files` folder when set and the pass folder otherwise. The [skill](skills/dfdesigner/SKILL.md) teaches your agent how to hand over finished files. [SPEC.md](SPEC.md) describes the full behaviour.
 
-**Copy board** puts an HTML board on your clipboard, ready to paste with Ctrl+V in a chat, email or folder. Nothing is uploaded. Choose **HTML file** for one interactive file that opens in any browser, **Image (PNG)** for a picture of the whole board, or **PDF** for pages with real text and links, which suits AI chats. All keep the open version, theme, saved picks and choices the board remembers, such as its language. DFDesigner also keeps the file, and **Show in Explorer** finds it.
+**Copy board** puts an HTML board on your clipboard, ready to paste with Ctrl+V in a chat, email or folder. Nothing is uploaded. Choose **HTML file** for one interactive file that opens in any browser, **PNG** for a picture of the whole board, or **PDF** for pages with real text and links, which suits AI chats. All keep the open version, theme, saved picks and choices the board remembers, such as its language. DFDesigner also keeps the file, and **Show in Explorer** finds it.
 
 Drop an HTML file onto the window to put it at the top of **Recent** as a temporary page. Click the card to open it. Right-click it to find the file or remove the entry.
 
