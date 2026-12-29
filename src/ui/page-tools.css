@@ -40,7 +40,7 @@
 .page-bracket { stroke: var(--page-tools-lead); stroke-width: 1.5; }
 .page-older { color: var(--dfs-night-muted); font-size: 11px; }
 .page-stage { overflow: hidden; }
-.restoring-scroll { opacity: 0; }
+.awaiting-paint, .restoring-scroll { opacity: 0; }
 .page-stage.fixed-size > .board-frame {
   position: absolute;
   top: 50%;

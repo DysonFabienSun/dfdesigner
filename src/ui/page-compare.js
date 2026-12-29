@@ -1,6 +1,7 @@
 import { api, element } from './dom.js';
 import { localized, t } from './i18n.js';
 import { frameScroll } from './page-history.js';
+import { frameReady, loadFrame } from './frame-scroll.js';
 
 export function createPageCompare(board, stage, liveUrl) {
   const button = localized(element('button', 'page-tool-button page-compare-button'), node => {
@@ -63,7 +64,7 @@ export function createPageCompare(board, stage, liveUrl) {
     latest.setAttribute('sandbox', 'allow-scripts allow-same-origin');
     latest.tabIndex = -1;
     localized(latest, node => { node.title = t('latest') + ' · ' + newest.tag; });
-    latest.src = liveUrl;
+    loadFrame(latest, liveUrl);
     layer = element('div', 'compare-layer');
     left = element('span', 'compare-left');
     right = element('span', 'compare-right');
@@ -112,7 +113,7 @@ export function createPageCompare(board, stage, liveUrl) {
     reload() {
       if (!latest) return;
       latest.classList.add('restoring-scroll');
-      latest.src = liveUrl;
+      loadFrame(latest, liveUrl);
     },
     theme(theme) {
       latest?.contentWindow.postMessage({ type: 'dfd-theme', theme }, new URL(liveUrl).origin);
@@ -129,6 +130,7 @@ export function createPageCompare(board, stage, liveUrl) {
       const frame = latest;
       if (event.data?.type === 'dfd-file-drag') fileDrag?.(event.data, { frame, scale: board.scale });
       if (event.data?.type === 'dfd-restore') {
+        frameReady(frame);
         maxLatest = event.data.maxY;
         this.theme(document.documentElement.dataset.theme);
         api('/api/pass/' + board.id + '/selections?item=' + encodeURIComponent(board.item)).then(result => {
