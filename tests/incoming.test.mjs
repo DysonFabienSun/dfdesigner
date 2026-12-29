@@ -4,16 +4,16 @@ import { incomingShow } from '../src/ui/incoming.js';
 
 const viewing = { id: 'aaaaaaaaaaaa', item: 'board.html' };
 const other = { id: 'bbbbbbbbbbbb' };
-const settled = { focused: true, sinceLoad: 60_000, viewing };
-
-test('keeps the open page while the viewer is in front', () => {
-  assert.equal(incomingShow({ ...settled, show: other }), 'mark');
-  assert.equal(incomingShow({ ...settled, show: viewing }), 'refresh');
-  assert.equal(incomingShow({ ...settled, show: { id: viewing.id, item: 'second.html' } }), 'refresh');
+test('only an empty viewer opens the incoming board, even on consecutive shows', () => {
+  assert.equal(incomingShow({ viewing: {}, show: viewing }), 'open');
+  assert.equal(incomingShow({ viewing, show: other }), 'mark');
 });
 
-test('opens the shown pass in the background, with no page open, or in a new window', () => {
-  assert.equal(incomingShow({ ...settled, focused: false, show: other }), 'open');
-  assert.equal(incomingShow({ ...settled, viewing: {}, show: other }), 'open');
-  assert.equal(incomingShow({ ...settled, sinceLoad: 300, show: other }), 'open');
+test('no focus or launch timing can replace a selected board or change its item', () => {
+  for (const focused of [true, false]) for (const sinceLoad of [0, 300, 60_000]) {
+    const state = { focused, sinceLoad, viewing };
+    assert.equal(incomingShow({ ...state, show: other }), 'mark');
+    assert.equal(incomingShow({ ...state, show: viewing }), 'refresh');
+    assert.equal(incomingShow({ ...state, show: { id: viewing.id, item: 'second.html' } }), 'refresh');
+  }
 });

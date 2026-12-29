@@ -9,7 +9,7 @@
 ![DFDesigner showing two design questions, with one option selected in each](assets/readme/viewer.png)
 
 1. Ask your agent for something visual, such as "Show me three card layouts in DFD."
-2. The options open in DFD. Click to choose, or right-click to reject them all.
+2. If a board is already open, choose the new design in Recent. Click to choose an option, or right-click to reject them all.
 3. Reply `picks` in chat. Your agent reads your choices and carries on.
 
 **Clicking doesn't send anything.** Your choices are saved, but your agent only acts when you reply in chat. You can answer in three ways:
@@ -127,7 +127,7 @@ Updates to an open board or page keep your scroll position and viewer controls i
 
 The gear beside the app title opens Settings. Choose System, English or 简体中文 for language, and System, Dark or Light for theme. Dark is the initial theme. The title bar adopts a changed theme when the window is next opened.
 
-Recent holds up to 20 boards. Settings or its bottom handle chooses how many cards fit at once, from 1 to 20. Star a board in All boards or use the pin in Recent to keep it at the top, outside the 20. Pinned cards have a soft project tint and a silver pin below the project icon. The open board has a bolder title and a silver frame that turns white on a pinned card. Right-click a board and choose **Mark as unread** to come back to it later. An older board returns to Recent. **Mark all as read** clears the New, Updated and Unread marks. The panel line changes the sidebar width. Double-click either handle to reset it, or use the arrow keys while focused.
+A new board appears in Recent without switching away from the board you have open, even when DFD is in the background. Updates to the open board appear in place. Recent holds up to 20 boards. Settings or its bottom handle chooses how many cards fit at once, from 1 to 20. Star a board in All boards or use the pin in Recent to keep it at the top, outside the 20. Pinned cards have a soft project tint and a silver pin below the project icon. The open board has a bolder title and a silver frame that turns white on a pinned card. Right-click a board and choose **Mark as unread** to come back to it later. An older board returns to Recent. **Mark all as read** clears the New, Updated and Unread marks. The panel line changes the sidebar width. Double-click either handle to reset it, or use the arrow keys while focused.
 
 All boards switches between Project and Feed, which lists boards as they came in. Each project or day shows eight boards and an expansion button. Selected, starred, new and updated boards stay visible in project view. Right-click a board to mark it as unread, star, open, rename or hide it. Right-click a project to rename it or choose a colour. Renaming to an existing project joins them. Board names and project names stay saved, and files keep their paths.
 

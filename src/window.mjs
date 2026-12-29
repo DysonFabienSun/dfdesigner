@@ -62,7 +62,7 @@ export function createViewerWindow(events, signal) {
       await waitForViewer(signal);
     } else {
       front = false;
-      const child = await startWindowHost(signal);
+      const child = await startWindowHost(signal, { waitForShow: pendingShows.size > 0 });
       const exit = new AbortController();
       const onExit = code => exit.abort(new Error(`DFShell exited before the viewer connected (code ${code}). See ${windowLog}.`));
       child.once('exit', onExit);
@@ -109,7 +109,7 @@ export function createViewerWindow(events, signal) {
     },
     connected() {
       wake?.();
-      // A show left over from a failed attempt opens in the window that connects next.
+      // Deliver any shows left over from a failed attempt on the next connection.
       if (!operation) front = false;
       deliver();
       if (!operation) front = undefined;

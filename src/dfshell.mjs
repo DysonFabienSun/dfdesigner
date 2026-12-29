@@ -15,12 +15,14 @@ const windowDir = path.join(DATA_DIR, 'dfshell');
 export const manifestPath = path.join(windowDir, WINDOW_APP_ID + '.json');
 export const windowLog = path.join(windowDir, 'launch.log');
 
-export function windowManifest(theme = 'dark') {
+export function windowManifest(theme = 'dark', { waitForShow = false } = {}) {
   if (!/^[a-z0-9]+(?:\.[a-z0-9]+)+$/i.test(WINDOW_APP_ID) || WINDOW_APP_ID.length > 128) {
     throw new Error('DFD_DFSHELL_APP_ID must be a dot-separated Windows app ID.');
   }
   const url = new URL('/', URL_BASE);
   url.searchParams.set('dfd-window', WINDOW_APP_ID);
+  // Only a plain open should pick the newest board before show events can arrive.
+  if (waitForShow) url.hash = '/select';
   return {
     version: 1,
     id: WINDOW_APP_ID,
@@ -48,8 +50,8 @@ function hostError(error, action) {
   return new Error(`Could not ${action} DFShell: ${detail}`, { cause: error });
 }
 
-export async function startWindowHost(signal) {
-  const manifest = windowManifest(await resolvedTheme((await createState(DATA_DIR).read()).theme));
+export async function startWindowHost(signal, options) {
+  const manifest = windowManifest(await resolvedTheme((await createState(DATA_DIR).read()).theme), options);
   await mkdir(windowDir, { recursive: true });
   await writeAtomic(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
   try {

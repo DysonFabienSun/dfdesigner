@@ -9,6 +9,7 @@ test('DFShell uses an attach manifest with the viewer identity, icon, and isolat
   const url = new URL(manifest.url);
   assert.equal(url.origin, URL_BASE);
   assert.equal(url.pathname, '/');
+  assert.equal(url.hash, '');
   assert.equal(url.searchParams.get('dfd-window'), WINDOW_APP_ID);
   assert.equal(manifest.id, WINDOW_APP_ID);
   assert.equal(manifest.version, 1);
@@ -26,6 +27,12 @@ test('DFShell uses an attach manifest with the viewer identity, icon, and isolat
   assert.equal(path.basename(manifest.icon), 'dfdesigner.ico');
 });
 
+
+test('a new viewer launched for a show waits for the requested pass and item', () => {
+  const url = new URL(windowManifest('dark', { waitForShow: true }).url);
+  assert.equal(url.hash, '#/select');
+  assert.equal(url.searchParams.get('dfd-window'), WINDOW_APP_ID);
+});
 
 test('light manifest uses matching native caption and loading colours', () => {
   const { window } = windowManifest('light');

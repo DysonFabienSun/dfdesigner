@@ -17,8 +17,6 @@ let openId;
 let importReturn = '';
 // The open board, when it was marked as unread while open. It stays unread until it is opened again.
 let keptUnread;
-// Set while an agent's show changes the page, which does not count as the owner leaving it.
-let shownByAgent = false;
 let state = { starred: [], hidden: [], expanded: [], order: [], header: 'expanded', language: 'system', theme: 'dark', recentCount: 5, sort: 'project', sidebarWidth: 300 };
 let routeVersion = 0;
 let passesVersion = 0;
@@ -245,9 +243,8 @@ window.addEventListener('hashchange', event => {
   if (!left?.imported && passes.some(pass => pass.id === currentRoute().id && pass.imported)) {
     importReturn = new URL(event.oldURL).hash;
   }
-  if (left?.mark && !left.imported && !shownByAgent && !staysUnread(left)) clearStamp(left);
+  if (left?.mark && !left.imported && !staysUnread(left)) clearStamp(left);
   if (left) keptUnread = undefined;
-  shownByAgent = false;
   openRoute();
   reportSeen();
 });
@@ -387,18 +384,15 @@ events.addEventListener('snapshot', event => {
 });
 events.addEventListener('show', event => {
   const { front, ...show } = JSON.parse(event.data);
-  const target = route(show.id, show.item);
-  const action = incomingShow({
-    // The page has no focus until it is clicked, even when its window is in front.
-    focused: front || document.hasFocus(), sinceLoad: performance.now(), viewing: currentRoute(), show,
-  });
-  if (action === 'refresh') api('/api/pass/' + show.id + '/seen', { again: true }).then(refreshPasses, console.error);
-  if (action === 'refresh' || location.hash === target) {
+  const action = incomingShow({ viewing: currentRoute(), show });
+  if (action === 'refresh') {
+    // A background update can refresh the current item without counting as a view.
+    if ((front || document.hasFocus()) && !document.hidden) {
+      api('/api/pass/' + show.id + '/seen', { again: true }).then(refreshPasses, console.error);
+    }
     openRoute(true, true);
-  }
-  else if (action === 'open') {
-    shownByAgent = true;
-    location.hash = target;
+  } else if (action === 'open') {
+    location.replace(route(show.id, show.item));
   }
   refreshPasses();
 });
@@ -421,7 +415,7 @@ async function refreshPasses() {
     const current = passes.find(pass => pass.id === currentRoute().id);
     if (current) refreshPassLabels(current);
     else if (boardFrame()?.imported && route(boardFrame().id) === location.hash) {
-      location.hash = '';
+      location.hash = '#/select';
     }
     reportSeen();
     const board = boardFrame();
