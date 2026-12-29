@@ -37,6 +37,7 @@ Status board for this repository. One plan is `in progress` at a time. Statuses:
 | P31 | [Sidebar, settings, light theme and renaming](031-sidebar-and-settings.md) | done | 2026-12-26 | Accepted after R3; joins 1.5.0; R3-A → F15 |
 | P32 | [Pages: screen sizes and version history](032-board-tools.md) | done | 2026-12-27 | Accepted after R2; joins 1.5.0; R2-A → F17 |
 | P33 | [Share a copy, and open a dropped page](033-share-and-drop.md) | done | 2026-12-27 | Accepted after R2; joins 1.5.0; R2-A → F19 |
+| P34 | [Build and verify the installer ZIP for a GitHub draft](034-agent-installer-ci.md) | ready | 2026-12-29 | Approved for local implementation. Release v1.7.1 after acceptance. |
 
 ## Ideas
 <!-- One line each, numbered F1, F2, … and never renumbered. When promoted, mark it "→ P<N>". -->
