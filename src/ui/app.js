@@ -4,7 +4,7 @@ import { wireSettings } from './settings.js';
 import { api, route } from './dom.js';
 import { currentLanguage, localized, resolveLanguage, serverText, setLanguage, t } from './i18n.js';
 import { incomingShow } from './incoming.js';
-import { concealed, renderSidebar } from './sidebar.js';
+import { concealed, recentCards, renderSidebar } from './sidebar.js';
 import { dismissRead, recentTime } from './sidebar-groups.js';
 import { boardFrame, displayFirstRun, displayMessage, displayPass, pageComparison, refitHeader, refreshPassLabels, reloadOpenBoard, restorePageScroll, revealFrame, sendBoardTheme, setBoardFit, setHeaderFold, setPagePreferences, stepPage, updateOpenPage } from './viewer.js';
 import { bracketDirection } from './page-history.js';
@@ -165,7 +165,8 @@ async function markUnread(pass, unread) {
     return;
   }
   const card = () => document.querySelector(`.recent-cards [data-pass-id="${pass.id}"]`);
-  const pull = !card();
+  // Search includes older and dismissed boards that aren't in Recent.
+  const pull = !recentCards(passes, new Set(state.hidden), new Set(state.starred), dismissed).includes(pass);
   if (pass.id === openId) keptUnread = pass.id;
   pass.mark = 'unread';
   delete pass.seen;
@@ -217,6 +218,43 @@ function backToPass() {
 
 localized(document.querySelector('#show-hidden-label'), node => { node.textContent = t('showHidden'); });
 localized(document.querySelector('#pass-navigation'), node => node.setAttribute('aria-label', t('passes')));
+const search = localized(document.querySelector('#board-search'), node => {
+  node.placeholder = t('searchBoards');
+  node.setAttribute('aria-label', node.placeholder);
+});
+const clearSearch = localized(document.querySelector('#clear-search'), node => {
+  node.title = t('clearSearch');
+  node.setAttribute('aria-label', node.title);
+});
+function resetSearch() {
+  search.value = '';
+  clearSearch.hidden = true;
+}
+search.oninput = () => {
+  clearSearch.hidden = !search.value;
+  drawSidebar();
+};
+clearSearch.onclick = () => {
+  resetSearch();
+  search.focus();
+  drawSidebar();
+};
+search.onkeydown = event => {
+  if (event.isComposing) {
+    event.stopPropagation();
+    return;
+  }
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    clearSearch.click();
+  } else if (event.key === 'ArrowDown' || event.key === 'Enter') {
+    const result = document.querySelector('.board-results .pass-link');
+    if (!result) return;
+    event.preventDefault();
+    if (event.key === 'Enter') result.click();
+    else result.focus();
+  }
+};
 function changePreference(field, value) {
   state = { ...state, [field]: value };
   setPagePreferences(state);
@@ -274,7 +312,10 @@ window.addEventListener('keydown', event => {
 function stepFromKey(direction) {
   return direction && !document.querySelector('dialog[open],.context-menu') && stepPage(direction);
 }
-const fileDrag = wireFileDrop(refreshPasses, setStatus);
+const fileDrag = wireFileDrop(() => {
+  resetSearch();
+  return refreshPasses();
+}, setStatus);
 window.addEventListener('message', event => {
   if (pageComparison(event, fileDrag)) return;
   const board = boardFrame();

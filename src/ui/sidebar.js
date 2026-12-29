@@ -5,9 +5,14 @@ import { wireBandOrder, deferDuringDrag } from './sidebar-order.js';
 import { fitRecentCount, sizeRecent, wireRecentResize } from './sidebar-resize.js';
 import { element, route } from './dom.js';
 import { ago, boardName, subjectName } from './names.js';
+import { searchBoards } from './sidebar-search.js';
 
 // Missing or empty passes are kept out of view like hidden ones, until they have files again.
 export const concealed = (pass, hidden) => hidden.has(pass.id) || pass.missing || pass.empty;
+
+export function recentCards(passes, hidden, starred, dismissed) {
+  return recentBoards(passes.filter(pass => !concealed(pass, hidden)), starred, dismissed);
+}
 
 function passRow(pass, context) {
   const { chosen, starred, hidden, update, recent, now, marked } = context;
@@ -178,12 +183,20 @@ function renderProject(project, passes, defaultOpen, context, collapsed, expande
   return section;
 }
 
+// The normal lists and search results have independent scroll positions.
+let treeScroll = 0;
+let recentScroll = 0;
+
 export function renderSidebar(passes, state, chosen, showingHidden, update, reorder, preference, dismissed, dismiss) {
   const redraw = () => renderSidebar(passes, state, chosen, showingHidden, update, reorder, preference, dismissed, dismiss);
   if (deferDuringDrag(redraw)) return;
   const scroller = document.querySelector('#pass-navigation');
-  const previousScroll = scroller.querySelector('.pass-tree')?.scrollTop ?? 0;
-  const recentScroll = scroller.querySelector('.recent-cards')?.scrollTop ?? 0;
+  const query = document.querySelector('#board-search').value.trim();
+  const tree = scroller.querySelector('.pass-tree');
+  if (tree) {
+    treeScroll = tree.scrollTop;
+    recentScroll = scroller.querySelector('.recent-cards').scrollTop;
+  }
   const focused = scroller.contains(document.activeElement) ? document.activeElement : null;
   const row = focused?.closest('.pass-row');
   const action = focused?.classList.contains('row-action') && (focused.classList.contains('star') ? '.star' : '.hide');
@@ -194,15 +207,50 @@ export function renderSidebar(passes, state, chosen, showingHidden, update, reor
 
   const starred = new Set(state.starred);
   const hidden = new Set(state.hidden);
+  const now = new Date();
+  const visibleRecent = recentCards(passes, hidden, starred, dismissed);
+  // A stamp lasts while its board is in Recent, so old ones never pile up in the full list.
+  const marked = new Set(visibleRecent.filter(pass => pass.mark).map(pass => pass.id));
+  const context = { chosen, starred, hidden, update, now, marked, redraw };
+  const fit = fitRecentCount(scroller.clientHeight, state.recentCount);
+  scroller.dataset.recentFit = fit;
+  const shown = passes.filter(pass => showingHidden || !concealed(pass, hidden));
+  if (query) {
+    const results = searchBoards(shown, query, context);
+    const section = element('section', 'recent board-results');
+    const heading = localized(element('h2', 'recent-heading'), node => {
+      node.textContent = results.length ? t('searchResults', { count: results.length }) : t('noMatches');
+    });
+    heading.setAttribute('role', 'status');
+    const cards = element('div', 'recent-cards');
+    const previous = scroller.querySelector('.board-results');
+    const offset = previous?.dataset.query === query ? previous.querySelector('.recent-cards').scrollTop : 0;
+    section.dataset.query = query;
+    for (const pass of results) cards.append(passRow(pass, { ...context, recent: true }));
+    section.append(heading, cards);
+    scroller.replaceChildren(section);
+    cards.scrollTop = offset;
+  } else {
+    renderLists(scroller, visibleRecent, shown.filter(pass => !pass.imported), state, context, fit, preference, dismiss, reorder);
+  }
+  if (resizeFocused) scroller.querySelector('.recent-resize')?.focus({ preventScroll: true });
+  else if (dismissFocused) scroller.querySelector('.dismiss-read:enabled, .pass-link, .recent-resize')?.focus({ preventScroll: true });
+  else if (row) {
+    const replacement = [...scroller.querySelectorAll('.pass-row')].find(candidate =>
+      candidate.dataset.passId === row.dataset.passId && Boolean(candidate.closest('.recent')) === recentRow);
+    replacement?.querySelector(action || '.pass-link')?.focus({ preventScroll: true });
+  } else if (projectKey) {
+    [...scroller.querySelectorAll('.project-toggle')].find(button => button.dataset.projectKey === projectKey)
+      ?.focus({ preventScroll: true });
+  }
+}
+
+function renderLists(scroller, visibleRecent, shown, state, context, fit, preference, dismiss, reorder) {
+  const { now, chosen, starred, redraw } = context;
   const collapsed = new Set(state.collapsed ?? []);
   const expanded = new Set(state.expanded ?? []);
   const order = state.order ?? [];
   const orderIndex = new Map(order.map((name, index) => [name, index]));
-  const now = new Date();
-  const visibleRecent = recentBoards(passes.filter(pass => !concealed(pass, hidden)), starred, dismissed);
-  // A stamp lasts while its board is in Recent, so old ones never pile up in the full list.
-  const marked = new Set(visibleRecent.filter(pass => pass.mark).map(pass => pass.id));
-  const context = { chosen, starred, hidden, update, now, marked, redraw };
   const recent = element('section', 'recent');
   const heading = element('div', 'recent-heading');
   heading.append(element('h2', '', t('recent')));
@@ -216,8 +264,6 @@ export function renderSidebar(passes, state, chosen, showingHidden, update, reor
   heading.append(clear);
   recent.append(heading);
   const cards = element('div', 'recent-cards');
-  const fit = fitRecentCount(scroller.clientHeight, state.recentCount);
-  scroller.dataset.recentFit = fit;
   for (const pass of visibleRecent) {
     cards.append(passRow(pass, { ...context, recent: true }));
   }
@@ -239,7 +285,6 @@ export function renderSidebar(passes, state, chosen, showingHidden, update, reor
   }
   allHeader.append(sort);
   tree.append(allHeader);
-  const shown = passes.filter(pass => !pass.imported && (showingHidden || !concealed(pass, hidden)));
   const projectsByBand = bands.map(() => []);
   if (state.sort !== 'time') for (const [project, entries] of groupBy(shown, 'project')) {
     const age = now - new Date(entries[0].lastShownAt);
@@ -290,16 +335,6 @@ export function renderSidebar(passes, state, chosen, showingHidden, update, reor
     }
   }
   scroller.replaceChildren(recent, allHeader, tree);
-  tree.scrollTop = previousScroll;
+  tree.scrollTop = treeScroll;
   cards.scrollTop = recentScroll;
-  if (resizeFocused) handle.focus({ preventScroll: true });
-  else if (dismissFocused) (clear.disabled ? cards.querySelector('.pass-link') ?? handle : clear).focus({ preventScroll: true });
-  else if (row) {
-    const replacement = [...scroller.querySelectorAll('.pass-row')].find(candidate =>
-      candidate.dataset.passId === row.dataset.passId && Boolean(candidate.closest('.recent')) === recentRow);
-    replacement?.querySelector(action || '.pass-link')?.focus({ preventScroll: true });
-  } else if (projectKey) {
-    [...scroller.querySelectorAll('.project-toggle')].find(button => button.dataset.projectKey === projectKey)
-      ?.focus({ preventScroll: true });
-  }
 }

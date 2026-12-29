@@ -77,7 +77,7 @@ code, kbd {
 .tour + p { margin-top: 24px; }
 .cut { position: relative; }
 .cut > div { overflow: hidden; border: 1px solid var(--dfs-night-line); }
-.cut-sidebar > div { aspect-ratio: 302 / 712; }
+.cut-sidebar > div { aspect-ratio: 302 / 746; }
 .cut-sidebar img { width: calc(1280 / 302 * 100%); max-width: none; }
 .cut-header { margin-top: 40px; }
 .cut-header > div { aspect-ratio: 978 / 57; }
