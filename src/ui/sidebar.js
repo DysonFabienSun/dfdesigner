@@ -1,4 +1,4 @@
-import { groupBy, projectBoards, readCards, recentView, timeGroups } from './sidebar-groups.js';
+import { availableBoard, groupBy, projectBoards, readCards, recentView, timeGroups } from './sidebar-groups.js';
 import { currentLanguage, localized, t } from './i18n.js';
 import { setProjectColours } from './colours.js';
 import { wireBandOrder, deferDuringDrag } from './sidebar-order.js';
@@ -7,23 +7,17 @@ import { element, route } from './dom.js';
 import { ago, boardName, subjectName } from './names.js';
 import { searchBoards } from './sidebar-search.js';
 
-// Missing or empty passes are kept out of view like hidden ones, until they have files again.
-export const concealed = (pass, hidden) => hidden.has(pass.id) || pass.missing || pass.empty;
-
 export function recentForSidebar(passes, state, dismissed) {
-  const hidden = new Set(state.hidden);
   const starred = new Set(state.starred);
-  const eligible = passes.filter(pass => !concealed(pass, hidden));
-  return { hidden, starred, eligible, ...recentView(eligible, starred, dismissed) };
+  const eligible = passes.filter(availableBoard);
+  return { starred, eligible, ...recentView(eligible, starred, dismissed) };
 }
 
 function passRow(pass, context) {
-  const { chosen, starred, hidden, update, recent, now, marked } = context;
+  const { chosen, starred, update, recent, now, marked } = context;
   const isStarred = starred.has(pass.id);
-  const isHidden = hidden.has(pass.id);
   const row = element('div', 'pass-row');
-  row.classList.toggle('missing', pass.missing || pass.empty);
-  row.classList.toggle('hidden-pass', isHidden);
+  row.classList.toggle('missing', !availableBoard(pass));
   row.classList.toggle('active', chosen === pass.id);
   row.classList.toggle('starred', isStarred);
   row.dataset.passId = pass.id;
@@ -46,7 +40,9 @@ function passRow(pass, context) {
   const words = recent ? element('span', 'recent-bottom') : link;
   words.append(element('span', 'pass-name', text));
   if (recent) link.append(words);
-  if (pass.missing || pass.empty) words.append(element('span', 'missing-label', t(pass.missing ? 'missing' : 'empty')));
+  if (!availableBoard(pass)) words.append(localized(element('span', 'missing-label'), node => {
+    node.textContent = t(pass.missing ? 'missing' : 'empty');
+  }));
   if (marked.has(pass.id)) {
     // Recent has room for the word; the full list gets a dot.
     const stamp = localized(element('span', (recent ? 'stamp ' : 'stamp-dot ') + pass.mark), node => {
@@ -89,7 +85,7 @@ function passRow(pass, context) {
   row.append(link);
   if (recent && isStarred) row.append(star);
   else actions.append(star);
-  // Only a Recent card can be dismissed. Hiding a pass is an explicit menu action.
+  // Only an unpinned Recent card can be dismissed.
   if (context.dismiss && !isStarred) {
     const close = localized(element('button', 'row-action dismiss-card'), node => {
       node.title = t('dismissCard');
@@ -98,13 +94,6 @@ function passRow(pass, context) {
     close.innerHTML = '<svg aria-hidden="true" viewBox="0 0 12 12"><path d="M2.25 2.25 9.75 9.75M9.75 2.25 2.25 9.75"/></svg>';
     close.onclick = () => context.dismiss([pass]);
     actions.append(close);
-  } else if (isHidden) {
-    const restore = localized(element('button', 'row-action unhide', '↶'), node => {
-      node.title = t('unhide');
-      node.setAttribute('aria-label', node.title);
-    });
-    restore.onclick = () => update('hidden', pass.id, false);
-    actions.append(restore);
   }
   slot.append(metadata);
   if (actions.childElementCount) slot.append(actions);
@@ -119,24 +108,6 @@ const bands = [
   { label: 'lastWeek', limit: 7 * DAY },
   { label: 'earlier', limit: Infinity },
 ];
-
-const sessionExpanded = new Set();
-
-function expansionButton(key, total, shown, redraw) {
-  const expanded = sessionExpanded.has(key);
-  if (total <= shown && !expanded) return null;
-  const button = localized(element('button', 'show-more'), node => {
-    node.textContent = expanded ? t('showFewer') : t('moreBoards', { count: total - shown });
-  });
-  button.classList.toggle('expanded', expanded);
-  button.setAttribute('aria-expanded', expanded);
-  button.onclick = () => {
-    if (expanded) sessionExpanded.delete(key);
-    else sessionExpanded.add(key);
-    redraw();
-  };
-  return button;
-}
 
 function renderProject(project, passes, defaultOpen, context, collapsed, expanded) {
   const key = 'project:' + project;
@@ -174,19 +145,16 @@ function renderProject(project, passes, defaultOpen, context, collapsed, expande
   };
   section.append(toggle);
 
-  const listed = projectBoards(passes, context, open, sessionExpanded.has(key));
-  const more = open && expansionButton(key, passes.length, listed.length, context.redraw);
-  if (more) section.append(more);
-  const append = (...nodes) => more ? more.before(...nodes) : section.append(...nodes);
+  const listed = projectBoards(passes, context, open);
   if (!open) {
-    append(...listed.map(pass => passRow(pass, context)));
+    section.append(...listed.map(pass => passRow(pass, context)));
     return section;
   }
 
   const subjects = groupBy(listed, 'subject');
   const misc = subjects.get('');
   if (misc && subjects.size === 1) {
-    append(...misc.map(pass => passRow(pass, context)));
+    section.append(...misc.map(pass => passRow(pass, context)));
     return section;
   }
   subjects.delete('');
@@ -195,7 +163,7 @@ function renderProject(project, passes, defaultOpen, context, collapsed, expande
     const group = element('section', 'subject');
     group.append(element('h3', 'subject-label', subject ? subjectName(subject) : t('misc')));
     group.append(...entries.map(pass => passRow(pass, context)));
-    append(group);
+    section.append(group);
   }
   return section;
 }
@@ -204,8 +172,8 @@ function renderProject(project, passes, defaultOpen, context, collapsed, expande
 let treeScroll = 0;
 let recentScroll = 0;
 
-export function renderSidebar(passes, state, chosen, showingHidden, dismissed, actions) {
-  const redraw = () => renderSidebar(passes, state, chosen, showingHidden, dismissed, actions);
+export function renderSidebar(passes, state, chosen, dismissed, actions) {
+  const redraw = () => renderSidebar(passes, state, chosen, dismissed, actions);
   if (deferDuringDrag(redraw)) return;
   const scroller = document.querySelector('#pass-navigation');
   const query = document.querySelector('#board-search').value.trim();
@@ -223,13 +191,12 @@ export function renderSidebar(passes, state, chosen, showingHidden, dismissed, a
   const resizeFocused = focused?.classList.contains('recent-resize');
 
   const now = new Date();
-  const { cards: visibleRecent, marked, hidden, starred, eligible } = recentForSidebar(passes, state, dismissed);
-  const context = { chosen, starred, hidden, update: actions.update, now, marked, redraw };
+  const { cards: visibleRecent, marked, starred, eligible } = recentForSidebar(passes, state, dismissed);
+  const context = { chosen, starred, update: actions.update, now, marked };
   const fit = fitRecentCount(scroller.clientHeight, state.recentCount);
   scroller.dataset.recentFit = fit;
-  const shown = showingHidden ? passes : eligible;
   if (query) {
-    const results = searchBoards(shown, query, context);
+    const results = searchBoards(passes, query, context);
     const section = element('section', 'recent board-results');
     const heading = localized(element('h2', 'recent-heading'), node => {
       node.textContent = results.length ? t('searchResults', { count: results.length }) : t('noMatches');
@@ -244,7 +211,7 @@ export function renderSidebar(passes, state, chosen, showingHidden, dismissed, a
     scroller.replaceChildren(section);
     cards.scrollTop = offset;
   } else {
-    renderLists(scroller, visibleRecent, shown.filter(pass => !pass.imported), state, context, fit, actions);
+    renderLists(scroller, visibleRecent, eligible.filter(pass => !pass.imported), state, context, fit, actions);
   }
   if (resizeFocused) scroller.querySelector('.recent-resize')?.focus({ preventScroll: true });
   else if (dismissFocused) scroller.querySelector('.dismiss-read:enabled, .pass-link, .recent-resize')?.focus({ preventScroll: true });
@@ -259,7 +226,7 @@ export function renderSidebar(passes, state, chosen, showingHidden, dismissed, a
 }
 
 function renderLists(scroller, visibleRecent, shown, state, context, fit, { preference, dismiss, reorder }) {
-  const { now, chosen, starred, redraw } = context;
+  const { now, chosen, starred } = context;
   const collapsed = new Set(state.collapsed ?? []);
   const expanded = new Set(state.expanded ?? []);
   const order = state.order ?? [];
@@ -332,9 +299,7 @@ function renderLists(scroller, visibleRecent, shown, state, context, fit, { pref
           ? t(group.label)
           : new Intl.DateTimeFormat(currentLanguage(), { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(group.key + 'T12:00:00'));
       }));
-      const key = 'day:' + group.key;
-      const listed = sessionExpanded.has(key) ? group.passes : group.passes.slice(0, 8);
-      for (const pass of listed) {
+      for (const pass of group.passes) {
         const row = passRow(pass, context);
         setProjectColours(row, pass);
         const link = row.querySelector('.pass-link');
@@ -343,8 +308,6 @@ function renderLists(scroller, visibleRecent, shown, state, context, fit, { pref
         link.prepend(icon, element('span', 'time-project', pass.project));
         section.append(row);
       }
-      const more = expansionButton(key, group.passes.length, listed.length, redraw);
-      if (more) section.append(more);
       tree.append(section);
     }
   }

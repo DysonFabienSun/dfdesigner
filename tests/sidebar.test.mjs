@@ -2,14 +2,33 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { dismissCards, groupBy, projectBoards, readCards, recentBoards, recentView, timeGroups } from '../src/ui/sidebar-groups.js';
 import { fitRecentCount } from '../src/ui/sidebar-resize.js';
+import { recentForSidebar } from '../src/ui/sidebar.js';
+import { searchBoards } from '../src/ui/sidebar-search.js';
 
-test('project limits retain selected, starred and new boards beyond the newest eight', () => {
+test('open projects list every board and folded projects retain selected, starred and stamped boards', () => {
   const passes = Array.from({ length: 15 }, (_, index) => ({ id: String(index), project: 'One' }));
   const context = { chosen: '10', starred: new Set(['11']), marked: new Set(['12']) };
-  assert.equal(projectBoards(passes, context, true).length, 11);
+  assert.deepEqual(projectBoards(passes, context, true), passes);
   assert.deepEqual(projectBoards(passes, context, false).map(pass => pass.id), ['10', '11', '12']);
-  assert.equal(projectBoards(passes, context, true, true).length, 15);
   assert.equal(groupBy(passes, 'project').size, 1);
+});
+
+test('legacy hiding and dismissal never remove an available board from history, missing boards remain searchable', () => {
+  const now = new Date('2026-12-29T10:00:00Z');
+  const passes = Array.from({ length: 25 }, (_, i) => ({
+    id: String(i), project: 'Library', title: 'D' + i + ' Sketch', lastShownAt: now.toISOString(),
+  }));
+  passes[3].missing = true;
+  passes[19].empty = true;
+  const state = { hidden: ['0', '3', '24'], starred: [] };
+  const dismissed = new Map([['1', now.toISOString()]]);
+  const { eligible, cards, marked } = recentForSidebar(passes, state, dismissed);
+  assert.equal(eligible.length, 23);
+  assert.ok(cards.includes(passes[0]) && !cards.includes(passes[1]));
+  assert.deepEqual(timeGroups(eligible, now)[0].passes, passes.filter(p => !p.missing && !p.empty));
+  assert.deepEqual(searchBoards(passes, 'missing sketch', { now, marked }), [passes[3]]);
+  assert.deepEqual(searchBoards(passes, 'D19', { now, marked }), [passes[19]]);
+  assert.deepEqual(state.hidden, ['0', '3', '24']);
 });
 
 test('Recent puts starred boards first and keeps unread ones without using up its places', () => {

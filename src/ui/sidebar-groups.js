@@ -8,6 +8,9 @@ export function groupBy(passes, field) {
   return groups;
 }
 
+// A missing or empty folder keeps its registry entry so search can still find it.
+export const availableBoard = pass => !pass.missing && !pass.empty;
+
 // A board marked as unread can be pulled back into Recent without changing when it was last shown.
 export function recentTime(pass) {
   return pass.recentAt > pass.lastShownAt ? pass.recentAt : pass.lastShownAt;
@@ -40,9 +43,9 @@ export function dismissCards(cards, dismissed) {
   for (const pass of cards) dismissed.set(pass.id, recentTime(pass));
 }
 
-export function projectBoards(passes, { chosen, starred, marked }, open, expanded = false) {
-  return passes.filter((pass, index) => (open && (expanded || index < 8)) ||
-    pass.id === chosen || starred.has(pass.id) || marked.has(pass.id));
+export function projectBoards(passes, { chosen, starred, marked }, open) {
+  if (open) return passes;
+  return passes.filter(pass => pass.id === chosen || starred.has(pass.id) || marked.has(pass.id));
 }
 
 const localDay = value => {

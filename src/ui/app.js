@@ -4,14 +4,13 @@ import { wireSettings } from './settings.js';
 import { api, route } from './dom.js';
 import { currentLanguage, localized, resolveLanguage, serverText, setLanguage, t } from './i18n.js';
 import { incomingShow } from './incoming.js';
-import { concealed, recentForSidebar, renderSidebar } from './sidebar.js';
-import { dismissCards, recentTime } from './sidebar-groups.js';
+import { recentForSidebar, renderSidebar } from './sidebar.js';
+import { availableBoard, dismissCards, recentTime } from './sidebar-groups.js';
 import { boardFrame, displayFirstRun, displayMessage, displayPass, pageComparison, refitHeader, refreshPassLabels, reloadOpenBoard, restorePageScroll, revealFrame, sendBoardTheme, setBoardFit, setHeaderFold, setPagePreferences, stepPage, updateOpenPage } from './viewer.js';
 import { bracketDirection } from './page-history.js';
 import { wireFileDrop } from './drop-page.js';
 import { cancelFrameRestore } from './frame-scroll.js';
 
-const showHidden = document.querySelector('#show-hidden');
 const sidebarStatus = document.querySelector('#sidebar-status');
 let passes = [];
 // Dismissal belongs to this viewer. A fresh show or a pull into Recent gets a new timestamp.
@@ -22,7 +21,7 @@ let openId;
 let importReturn = '';
 // The open board, when it was marked as unread while open. It stays unread until it is opened again.
 let keptUnread;
-let state = { starred: [], hidden: [], expanded: [], order: [], header: 'expanded', language: 'system', theme: 'dark', recentCount: 5, sort: 'project', sidebarWidth: 300 };
+let state = { starred: [], expanded: [], order: [], header: 'expanded', language: 'system', theme: 'dark', recentCount: 5, sort: 'project', sidebarWidth: 300 };
 let routeVersion = 0;
 let passesVersion = 0;
 let stateQueue = Promise.resolve();
@@ -65,7 +64,7 @@ function setPasses(records) {
 }
 
 function drawSidebar() {
-  renderSidebar(passes, state, currentRoute().id, showHidden.checked, dismissed, {
+  renderSidebar(passes, state, currentRoute().id, dismissed, {
     update: updateState, reorder: reorderProjects, preference: changePreference, dismiss,
   });
 }
@@ -115,7 +114,7 @@ function foldHeader(value) {
 async function openRoute(updateWatch = true, refresh = false) {
   const version = ++routeVersion;
   if (!location.hash) {
-    const mostRecent = passes.find(pass => !pass.imported && !state.hidden.includes(pass.id) && !pass.missing && !pass.empty);
+    const mostRecent = passes.find(pass => !pass.imported && availableBoard(pass));
     if (mostRecent) history.replaceState(null, '', route(mostRecent.id));
   }
   const { id, item } = currentRoute();
@@ -218,7 +217,6 @@ function backToPass() {
   if (id && item) location.hash = route(id);
 }
 
-localized(document.querySelector('#show-hidden-label'), node => { node.textContent = t('showHidden'); });
 localized(document.querySelector('#pass-navigation'), node => node.setAttribute('aria-label', t('passes')));
 const search = localized(document.querySelector('#board-search'), node => {
   node.placeholder = t('searchBoards');
@@ -285,8 +283,7 @@ window.addEventListener('focus', async () => {
 const contextMenu = wireContextMenu(() => ({ passes, state, id: currentRoute().id }), async () => {
   state = await api('/api/state');
   await refreshPasses();
-}, updateState, markUnread, pass => concealed(pass, new Set(state.hidden)));
-showHidden.onchange = drawSidebar;
+}, updateState, markUnread);
 window.addEventListener('hashchange', event => {
   const left = passes.find(pass => pass.id === openId && pass.id !== currentRoute().id);
   if (!left?.imported && passes.some(pass => pass.id === currentRoute().id && pass.imported)) {

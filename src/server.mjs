@@ -25,7 +25,7 @@ import { savePage } from './page-capture.mjs';
 import { createQueue } from './storage.mjs';
 import { createSharing } from './share.mjs';
 import { versionFile } from './version-file.mjs';
-import { recentTime } from './ui/sidebar-groups.js';
+import { availableBoard, recentTime } from './ui/sidebar-groups.js';
 import { createImports } from './imports.mjs';
 import { importApi, importPass } from './import-api.mjs';
 import { serveImport } from './import-document.mjs';
@@ -306,8 +306,8 @@ async function handleBoard(request, response, pathname) {
 
 // The boards that compete with dropped pages for a place in Recent. Starred and unread ones have their own.
 async function visibleBoards() {
-  const { hidden, starred } = await state.read();
-  const exempt = new Set([...hidden, ...starred]);
+  const { starred } = await state.read();
+  const exempt = new Set(starred);
   const passes = await registry.list(await readRoots());
   const visible = await Promise.all(passes.filter(pass => !exempt.has(pass.id) && pass.mark !== 'unread').map(async pass => {
     const { missing, items } = await inspectPass(pass.path).catch(() => ({ missing: true, items: [] }));
@@ -519,8 +519,7 @@ async function handle(request, response, pathname) {
         const { missing, items } = await inspectPass(pass.path).catch(() => ({ missing: true, items: [] }));
         return { ...await pageDetails(pass, items, false), missing, empty: !missing && !items.length };
       }));
-      const hidden = new Set((await state.read()).hidden);
-      const imported = await imports.prune(passes.filter(pass => !pass.missing && !pass.empty && !hidden.has(pass.id)));
+      const imported = await imports.prune(passes.filter(availableBoard));
       return json(response, 200, { passes, imports: imported.map(record => importPass(record)) });
     }
     const details = /^\/api\/pass\/([a-f0-9]{12})$/.exec(pathname);

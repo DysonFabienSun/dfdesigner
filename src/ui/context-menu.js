@@ -2,8 +2,9 @@ import { api, element } from './dom.js';
 import { PALETTE, setProjectColours } from './colours.js';
 import { localized, t } from './i18n.js';
 import { boardName } from './names.js';
+import { availableBoard } from './sidebar-groups.js';
 
-export function wireContextMenu(getContext, refresh, update, markUnread, concealed) {
+export function wireContextMenu(getContext, refresh, update, markUnread) {
   let menu;
   const close = () => { menu?.remove(); menu = undefined; };
   document.addEventListener('pointerdown', event => { if (!menu?.contains(event.target)) close(); });
@@ -71,8 +72,7 @@ export function wireContextMenu(getContext, refresh, update, markUnread, conceal
       if (boardLabel.tag) boardHeading.append(element('span', 'context-heading-tag', boardLabel.tag));
       menu.append(boardHeading);
       const state = getContext().state;
-      // Recent leaves concealed boards out, so there is nowhere to show the mark.
-      if (!concealed(pass)) {
+      if (availableBoard(pass)) {
         const unread = pass.mark !== 'unread';
         action(unread ? 'markUnread' : 'markRead', () => { close(); markUnread(pass, unread); });
       }
@@ -93,8 +93,6 @@ export function wireContextMenu(getContext, refresh, update, markUnread, conceal
         toggle.setAttribute('aria-checked', String(pass.page));
         toggle.classList.toggle('page-checked', pass.page);
       }
-      menu.append(element('hr'));
-      action(state.hidden.includes(pass.id) ? 'unhide' : 'hide', () => { update('hidden', pass.id, !state.hidden.includes(pass.id)); close(); });
       // The project's actions sit in a quieter block below the board's.
       section = element('div', 'context-project');
       menu.append(section);

@@ -32,8 +32,6 @@ export const messages = {
     "time": "Feed",
     "today": "Today",
     "yesterday": "Yesterday",
-    "moreBoards": "{count} more",
-    "showFewer": "Show fewer",
 
     "settings": "Settings",
     "close": "Close",
@@ -54,7 +52,6 @@ export const messages = {
 
     switchLanguage: '切换到简体中文',
     passes: 'Passes',
-    showHidden: 'Show hidden',
     searchBoards: 'Search boards',
     clearSearch: 'Clear search',
     searchResults: 'Results ({count})',
@@ -79,8 +76,6 @@ export const messages = {
     unstar: 'Unstar pass',
     pinBoard: 'Pin board',
     unpinBoard: 'Unpin board',
-    hide: 'Hide pass',
-    unhide: 'Unhide pass',
     now: '0m',
     minutes: '{count}m',
     hours: '{count}h',
@@ -190,8 +185,6 @@ export const messages = {
     "time": "动态",
     "today": "今天",
     "yesterday": "昨天",
-    "moreBoards": "还有 {count} 份",
-    "showFewer": "收起",
 
     "settings": "设置",
     "close": "关闭",
@@ -212,7 +205,6 @@ export const messages = {
 
     switchLanguage: 'Switch to English',
     passes: '设计稿',
-    showHidden: '显示已隐藏项',
     searchBoards: '搜索画板',
     clearSearch: '清空搜索',
     searchResults: '搜索结果（{count}）',
@@ -237,8 +229,6 @@ export const messages = {
     unstar: '取消星标',
     pinBoard: '置顶画板',
     unpinBoard: '取消置顶',
-    hide: '隐藏',
-    unhide: '取消隐藏',
     now: '刚刚',
     minutes: '{count} 分钟',
     hours: '{count} 小时',
