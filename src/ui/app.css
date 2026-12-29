@@ -184,6 +184,8 @@ button, .pass-link { border-radius: var(--dfs-radius); }
 .project-initial {
   display: grid;
   place-items: center;
+  box-sizing: border-box;
+  padding-bottom: 2px; /* Raise the initial 1px inside the 16px frame. */
   border-radius: 3px;
   background: var(--project-ground);
   color: var(--project-colour, var(--dfs-night-text2));
