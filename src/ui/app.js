@@ -5,7 +5,7 @@ import { api, route } from './dom.js';
 import { currentLanguage, localized, resolveLanguage, serverText, setLanguage, t } from './i18n.js';
 import { incomingShow } from './incoming.js';
 import { recentForSidebar, renderSidebar } from './sidebar.js';
-import { availableBoard, dismissCards, recentTime } from './sidebar-groups.js';
+import { activeCardToDismiss, availableBoard, dismissCards, recentTime } from './sidebar-groups.js';
 import { boardFrame, displayFirstRun, displayMessage, displayPass, pageComparison, refitHeader, refreshPassLabels, reloadOpenBoard, restorePageScroll, revealFrame, sendBoardTheme, setBoardFit, setHeaderFold, setPagePreferences, stepPage, updateOpenPage } from './viewer.js';
 import { bracketDirection } from './page-history.js';
 import { wireFileDrop } from './drop-page.js';
@@ -181,6 +181,12 @@ function clearStamp(pass) {
   delete pass.mark;
   api('/api/pass/' + pass.id + '/left', {}).catch(console.error);
 }
+function dismissActive(id) {
+  if (!id || id !== currentRoute().id) return;
+  if (document.querySelector('dialog[open], [role=dialog], [role=menu]:not([hidden])')) return;
+  const card = activeCardToDismiss(recentForSidebar(passes, state, dismissed), id);
+  if (card) dismiss([card]);
+}
 function dismiss(cards) {
   dismissCards(cards, dismissed);
   drawSidebar();
@@ -302,6 +308,13 @@ for (const type of ['pointerdown', 'wheel', 'keydown']) {
   }, { capture: true, passive: true });
 }
 window.addEventListener('keydown', event => {
+  if (event.isTrusted && !event.defaultPrevented && !event.isComposing &&
+      event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey && event.key.toLowerCase() === 'w' &&
+      !event.target.closest?.('input,textarea,select,[contenteditable],[role=textbox]')) {
+    event.preventDefault();
+    if (!event.repeat) dismissActive(openId);
+    return;
+  }
   if (event.key === 'Escape' && !event.defaultPrevented) {
     if (pageComparison()) event.preventDefault();
     else backToPass();
@@ -333,6 +346,10 @@ window.addEventListener('message', event => {
         api('/api/open-external', { url: link.href }).catch(console.error);
       }
     }
+    return;
+  }
+  if (type === 'dfd-dismiss') {
+    if (document.activeElement === board.frame && navigator.userActivation?.isActive) dismissActive(board.id);
     return;
   }
   if (type === 'dfd-step' && [1, -1].includes(event.data.direction)) return stepFromKey(event.data.direction);

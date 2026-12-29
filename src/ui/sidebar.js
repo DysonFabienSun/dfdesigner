@@ -81,9 +81,10 @@ function passRow(pass, context) {
   // Only an unpinned Recent card can be dismissed.
   if (context.dismiss && !isStarred) {
     const close = localized(element('button', 'row-action dismiss-card'), node => {
-      node.title = t('dismissCard');
-      node.setAttribute('aria-label', node.title);
+      node.title = t(chosen === pass.id ? 'dismissActiveCard' : 'dismissCard');
+      node.setAttribute('aria-label', t('dismissCard'));
     });
+    if (chosen === pass.id) close.setAttribute('aria-keyshortcuts', 'Control+W');
     close.innerHTML = '<svg aria-hidden="true" viewBox="0 0 12 12"><path d="M2.25 2.25 9.75 9.75M9.75 2.25 2.25 9.75"/></svg>';
     close.onclick = () => context.dismiss([pass]);
     actions.append(close);

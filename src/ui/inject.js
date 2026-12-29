@@ -119,6 +119,14 @@
   }
 
   document.addEventListener('keydown', event => {
+    // Board keystrokes do not bubble to the viewer. Keep Ctrl+W in sync with app.js.
+    if (event.isTrusted && !event.defaultPrevented && !event.isComposing &&
+        event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey && event.key.toLowerCase() === 'w' &&
+        !event.target.closest?.('input,textarea,select,[contenteditable],[role=textbox]')) {
+      event.preventDefault();
+      if (!event.repeat) send('dfd-dismiss');
+      return;
+    }
     if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
     // Escape leaves a text answer before it leaves the board.
     if (event.target instanceof Element && event.target.matches(textSelector)) event.target.blur();

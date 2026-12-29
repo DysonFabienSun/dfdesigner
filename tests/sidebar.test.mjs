@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { dismissCards, groupBy, projectBoards, readCards, recentBoards, recentView, timeGroups } from '../src/ui/sidebar-groups.js';
+import { activeCardToDismiss, dismissCards, groupBy, projectBoards, readCards, recentBoards, recentView, timeGroups } from '../src/ui/sidebar-groups.js';
 import { fitRecentCount } from '../src/ui/sidebar-resize.js';
 import { recentForSidebar } from '../src/ui/sidebar.js';
 import { searchBoards } from '../src/ui/sidebar-search.js';
@@ -83,6 +83,21 @@ test('Dismiss read keeps pins, the open board and badges, without backfilling fr
   assert.ok(recent().includes(passes[8]));
   starred.add('9');
   assert.ok(recent().includes(passes[9]));
+});
+
+test('Ctrl+W only targets an open Recent card that also has a dismiss button', () => {
+  const passes = ['other', 'open', 'pinned', 'temporary', 'missing'].map(id => ({
+    id, lastShownAt: '2026-12-29T10:00:00Z', mark: 'unread',
+    imported: id === 'temporary', missing: id === 'missing',
+  }));
+  const dismissed = new Map();
+  const target = id => activeCardToDismiss(recentForSidebar(passes, { starred: ['pinned'] }, dismissed), id);
+  for (const id of [undefined, 'pinned', 'temporary', 'missing', 'absent']) assert.equal(target(id), undefined);
+  assert.equal(target('open'), passes[1]);
+  dismissCards([target('open')], dismissed);
+  assert.equal(target('open'), undefined);
+  assert.equal(target('other'), passes[0]);
+  assert.equal(passes[1].mark, 'unread');
 });
 
 test('individual dismissal removes just the card, keeping its badge and history available', () => {

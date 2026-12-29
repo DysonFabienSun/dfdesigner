@@ -39,6 +39,11 @@ export function readCards(cards, starred, chosen) {
   return cards.filter(pass => !pass.mark && !starred.has(pass.id) && pass.id !== chosen);
 }
 
+// Ctrl+W targets only the open card, even when keyboard focus is on another row.
+export function activeCardToDismiss({ cards, starred }, chosen) {
+  return cards.find(pass => pass.id === chosen && !pass.imported && !starred.has(pass.id));
+}
+
 export function dismissCards(cards, dismissed) {
   for (const pass of cards) dismissed.set(pass.id, recentTime(pass));
 }
