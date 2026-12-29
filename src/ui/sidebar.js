@@ -1,10 +1,9 @@
-import { groupBy, projectBoards, recentBoards, timeGroups } from './sidebar-groups.js';
-import { currentLanguage, localized } from './i18n.js';
+import { canDismiss, groupBy, projectBoards, recentBoards, timeGroups } from './sidebar-groups.js';
+import { currentLanguage, localized, t } from './i18n.js';
 import { setProjectColours } from './colours.js';
 import { wireBandOrder, deferDuringDrag } from './sidebar-order.js';
-import { fitRecentCount, wireRecentResize } from './sidebar-resize.js';
+import { fitRecentCount, sizeRecent, wireRecentResize } from './sidebar-resize.js';
 import { element, route } from './dom.js';
-import { t } from './i18n.js';
 import { ago, boardName, subjectName } from './names.js';
 
 // Missing or empty passes are kept out of view like hidden ones, until they have files again.
@@ -179,8 +178,9 @@ function renderProject(project, passes, defaultOpen, context, collapsed, expande
   return section;
 }
 
-export function renderSidebar(passes, state, chosen, showingHidden, update, reorder, preference, readAll) {
-  if (deferDuringDrag(() => renderSidebar(passes, state, chosen, showingHidden, update, reorder, preference, readAll))) return;
+export function renderSidebar(passes, state, chosen, showingHidden, update, reorder, preference, dismissed, dismiss) {
+  const redraw = () => renderSidebar(passes, state, chosen, showingHidden, update, reorder, preference, dismissed, dismiss);
+  if (deferDuringDrag(redraw)) return;
   const scroller = document.querySelector('#pass-navigation');
   const previousScroll = scroller.querySelector('.pass-tree')?.scrollTop ?? 0;
   const recentScroll = scroller.querySelector('.recent-cards')?.scrollTop ?? 0;
@@ -189,7 +189,7 @@ export function renderSidebar(passes, state, chosen, showingHidden, update, reor
   const action = focused?.classList.contains('row-action') && (focused.classList.contains('star') ? '.star' : '.hide');
   const recentRow = Boolean(row?.closest('.recent'));
   const projectKey = focused?.dataset.projectKey;
-  const readAllFocused = focused?.classList.contains('read-all');
+  const dismissFocused = focused?.classList.contains('dismiss-read');
   const resizeFocused = focused?.classList.contains('recent-resize');
 
   const starred = new Set(state.starred);
@@ -199,29 +199,29 @@ export function renderSidebar(passes, state, chosen, showingHidden, update, reor
   const order = state.order ?? [];
   const orderIndex = new Map(order.map((name, index) => [name, index]));
   const now = new Date();
-  const visibleRecent = recentBoards(passes.filter(pass => !concealed(pass, hidden)), starred);
+  const visibleRecent = recentBoards(passes.filter(pass => !concealed(pass, hidden)), starred, dismissed);
   // A stamp lasts while its board is in Recent, so old ones never pile up in the full list.
   const marked = new Set(visibleRecent.filter(pass => pass.mark).map(pass => pass.id));
-  const redraw = () => renderSidebar(passes, state, chosen, showingHidden, update, reorder, preference, readAll);
   const context = { chosen, starred, hidden, update, now, marked, redraw };
   const recent = element('section', 'recent');
   const heading = element('div', 'recent-heading');
   heading.append(element('h2', '', t('recent')));
-  if (marked.size) {
-    const button = localized(element('button', 'read-all'), node => { node.textContent = t('readAll'); });
-    button.type = 'button';
-    button.onclick = readAll;
-    heading.append(button);
-  }
+  const clear = localized(element('button', 'dismiss-read'), node => {
+    node.textContent = t('dismissRead');
+    node.title = t('dismissHint');
+  });
+  clear.type = 'button';
+  clear.disabled = !visibleRecent.some(pass => canDismiss(pass, starred, chosen));
+  clear.onclick = () => dismiss(visibleRecent, starred, chosen);
+  heading.append(clear);
   recent.append(heading);
   const cards = element('div', 'recent-cards');
-  const fit = fitRecentCount(scroller.clientHeight, state.recentCount, visibleRecent.length);
+  const fit = fitRecentCount(scroller.clientHeight, state.recentCount);
   scroller.dataset.recentFit = fit;
-  cards.style.height = Math.max(0, fit * 70 - 8) + 'px';
   for (const pass of visibleRecent) {
     cards.append(passRow(pass, { ...context, recent: true }));
   }
-
+  sizeRecent(cards, fit);
   recent.append(cards);
   const handle = element('div', 'recent-resize');
   wireRecentResize(handle, () => state.recentCount, preference);
@@ -289,12 +289,11 @@ export function renderSidebar(passes, state, chosen, showingHidden, update, reor
       tree.append(section);
     }
   }
-  // The label alone says nothing when there is no recent pass.
-  scroller.replaceChildren(...(visibleRecent.length > 0 ? [recent, allHeader, tree] : [allHeader, tree]));
+  scroller.replaceChildren(recent, allHeader, tree);
   tree.scrollTop = previousScroll;
   cards.scrollTop = recentScroll;
   if (resizeFocused) handle.focus({ preventScroll: true });
-  else if (readAllFocused) (scroller.querySelector('.read-all') ?? cards.querySelector('.pass-link'))?.focus({ preventScroll: true });
+  else if (dismissFocused) (clear.disabled ? cards.querySelector('.pass-link') ?? handle : clear).focus({ preventScroll: true });
   else if (row) {
     const replacement = [...scroller.querySelectorAll('.pass-row')].find(candidate =>
       candidate.dataset.passId === row.dataset.passId && Boolean(candidate.closest('.recent')) === recentRow);

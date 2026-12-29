@@ -1,8 +1,22 @@
 import { localized, t } from './i18n.js';
 
-export function fitRecentCount(height, requested, available = 20) {
+export function fitRecentCount(height, requested) {
   // Heading 38, handle 20 and 180 px reserved for the All boards region.
-  return Math.min(requested, available, Math.max(0, Math.floor((height - 238 + 8) / 70)));
+  return Math.min(requested, Math.max(0, Math.floor((height - 238 + 8) / 70)));
+}
+
+export function sizeRecent(cards, fit) {
+  cards.style.height = Math.max(0, fit * 70 - 8) + 'px';
+  const empty = cards.querySelector('.recent-empty');
+  const remaining = fit - cards.querySelectorAll('.pass-row').length;
+  if (remaining <= 2) {
+    empty?.remove();
+    return;
+  }
+  const hint = empty ?? localized(document.createElement('p'), node => { node.textContent = t('recentEmpty'); });
+  hint.className = 'recent-empty';
+  hint.style.height = (remaining * 70 - 8) + 'px';
+  if (!empty) cards.append(hint);
 }
 
 export function wireRecentResize(handle, countOrGetter, change) {
@@ -37,8 +51,7 @@ export function wireRecentResize(handle, countOrGetter, change) {
       value = Math.max(1, Math.min(20, currentCount() + Math.round((move.clientY - start) / 70)));
       const cards = handle.previousElementSibling;
       const nav = handle.closest('#pass-navigation');
-      const fits = fitRecentCount(nav.clientHeight, value, cards.childElementCount);
-      cards.style.height = Math.max(0, fits * 70 - 8) + 'px';
+      sizeRecent(cards, fitRecentCount(nav.clientHeight, value));
     };
     const finish = () => {
       handle.onpointermove = null;

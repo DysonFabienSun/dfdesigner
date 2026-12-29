@@ -14,13 +14,25 @@ export function recentTime(pass) {
 }
 
 // Starred boards stay on top. They and unread boards do not use up the places for recent ones.
-export function recentBoards(passes, starred, limit = 20) {
+export function recentBoards(passes, starred, dismissed = new Map()) {
   const sorted = [...passes].sort((a, b) => recentTime(b).localeCompare(recentTime(a)));
-  let places = limit;
+  let places = 20;
   return [
     ...sorted.filter(pass => starred.has(pass.id)),
-    ...sorted.filter(pass => !starred.has(pass.id) && (pass.mark === 'unread' || places-- > 0)),
+    // Apply the history limit first so dismissing a card leaves an empty place.
+    ...sorted.filter(pass => !starred.has(pass.id) && (pass.mark === 'unread' || places-- > 0))
+      .filter(pass => pass.mark || dismissed.get(pass.id) !== recentTime(pass)),
   ];
+}
+
+export function canDismiss(pass, starred, chosen) {
+  return !pass.mark && !starred.has(pass.id) && pass.id !== chosen;
+}
+
+export function dismissRead(cards, starred, chosen, dismissed) {
+  for (const pass of cards) {
+    if (canDismiss(pass, starred, chosen)) dismissed.set(pass.id, recentTime(pass));
+  }
 }
 
 export function projectBoards(passes, { chosen, starred, marked }, open, expanded = false) {

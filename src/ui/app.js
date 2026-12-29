@@ -5,6 +5,7 @@ import { api, route } from './dom.js';
 import { currentLanguage, localized, resolveLanguage, serverText, setLanguage, t } from './i18n.js';
 import { incomingShow } from './incoming.js';
 import { concealed, renderSidebar } from './sidebar.js';
+import { dismissRead, recentTime } from './sidebar-groups.js';
 import { boardFrame, displayFirstRun, displayMessage, displayPass, pageComparison, refitHeader, refreshPassLabels, reloadOpenBoard, restorePageScroll, revealFrame, sendBoardTheme, setBoardFit, setHeaderFold, setPagePreferences, stepPage, updateOpenPage } from './viewer.js';
 import { bracketDirection } from './page-history.js';
 import { wireFileDrop } from './drop-page.js';
@@ -13,6 +14,10 @@ import { cancelFrameRestore } from './frame-scroll.js';
 const showHidden = document.querySelector('#show-hidden');
 const sidebarStatus = document.querySelector('#sidebar-status');
 let passes = [];
+// Dismissal belongs to this viewer. A fresh show or a pull into Recent gets a new timestamp.
+const dismissalKey = 'dfd-dismissed';
+let dismissed = new Map();
+try { dismissed = new Map(JSON.parse(localStorage.getItem(dismissalKey))); } catch { /* Storage may be unavailable. */ }
 let openId;
 let importReturn = '';
 // The open board, when it was marked as unread while open. It stays unread until it is opened again.
@@ -55,10 +60,12 @@ function currentRoute() {
 
 function setPasses(records) {
   passes = records.sort((a, b) => b.lastShownAt.localeCompare(a.lastShownAt));
+  dismissed = new Map(passes.filter(pass => dismissed.get(pass.id) === recentTime(pass))
+    .map(pass => [pass.id, recentTime(pass)]));
 }
 
 function drawSidebar() {
-  renderSidebar(passes, state, currentRoute().id, showHidden.checked, updateState, reorderProjects, changePreference, readAll);
+  renderSidebar(passes, state, currentRoute().id, showHidden.checked, updateState, reorderProjects, changePreference, dismissed, dismiss);
 }
 
 function setStatus(message = () => '') {
@@ -172,13 +179,15 @@ function clearStamp(pass) {
   delete pass.mark;
   api('/api/pass/' + pass.id + '/left', {}).catch(console.error);
 }
-function readAll() {
-  for (const pass of passes) delete pass.mark;
+function dismiss(cards, starred, chosen) {
+  dismissRead(cards, starred, chosen, dismissed);
   drawSidebar();
-  api('/api/read-all', {}).then(() => setStatus(), () => {
+  try {
+    localStorage.setItem(dismissalKey, JSON.stringify([...dismissed]));
+    setStatus();
+  } catch {
     setStatus(() => t('saveStateFailed'));
-    refreshPasses();
-  });
+  }
 }
 // Leaving the window counts as leaving the open board. While focus is inside the board's frame
 // this page gets no blur event, so compare the focus instead.
