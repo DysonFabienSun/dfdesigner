@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { namedShareFiles } from '../src/share-assets.mjs';
+import { ownPageState, readPageState } from '../src/share-state.mjs';
 import { jsValue, MAX_SHARE_BYTES, shareSize } from '../src/share-pack.mjs';
 
 test('reports the rounded size only above the sharing limit', () => {
@@ -22,4 +23,14 @@ test('discovers click-only assets without packing filenames mentioned in prose',
   assert.deepEqual(namedShareFiles('board.html', 'text/html', body), ['cover.svg', 'extra/hidden.png']);
   assert.ok(namedShareFiles('assets/start.mjs', 'text/javascript', Buffer.from("new URL('../data.json', import.meta.url)"))
     .includes('data.json'));
+});
+
+test('copies only the saved choices that the board itself names', () => {
+  const files = new Map([
+    ['board.html', { type: 'text/html', body: Buffer.from("<script>keep('lang'); sessionStorage.tab = 1</script><p>private</p>") }],
+    ['photo.png', { type: 'image/png', body: Buffer.from("'private'") }],
+  ]);
+  const state = readPageState({ local: { lang: 'en', private: 'x', bad: 1 }, session: { tab: '2', other: 'y' } });
+  assert.deepEqual(ownPageState(state, files), { local: { lang: 'en' }, session: { tab: '2' } });
+  assert.deepEqual(readPageState(undefined), { local: {}, session: {}, languages: [] });
 });

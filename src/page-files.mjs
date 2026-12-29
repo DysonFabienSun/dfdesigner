@@ -21,6 +21,7 @@ export async function listPageFiles(url, prefix, signal, browserSignal = signal,
   try {
     await capture(url, browserSignal, `(${clippedContent})()`, {
       requestAllowed: inspection?.requestAllowed,
+      initScript: inspection?.initScript,
       clipped: values => { clipped = values; },
       assetExpression: `(${pageAssetUrls})(${JSON.stringify(prefix)}, ${Boolean(inspection)})`,
       assets: values => {

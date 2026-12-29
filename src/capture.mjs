@@ -72,6 +72,10 @@ async function capturePage(command, url, expression, recording) {
     };
     await send('Fetch.enable', { patterns: [{ urlPattern: '*' }] });
   }
+  if (recording?.initScript) {
+    await send('Page.enable');
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: recording.initScript });
+  }
   if (recording) await setSize(390, 844);
   else await setSize(1440);
   const navigation = await send('Page.navigate', { url });

@@ -338,7 +338,7 @@ async function handle(request, response, pathname) {
     const sharePath = /^\/api\/pass\/([a-f0-9]{12})\/share$/.exec(pathname);
     if (sharePath) {
       if (request.headers.origin !== URL_BASE) return json(response, 403, { error: 'Share from the viewer.' });
-      const result = await share(sharePath[1], await readBody(request, 4096));
+      const result = await share(sharePath[1], await readBody(request, 16 * 1024 * 1024));
       return json(response, 200, result);
     }
     const pagePath = /^\/api\/pass\/([a-f0-9]{12})\/page$/.exec(pathname);

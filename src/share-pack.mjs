@@ -1,5 +1,6 @@
 import { installShareResolver } from './share-resolver.mjs';
 import { evaluateInBrowser } from './capture.mjs';
+import { applyPageState } from './share-state.mjs';
 
 export const MAX_SHARE_BYTES = 50 * 1024 * 1024;
 
@@ -13,7 +14,7 @@ export function jsValue(value) {
   return JSON.stringify(value).replaceAll('<', '\\u003c');
 }
 
-export async function packPage({ main, files, prefix, theme, picks, signal, viewerOrigin, runtimeFiles = [] }) {
+export async function packPage({ main, files, prefix, theme, picks, state, signal, viewerOrigin, runtimeFiles = [] }) {
   let bytes = 0;
   const payload = [...files].sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0)
     .map(([name, { body, type }]) => {
@@ -26,13 +27,13 @@ export async function packPage({ main, files, prefix, theme, picks, signal, view
     return [question, typeof answer === 'string' ? { option: answer } : { option: answer.option, text: answer.text }];
   }));
   const html = await evaluateInBrowser(
-    `(${packDocument})(${jsValue({ main, payload, prefix, theme, picks: orderedPicks, viewerOrigin, runtimeFiles })}, ${installShareResolver})`, signal);
+    `(${packDocument})(${jsValue({ main, payload, prefix, theme, picks: orderedPicks, state, viewerOrigin, runtimeFiles })}, ${installShareResolver}, ${applyPageState})`, signal);
   shareSize(Buffer.byteLength(html));
   return html;
 }
 
 // Runs on a blank DevTools page. DOMParser documents are inert.
-function packDocument({ main, payload, prefix, theme, picks, viewerOrigin, runtimeFiles }, resolver) {
+function packDocument({ main, payload, prefix, theme, picks, state, viewerOrigin, runtimeFiles }, resolver, applyState) {
   const parser = new DOMParser();
   const encoder = new TextEncoder();
   const decoder = new TextDecoder();
@@ -254,7 +255,7 @@ function packDocument({ main, payload, prefix, theme, picks, viewerOrigin, runti
         .map(([key]) => [key, stylesheet(key).split(',')[1]]));
       config.resources = Object.fromEntries(payload.filter(([key]) => compiledCss.has(key) || !inlined.has(key) || (runtime.has(key) && !Object.hasOwn(frames, key) && key !== main))
         .map(([key, type, data]) => [key, [type, compiledCss.get(key) ?? data]]));
-      setup.textContent = `(${resolver})(${scriptJson(config)});(${sharedRuntime})(${scriptJson({ picks })});`;
+      setup.textContent = `(${applyState})(${scriptJson(state)});(${resolver})(${scriptJson(config)});(${sharedRuntime})(${scriptJson({ picks })});`;
     }
     const charset = doc.createElement('meta');
     charset.setAttribute('charset', 'utf-8');

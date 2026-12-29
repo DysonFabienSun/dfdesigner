@@ -12,7 +12,8 @@ import { inspectPass, passFileType, passFileUrl, safePassFile } from './pass.mjs
 import { isPage } from './registry.mjs';
 import { getSelections } from './selections.mjs';
 import { namedShareFiles } from './share-assets.mjs';
-import { packPage, shareSize } from './share-pack.mjs';
+import { jsValue, packPage, shareSize } from './share-pack.mjs';
+import { applyPageState, ownPageState, readPageState } from './share-state.mjs';
 import { writeAtomic } from './storage.mjs';
 import { boardName } from './ui/names.js';
 import { versionFile } from './version-file.mjs';
@@ -21,7 +22,7 @@ function fileName(project, board, tag, format) {
   const name = [project, board, tag].filter(Boolean).join(' - ');
   const safe = name.replace(/[<>:"/\\|?*\x00-\x1f]/g, '-').replace(/[. ]+$/, '');
   const stem = /^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/i.test(safe) ? '-' + safe : safe;
-  return (stem || 'Board').slice(0, 200) + (format === 'png' ? '.png' : '.html');
+  return (stem || 'Board').slice(0, 200) + ({ png: '.png', pdf: '.pdf' }[format] ?? '.html');
 }
 
 function inspectEvents(prefix, blockedImages = false, copyDirectory) {
@@ -74,7 +75,7 @@ export function createSharing({ registry, versions, boardTheme, readRoots, signa
       const roots = await readRoots();
       const pass = await registry.get(id, roots);
       if (!pass || typeof body?.item !== 'string') return { error: 'share-board' };
-      const imageSize = body.format === 'png' && { width: body.width, height: body.height };
+      const imageSize = ['png', 'pdf'].includes(body.format) && { width: body.width, height: body.height };
       if (imageSize && Object.values(imageSize).some(value => !Number.isInteger(value) || value < 1 || value > 7680)) {
         return { error: 'share-board' };
       }
@@ -93,10 +94,13 @@ export function createSharing({ registry, versions, boardTheme, readRoots, signa
       const main = passFileUrl(pass, roots, body.item).slice(livePrefix.length);
       const folder = servingRoot(pass.path, roots);
       const original = inspectEvents(prefix);
+      const state = readPageState(body.state);
+      const once = 'dfd-copy-' + randomUUID();
       const listing = await listPageFiles(prefix + main, prefix, signal, signal, {
         requestAllowed: ({ url, method }) => ['GET', 'HEAD'].includes(method) &&
           (url.startsWith(prefix) || url === URL_BASE + '/inject.js' || url.startsWith('data:') || url.startsWith('blob:')),
         onEvent: original.onEvent.bind(original),
+        initScript: `(${applyPageState})(${jsValue({ ...state, once })})`,
       });
       let bytes = 0;
       const files = new Map();
@@ -130,13 +134,17 @@ export function createSharing({ registry, versions, boardTheme, readRoots, signa
       }
       if (!files.has(main)) return { error: 'share-board' };
       const picks = archive ? archive.picks ?? {} : await getSelections(pass.path, body.item);
-      const html = await packPage({ main, files, prefix, picks, theme: await boardTheme(), signal, viewerOrigin: URL_BASE, runtimeFiles: [...new Set([...named, ...original.fetched])] });
+      const html = await packPage({ main, files, prefix, picks, state: { ...ownPageState(state, files), once }, theme: await boardTheme(), signal, viewerOrigin: URL_BASE, runtimeFiles: [...new Set([...named, ...original.fetched])] });
       await mkdir(output, { recursive: true });
       copy = path.join(output, '.' + randomUUID() + '.html');
       await writeFile(copy, html, { signal, flag: 'wx' });
+      if (imageSize) {
+        imageSize.pdf = body.format === 'pdf';
+        imageSize.initScript = `(${applyPageState})(${jsValue({ languages: state.languages, once: once + '-language' })})`;
+      }
       const offline = inspectEvents(pathToFileURL(copy).href, Boolean(imageSize), pathToFileURL(output + path.sep).href);
       const image = await inspectOffline(pathToFileURL(copy).href, signal, offline.onEvent, imageSize);
-      const contents = image?.png ?? html;
+      const contents = image?.data ?? html;
       shareSize(Buffer.byteLength(contents));
       const { text, tag } = boardName({ ...pass, pageTag: archive?.tag ?? history.at(-1)?.tag });
       const target = path.join(output, fileName(pass.project, text, tag, body.format));
@@ -163,7 +171,7 @@ export function createSharing({ registry, versions, boardTheme, readRoots, signa
       await writeAtomic(target, contents, signal);
       let copied = false;
       try {
-        await copyShared(target, image ? 'png' : 'html', signal);
+        await copyShared(target, body.format === 'png' ? 'png' : 'html', signal);
         copied = true;
       } catch {
         notes.push({ code: 'share-clipboard' });
@@ -184,7 +192,7 @@ export function createSharing({ registry, versions, boardTheme, readRoots, signa
     }
   }
   share.explorer = async name => {
-    if (typeof name !== 'string' || !/\.(?:html|png)$/i.test(name) || path.basename(name) !== name) return false;
+    if (typeof name !== 'string' || !/\.(?:html|png|pdf)$/i.test(name) || path.basename(name) !== name) return false;
     const file = await safePassFile(output, encodeURIComponent(name));
     if (file.status !== 200) return false;
     await openExplorer({ target: file.path, select: true });

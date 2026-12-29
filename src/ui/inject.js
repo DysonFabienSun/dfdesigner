@@ -351,6 +351,11 @@
         restoreScroll(event.data);
       } else if (event.data?.type === 'dfd-cancel-scroll') {
         cancelRestore();
+      } else if (event.data?.type === 'dfd-page-state') {
+        const read = name => {
+          try { return { ...window[name] }; } catch { return {}; }
+        };
+        send('dfd-page-state', { state: { local: read('localStorage'), session: read('sessionStorage'), languages: [...navigator.languages] } });
       } else if (event.data?.type === 'dfd-scroll-to') {
         moveScroll(event.data);
       } else if (event.data?.type === 'dfd-selections') {
