@@ -117,7 +117,7 @@ Drop an HTML file onto the window to put it at the top of **Recent** as a tempor
 
 Show the page from the same folder as it changes. The folder needs one HTML file. Use `--page` on the first show, or right-click the board and select **Treat as a page**.
 
-The bar above the page switches between Fill, Phone, Tablet, Laptop and 16:9. Rotate swaps the dimensions of a fixed size. Use the version arrows or `[` and `]` to step through changes, or drag the slider in **Compare with latest**. Older versions show their saved picks and are read-only.
+The bar above the page switches between Fill, Phone, Tablet, Laptop and 16:9. At a fixed size, a thin frame marks the edges of the page. Rotate swaps the width and height. Use the version arrows or `[` and `]` to step through changes, or drag the slider in **Compare with latest**. Older versions show their saved picks and are read-only.
 
 The gear opens **Board tools**, where you can hide the screen sizes or version controls. New versions still save while the controls are hidden.
 

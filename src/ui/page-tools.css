@@ -41,7 +41,13 @@
 .page-older { color: var(--dfs-night-muted); font-size: 11px; }
 .page-stage { overflow: hidden; }
 .restoring-scroll { opacity: 0; }
-.page-stage.fixed-size > .board-frame { position: absolute; top: 50%; left: 50%; }
+.page-stage.fixed-size > .board-frame {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  /* Keep the frame two viewer pixels wide without changing the page viewport. */
+  box-shadow: 0 0 0 calc(2px / var(--page-scale)) var(--dfs-night-muted);
+}
 .page-stage > .compare-latest { position: absolute; inset: 0; pointer-events: none; }
 .page-stage.fixed-size > .compare-latest { inset: 50% auto auto 50%; }
 .page-tools .compare-short { display: none; }

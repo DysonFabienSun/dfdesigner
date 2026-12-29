@@ -46,6 +46,7 @@ export function createPageTools(board, stage, preferences, updateFit, versions, 
     board.fixed = index !== 0;
     frame.style.width = width ? width + 'px' : '';
     frame.style.height = height ? height + 'px' : '';
+    frame.style.setProperty('--page-scale', scale || 1);
     frame.style.transform = index ? `translate(-50%, -50%) scale(${scale})` : '';
     stage.classList.toggle('fixed-size', board.fixed);
     dimension.textContent = width ? `${width} × ${height} · ${Math.round(scale * 100)}%` : '';
