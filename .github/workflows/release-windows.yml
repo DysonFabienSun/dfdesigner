@@ -1,0 +1,111 @@
+name: Windows installer
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing annotated tag for a read-only rehearsal (vX.Y.Z)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' || !github.event.deleted
+    runs-on: windows-latest
+    timeout-minutes: 15
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+      object: ${{ steps.test.outputs.object }}
+      archive: ${{ steps.test.outputs.archive }}
+      notes: ${{ steps.test.outputs.notes }}
+    steps:
+      - name: Check out the workflow revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: tools
+          persist-credentials: false
+
+      - name: Fetch the annotated tag into a separate checkout
+        shell: pwsh
+        env:
+          REHEARSAL_TAG: ${{ inputs.tag }}
+        run: |
+          . ./tools/release/release-input.ps1
+          $tag = if ($env:GITHUB_EVENT_NAME -eq 'push') { $env:GITHUB_REF_NAME } else { $env:REHEARSAL_TAG }
+          New-TaggedCheckout "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY.git" $tag tagged
+          if ($env:GITHUB_EVENT_NAME -eq 'push' -and (git -C tagged rev-parse HEAD) -cne $env:GITHUB_SHA) {
+            throw 'The tag moved after the push.'
+          }
+          "RELEASE_TAG=$tag" >> $env:GITHUB_ENV
+
+      - name: Check out the public DFDesign exporter
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: DysonFabienSun/dfdesign
+          ref: c8b617d1501e6224d874a869f0342a52ebad32a5
+          path: exporter
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Verify the tag, build the ZIP and test the installed copy
+        id: test
+        shell: pwsh
+        run: |
+          ./tools/release/build-installer.ps1 -Project tagged -Tag $env:RELEASE_TAG -ExporterRepo exporter -OutputDirectory build
+          "object=$(git -C tagged rev-parse refs/tags/$env:RELEASE_TAG)" >> $env:GITHUB_OUTPUT
+          "archive=$((Get-FileHash build/verified/*.zip).Hash)" >> $env:GITHUB_OUTPUT
+          "notes=$((Get-FileHash build/verified/notes.md).Hash)" >> $env:GITHUB_OUTPUT
+
+      - name: Transfer only the checked installer, checksum and notes
+        if: github.event_name == 'push'
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installer-${{ github.run_attempt }}
+          path: build/verified/
+          if-no-files-found: error
+          retention-days: 7
+
+  draft:
+    if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 5
+    concurrency:
+      group: installer-draft-${{ github.ref_name }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+      - name: Check out the workflow revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: tools
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact }}
+          merge-multiple: true
+          path: verified
+
+      - name: Check the remote tag and prepare the draft
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_OBJECT: ${{ needs.build.outputs.object }}
+          ARCHIVE_HASH: ${{ needs.build.outputs.archive }}
+          NOTES_HASH: ${{ needs.build.outputs.notes }}
+        run: |
+          ./tools/release/draft.ps1 -EventName $env:GITHUB_EVENT_NAME -Tag $env:GITHUB_REF_NAME -Repository $env:GITHUB_REPOSITORY -Commit $env:GITHUB_SHA -TagObject $env:TAG_OBJECT -Artifact verified -ArchiveHash $env:ARCHIVE_HASH -NotesHash $env:NOTES_HASH
