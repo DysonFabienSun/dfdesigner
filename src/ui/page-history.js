@@ -22,11 +22,12 @@ function drawing(kind, direction) {
 
 function historyButton(direction, step) {
   const label = direction < 0 ? 'olderArrow' : 'newerArrow';
+  const shortcut = direction < 0 ? '[' : ']';
   const button = localized(element('button'), node => {
-    node.title = t(label);
-    node.setAttribute('aria-label', node.title);
+    node.title = t(label) + ' · ' + shortcut;
+    node.setAttribute('aria-label', t(label));
   });
-  button.setAttribute('aria-keyshortcuts', direction < 0 ? '[' : ']');
+  button.setAttribute('aria-keyshortcuts', shortcut);
   const arrow = drawing('arrow', direction);
   const bracket = drawing('bracket', direction);
   button.append(...(direction < 0 ? [arrow, bracket] : [bracket, arrow]));
@@ -39,7 +40,8 @@ export function createPageHistory(initial, navigate, onSelection) {
   const joined = element('div', 'page-history-joined');
   const tag = element('span', 'page-version-tag');
   const age = element('span', 'page-version-age');
-  const status = localized(element('span', 'page-older'), node => { node.textContent = t('olderVersion'); });
+  const label = element('span', 'page-version-label');
+  const latest = localized(element('button', 'page-latest'), node => { node.textContent = t('toLatest'); });
   let versions = initial;
   let archive;
   let enabled = true;
@@ -50,27 +52,28 @@ export function createPageHistory(initial, navigate, onSelection) {
     group.hidden = !enabled || !versions.length;
     previous.disabled = index <= 0;
     next.disabled = index < 0 || index >= versions.length - 1;
-    status.hidden = !archive;
+    latest.disabled = !archive;
+    localized(label, node => { node.textContent = t(archive ? 'olderVersion' : 'version'); });
     const version = versions[index];
     onSelection(version, versions.at(-1));
-    tag.textContent = version?.tag ?? '';
+    tag.title = tag.textContent = version?.tag ?? '';
     localized(age, node => { node.textContent = version ? ' · ' + ago(version.savedAt, Date.now()) : ''; });
   }
-  function step(direction) {
-    if (group.hidden) return false;
-    const index = selected() + direction;
-    if (index < 0 || index >= versions.length) return false;
+  function select(index) {
+    if (group.hidden || index < 0 || index >= versions.length) return false;
     archive = index === versions.length - 1 ? undefined : versions[index].id;
     navigate(archive);
     render();
     return true;
   }
+  const step = direction => select(selected() + direction);
+  latest.onclick = () => select(versions.length - 1);
   const previous = historyButton(-1, step);
   const next = historyButton(1, step);
   const text = element('span', 'page-version');
   text.append(tag, age);
   joined.append(previous, text, next);
-  group.append(status, joined);
+  group.append(label, joined, latest);
   render();
   return {
     group, step,
