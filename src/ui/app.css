@@ -348,19 +348,15 @@ button, .pass-link { border-radius: var(--dfs-radius); }
 }
 
 .pass-labels { flex: 1; min-width: 0; }
-.pass-header:has(.fit-badge:not([hidden])) { flex-wrap: wrap; row-gap: 0; }
-.pass-header:has(.fit-badge:not([hidden])) .pass-labels { flex: 1 1 17rem; }
+.project-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; }
 .fit-badge {
   flex: none;
-  align-self: center;
-  padding: 2px 7px;
-  border: 1px solid #5a4a2a;
-  border-radius: 999px;
-  background: #231d12;
+  margin-inline-start: auto;
   color: var(--dfs-status-attention);
-  font: 600 12px/1.4 var(--dfs-font-mono);
+  font: 600 12px/1 var(--dfs-font-mono);
   white-space: nowrap;
 }
+[data-theme=light] .fit-badge { color: #865000; }
 :lang(zh) .fit-badge { font-family: var(--dfs-font-ui); }
 .pass-header h1 { margin: 2px 0 4px; font-size: 26px; font-weight: 650; overflow-wrap: anywhere; }
 .breadcrumb { color: var(--dfs-night-text2); font-size: 13px; overflow-wrap: anywhere; }
@@ -478,7 +474,7 @@ button, .pass-link { border-radius: var(--dfs-radius); }
   flex-shrink: 0;
   padding: 0 16px 0 24px;
 }
-.header-compact .pass-labels { display: contents; }
+.header-compact .pass-labels, .header-compact .project-line { display: contents; }
 .header-compact .pass-header::before { content: ''; flex: 1; order: 3; }
 .header-compact .pass-header h1 {
   order: 1;
@@ -491,7 +487,9 @@ button, .pass-link { border-radius: var(--dfs-radius); }
 }
 .header-compact .breadcrumb { position: relative; top: 2px; order: 2; flex: none; margin-inline-start: -6px; white-space: nowrap; }
 .header-compact .pass-notice { order: 4; flex: none; margin: 0; white-space: nowrap; }
-.header-compact .fit-badge { order: 5; }
+.header-compact .fit-badge { order: 5; margin-inline-start: 0; }
+/* Align the monospace digits with the timestamp. Chinese already uses the UI font. */
+.header-compact .fit-badge:lang(en) { position: relative; top: 1px; }
 .header-compact .item-time { order: 6; margin: 0; font-size: 13px; }
 .header-compact .back {
   flex: none;

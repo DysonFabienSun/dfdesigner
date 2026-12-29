@@ -250,7 +250,9 @@ function header(pass, backLabel, shown) {
     const place = [pass.imported ? t('imported') : pass.project, subjectName(pass.subject)].filter(Boolean).join(' / ');
     node.title = node.textContent = [place, tag].filter(Boolean).join(' · ');
   });
-  labels.append(breadcrumb);
+  const projectLine = element('div', 'project-line');
+  projectLine.append(breadcrumb);
+  labels.append(projectLine);
   const title = element('h1', '', text);
   title.title = title.textContent;
   labels.append(title);
@@ -426,7 +428,7 @@ export function displayPass(pass, itemName) {
       const edge = element('span', 'fit-edge');
       badge.hidden = edge.hidden = true;
       edge.setAttribute('aria-hidden', 'true');
-      heading.querySelector('.pass-labels').after(badge);
+      heading.querySelector('.project-line').append(badge);
       full.append(edge);
       activeFrame.fitBadge = badge;
       activeFrame.fitEdge = edge;
