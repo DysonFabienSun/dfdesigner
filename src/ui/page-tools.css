@@ -40,6 +40,9 @@
 .page-bracket { stroke: var(--page-tools-lead); stroke-width: 1.5; }
 .page-version-tag.archived { font-style: italic; }
 .page-version-label { color: var(--dfs-night-text2); font-size: 12px; }
+/* Centre the text on the arrows without moving the buttons or their hit areas. */
+.page-version, .page-version-label, .page-compare-button > span { position: relative; top: -1px; }
+.page-tools .page-latest { padding-block: 0 2px; }
 .page-stage { overflow: hidden; }
 .awaiting-paint, .restoring-scroll { opacity: 0; }
 .page-stage.fixed-size > .board-frame {
