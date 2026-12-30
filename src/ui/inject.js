@@ -178,6 +178,13 @@
     if (status.textContent !== message) status.textContent = message;
   }
 
+  // Boards may redraw children in response to even a same-value attribute write.
+  function setHighlight(element, state) {
+    if (element.dataset.dfd === state) return;
+    if (state === undefined) element.removeAttribute('data-dfd');
+    else element.dataset.dfd = state;
+  }
+
   function applyText() {
     for (const field of document.querySelectorAll(textSelector)) {
       if (readOnly) field.readOnly = true;
@@ -189,8 +196,7 @@
       }
       // Never replace what the owner is typing.
       if (!unsaved.has(q) && field !== document.activeElement && field.value !== text) field.value = text;
-      if (text) field.dataset.dfd = 'selected';
-      else field.removeAttribute('data-dfd');
+      setHighlight(field, text ? 'selected' : undefined);
     }
   }
 
@@ -220,9 +226,10 @@
       const { q, opt } = option.dataset;
       const saved = answer(q);
       option.toggleAttribute('data-dfd-explicit', saved.option === opt);
-      if (saved.option === 'deny') option.dataset.dfd = 'denied';
-      else if (selected.has(q) || saved.text) option.dataset.dfd = selected.get(q) === opt ? 'selected' : 'dim';
-      else option.removeAttribute('data-dfd');
+      let state;
+      if (saved.option === 'deny') state = 'denied';
+      else if (selected.has(q) || saved.text) state = selected.get(q) === opt ? 'selected' : 'dim';
+      setHighlight(option, state);
     }
     applyText();
   }
