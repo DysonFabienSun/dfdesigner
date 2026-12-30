@@ -40,7 +40,7 @@ export function createPageHistory(initial, navigate, onSelection) {
   const joined = element('div', 'page-history-joined');
   const tag = element('span', 'page-version-tag');
   const age = element('span', 'page-version-age');
-  const label = element('span', 'page-version-label');
+  const label = localized(element('span', 'page-version-label'), node => { node.textContent = t('version'); });
   const latest = localized(element('button', 'page-latest'), node => { node.textContent = t('toLatest'); });
   let versions = initial;
   let archive;
@@ -53,7 +53,7 @@ export function createPageHistory(initial, navigate, onSelection) {
     previous.disabled = index <= 0;
     next.disabled = index < 0 || index >= versions.length - 1;
     latest.disabled = !archive;
-    localized(label, node => { node.textContent = t(archive ? 'olderVersion' : 'version'); });
+    tag.classList.toggle('archived', Boolean(archive));
     const version = versions[index];
     onSelection(version, versions.at(-1));
     tag.title = tag.textContent = version?.tag ?? '';

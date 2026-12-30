@@ -38,6 +38,7 @@
 .page-version { min-width: 0; padding: 0 8px; text-align: center; color: var(--dfs-night-text2); font-size: 13px; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; }
 .page-arrow, .page-bracket { display: block; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; }
 .page-bracket { stroke: var(--page-tools-lead); stroke-width: 1.5; }
+.page-version-tag.archived { font-style: italic; }
 .page-version-label { color: var(--dfs-night-text2); font-size: 12px; }
 .page-stage { overflow: hidden; }
 .awaiting-paint, .restoring-scroll { opacity: 0; }
@@ -50,6 +51,15 @@
 }
 .page-stage > .compare-latest { position: absolute; inset: 0; pointer-events: none; }
 .page-stage.fixed-size > .compare-latest { inset: 50% auto auto 50%; }
+/* Keep the second click in the same place even when the stop label is shorter. */
+.page-compare-button { display: grid; place-items: center; }
+.page-compare-button > span { grid-area: 1 / 1; }
+.page-compare-button[aria-pressed="false"] .compare-stop,
+.page-compare-button[aria-pressed="true"] > :not(.compare-stop) { visibility: hidden; }
+.page-tools button.page-compare-button[aria-pressed="true"] {
+  background: var(--dfs-lead);
+  color: var(--dfs-on-lead);
+}
 .page-tools .compare-short { display: none; }
 .compare-layer { position: absolute; touch-action: none; overflow: hidden; }
 .compare-layer > span {

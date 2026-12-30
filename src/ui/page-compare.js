@@ -4,11 +4,19 @@ import { frameScroll } from './page-history.js';
 import { frameReady, loadFrame } from './frame-scroll.js';
 
 export function createPageCompare(board, stage, liveUrl) {
-  const button = localized(element('button', 'page-tool-button page-compare-button'), node => {
-    node.replaceChildren(element('span', 'compare-long', t('compareLatest')), element('span', 'compare-short', t('compare')));
-    node.setAttribute('aria-label', t('compareLatest'));
-  });
   let latest;
+  const button = element('button', 'page-tool-button page-compare-button');
+  function renderButton() {
+    button.setAttribute('aria-pressed', String(Boolean(latest)));
+    button.setAttribute('aria-label', t(latest ? 'stopComparing' : 'compareLatest'));
+  }
+  localized(button, node => {
+    node.replaceChildren(
+      element('span', 'compare-long', t('compareLatest')), element('span', 'compare-short', t('compare')),
+      element('span', 'compare-long compare-stop', t('stopComparing')), element('span', 'compare-short compare-stop', t('stopCompareShort')),
+    );
+    renderButton();
+  });
   let layer;
   let handle;
   let left;
@@ -41,7 +49,7 @@ export function createPageCompare(board, stage, liveUrl) {
     latest.remove();
     layer.remove();
     latest = undefined;
-    button.setAttribute('aria-pressed', 'false');
+    renderButton();
     return true;
   }
 
@@ -101,12 +109,11 @@ export function createPageCompare(board, stage, liveUrl) {
       scroll.y = Math.max(0, scroll.y + event.deltaY * multiplier / (board.scale || 1));
       sync();
     }, { passive: false });
-    button.setAttribute('aria-pressed', 'true');
+    renderButton();
     layout();
     handle.focus();
   }
 
-  button.setAttribute('aria-pressed', 'false');
   button.onclick = () => { if (!close()) open(); };
   return {
     button, layout, close,
