@@ -237,7 +237,25 @@ function backToPass() {
   if (id && item) location.hash = route(id);
 }
 
-localized(document.querySelector('#pass-navigation'), node => node.setAttribute('aria-label', t('passes')));
+const navigation = localized(document.querySelector('#pass-navigation'), node => node.setAttribute('aria-label', t('passes')));
+// Only an explicit Project or Feed selection restores a card. Leave normal link navigation intact.
+navigation.addEventListener('click', async event => {
+  const link = event.target.closest('.pass-tree .pass-link');
+  if (!link || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  const id = link.closest('.pass-row').dataset.passId;
+  const card = () => navigation.querySelector(`.recent:not(.board-results) [data-pass-id="${id}"]`);
+  if (!card()) {
+    try {
+      await api('/api/pass/' + id + '/recent', {});
+    } catch {
+      setStatus(() => t('saveStateFailed'));
+      return;
+    }
+    await refreshPasses();
+    if (currentRoute().id !== id) return;
+  }
+  card()?.scrollIntoView({ block: 'nearest' });
+});
 const search = localized(document.querySelector('#board-search'), node => {
   node.placeholder = t('searchBoards');
   node.setAttribute('aria-label', node.placeholder);

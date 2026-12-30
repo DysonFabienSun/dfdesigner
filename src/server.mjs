@@ -379,6 +379,12 @@ async function handle(request, response, pathname) {
       await registry.clearMark(leftPath[1]);
       return json(response, 200, { ok: true });
     }
+    const recentPath = /^\/api\/pass\/([a-f0-9]{12})\/recent$/.exec(pathname);
+    if (recentPath) {
+      const saved = await registry.bringToRecent(recentPath[1]);
+      if (!saved) return json(response, 404, { error: 'Unknown pass' });
+      return json(response, 200, { ok: true });
+    }
     const unreadPath = /^\/api\/pass\/([a-f0-9]{12})\/unread$/.exec(pathname);
     if (unreadPath) {
       const saved = await registry.markUnread(unreadPath[1], (await readBody(request))?.pull === true);

@@ -65,6 +65,21 @@ export function createRegistry(dataDir) {
     return resolvePasses(passes, roots, apps);
   };
 
+  function updateRecent(id, { unread, pull }, now) {
+    return enqueue(async () => {
+      const registry = await read();
+      const pass = registry.passes.find(pass => pass.id === id);
+      if (!pass) return null;
+      if (unread) {
+        pass.mark = 'unread';
+        delete pass.seen;
+      }
+      if (pull) pass.recentAt = now.toISOString();
+      await writeAtomic(file, JSON.stringify(registry, null, 2) + '\n');
+      return pass;
+    });
+  }
+
   return {
     list,
     setPage(id, enabled) {
@@ -101,16 +116,10 @@ export function createRegistry(dataDir) {
     },
     // `pull` puts a board that is no longer in Recent back at the top of it.
     markUnread(id, pull = false, now = new Date()) {
-      return enqueue(async () => {
-        const registry = await read();
-        const pass = registry.passes.find(pass => pass.id === id);
-        if (!pass) return null;
-        pass.mark = 'unread';
-        delete pass.seen;
-        if (pull) pass.recentAt = now.toISOString();
-        await writeAtomic(file, JSON.stringify(registry, null, 2) + '\n');
-        return pass;
-      });
+      return updateRecent(id, { unread: true, pull }, now);
+    },
+    bringToRecent(id, now = new Date()) {
+      return updateRecent(id, { pull: true }, now);
     },
     clearMarks() {
       return enqueue(async () => {

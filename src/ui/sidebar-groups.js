@@ -11,7 +11,7 @@ export function groupBy(passes, field) {
 // A missing or empty folder keeps its registry entry so search can still find it.
 export const availableBoard = pass => !pass.missing && !pass.empty;
 
-// A board marked as unread can be pulled back into Recent without changing when it was last shown.
+// Opening from All boards or marking unread can restore a card without changing its shown age.
 export function recentTime(pass) {
   return pass.recentAt > pass.lastShownAt ? pass.recentAt : pass.lastShownAt;
 }

@@ -144,6 +144,19 @@ test('a shown pass is new until it has been seen, then updated', async context =
   assert.equal((await show('d03-third')).mark, 'updated');
 });
 
+test('restoring a card from All boards changes only its Recent timestamp', async context => {
+  const directory = await mkdtemp(path.join(tmpdir(), 'dfd-recent-'));
+  context.after(() => rm(directory, { recursive: true, force: true }));
+  const registry = createRegistry(directory);
+  const { id } = await registry.register('D:/fixture/project/passes/d01-first', {});
+  await registry.markSeen(id);
+  const before = await registry.get(id, {});
+  const now = new Date(Date.parse(before.lastShownAt) + 1000);
+  await registry.bringToRecent(id, now);
+  assert.deepEqual(await registry.get(id, {}), { ...before, recentAt: now.toISOString() });
+  assert.equal(await registry.bringToRecent('000000000000'), null);
+});
+
 test('a board marked as unread stays so until read, and shows again as updated', async context => {
   const directory = await mkdtemp(path.join(tmpdir(), 'dfd-marks-'));
   context.after(() => rm(directory, { recursive: true, force: true }));
