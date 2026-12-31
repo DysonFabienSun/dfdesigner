@@ -2,6 +2,10 @@
 
 The [Windows installer workflow](../.github/workflows/release-windows.yml) tests an extracted installer on Windows. An authorized push of an annotated version tag can create a **draft**. Publication requires separate approval. Local ZIP delivery is independent.
 
+## Next release
+
+Review [pending changes](pending.md) against the commits and full diff since the base tag. Include completed improvements in the queue as they land. Recording a change grants no release permission. Keep queue maintenance separate from version preparation. After publication, advance the base and retain any later work.
+
 ## Check locally
 
 Use Windows, PowerShell 7.4 or later, Git, Node 24 and npm. Run commands at the repository root. Keep GitHub credentials out of packaging and tests. Use an authenticated GitHub CLI only for the hosted steps.
