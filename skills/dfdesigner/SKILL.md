@@ -35,7 +35,7 @@ An owner can use **Copy board** on an open HTML board to put a standalone HTML f
 
 `dfd show` prints a line such as `In the sidebar: Recipes › Card layout · D6`. Whenever you mention a pass in chat, use its name and tag exactly as that line gives them, for example **Card layout · D6**. Don't call it only "the board", "the results page" or a name the sidebar doesn't show. Give every pass you mention in the same reply its own name and tag, and keep a tag unique within its subject: a revision of D6 is D6b.
 
-In Orca, make each exact sidebar name and tag a Markdown link, for example `[Card layout · D6](URL)`. Replace `URL` with the complete address printed after `Open in DFDesigner:` by that pass’s successful `dfd show`, including with `--no-window`. Use the file’s own show link to open that item. For an already registered folder, `dfd link <id>` prints its link and current sidebar location without showing it again. Use the ID from show, never a tag, project name or local path. If no link is available, give the sidebar name and tag alone. If the server has stopped, open DFDesigner from Start before retrying the link.
+Across all projects, start every DFDesigner chat link with `DFD · ` inside the clickable label. For passes and individual items, follow it with the exact sidebar name and tag, as in `[DFD · Card layout · D6](URL)`. Use the prefix once and only for DFDesigner links. Keep sidebar titles, tags, URLs and ordinary file or web links unchanged. Replace `URL` with the complete address printed after `Open in DFDesigner:` by that pass’s successful `dfd show`, including with `--no-window`. Use the file’s own show link to open that item. For an already registered folder, `dfd link <id>` prints its link and current sidebar location without showing it again. Use the ID from show, never a tag, project name or local path. If no link is available, give the sidebar name and tag alone. If the server has stopped, open DFDesigner from Start before retrying the link.
 
 ### Give every choice in chat too
 
@@ -57,11 +57,11 @@ For example:
 
 > Two boards need your choices.
 >
-> **Card layout · D6** has one question. How should the cards fit?
+> [DFD · Card layout · D6](URL1) has one question. How should the cards fit?
 > - `D6-Q1A` Grid — two cards per row for comparison.
 > - `D6-Q1B` List — one wide card per row for reading.
 >
-> **Card colours · D7** has one question. Which accent should mark the selected card?
+> [DFD · Card colours · D7](URL2) has one question. Which accent should mark the selected card?
 > - `D7-Q1A` Cyan — a cool blue-green outline.
 > - `D7-Q1B` Amber — a warm gold outline.
 >
