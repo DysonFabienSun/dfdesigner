@@ -69,6 +69,12 @@ For example:
 
 Give each board its own tag, or use its name in the reply if it has none. A pass's tag covers every board in it. When boards go out together, write the tag into each board's hint too: "reply **picks D6** in chat". If a board is only there to look at, say that it needs no answer. When a reply settles one board, name the ones still waiting. Once only one is left, plain `picks` works again. If a second board appears while the first is still open, send the whole list again.
 
+## Image previews inside HTML boards
+
+DFDesigner handles standalone images. For a custom image preview inside a board, use a modal dialog. Close it on Escape, the close button, or a click on the backdrop or empty space around the image. Count an outside click only when the press and release both occur outside the image and controls. Keep zoom on the image itself. Leave the preview open after a drag or a control interaction.
+
+Before handoff, test the backdrop and the empty margins separately. Check that zoom and any navigation still work.
+
 ## Board starters
 
 DFDesigner sets `data-dfd-theme` on the HTML root before styles apply and updates it while the board is open. Keep the board dark by default for opening it outside DFDesigner. Apply the theme to the board's surroundings. The design preview keeps its own palette, and a light and dark design can show both versions or offer a switch.

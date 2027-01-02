@@ -14,5 +14,6 @@ Suggested version: `v1.8.1` (patch, unconfirmed)
 | Skip redundant writes when board highlights redraw. | `7433d29` |
 | Prefix DFDesigner links in chat with “DFD · ” so previews stand out from file links. | `00dc3a1` |
 | Shorten the English and Chinese setup guides and focus on first use. | `93414b1` |
+| Guide board authors to close custom image previews on outside clicks and Escape. | `skills/dfdesigner/SKILL.md` |
 
 These changes are on main. Release approval is still pending.
