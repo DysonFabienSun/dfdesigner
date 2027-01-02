@@ -31,6 +31,31 @@ Use a shared preview when it needs more room than each option card. See the sele
 
 Let the owner try a background or scale with the switches and slider in [board-preview.html](board-preview.html). These values are not saved. If you need the answer, make it a question.
 
+## Image previews
+
+Copy [image-preview.js](image-preview.js) beside the board. Load it once after the body opens. Pass full image paths, including for cards that show thumbnails. The helper controls the modal and copies the full image in DFDesigner.
+
+```html
+<button id="enlarge">Enlarge</button>
+<script src="image-preview.js"></script>
+<script>
+const images = [
+  { src: 'before.png', label: 'Original' },
+  { src: 'after.png', label: 'Revision' }
+];
+let index = 1;
+const preview = DFDPreview.create({ step: by => show(index + by) });
+function show(i) {
+  index = (i + images.length) % images.length;
+  preview.show({ ...images[index], reference: images[0],
+    neighbors: [-1, 1].map(by => images[(index + by + images.length) % images.length].src) });
+}
+document.getElementById('enlarge').onclick = () => show(index);
+</script>
+```
+
+For one picture, omit `step` and call `preview.show({src, label})`. Hold H to see the supplied reference or the first image opened. Use `reset: true` for an unrelated crop. Pass extra buttons or selectors as `controls` and a cleanup function as `onClose` to `create`. To add Copy image beside an inline preview, call `DFDPreview.bindCopy(button, () => fullSizeImageElement)` and call its returned reset function when the selection changes.
+
 ## Before and after
 
 Show the starting point beside the change so the owner can judge the difference.

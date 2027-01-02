@@ -3,6 +3,35 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 
+test('PNG copy uses a private reply port for the live board load only', async () => {
+  const code = await readFile(new URL('../src/ui/inject.js', import.meta.url), 'utf8');
+  const origin = 'http://127.0.0.1:47800';
+  const png = new Blob(['test'], { type: 'image/png' });
+  const sent = [];
+  function bridge(query) {
+    const window = {
+      addEventListener() {},
+      parent: { postMessage(data, target, [port]) {
+        sent.push([data.type, data.load, data.png, target]);
+        port.postMessage(sent.length === 1);
+        port.close();
+      } },
+    };
+    const document = {
+      currentScript: { src: origin + '/inject.js?' + query },
+      readyState: 'loading', addEventListener() {},
+    };
+    runInNewContext(code, { URL, document, window, MessageChannel, setTimeout, clearTimeout });
+    return window.dfdCopyPng;
+  }
+  assert.equal(bridge('archive=1&load=abc'), undefined);
+  assert.equal(bridge(''), undefined);
+  const copy = bridge('load=abc');
+  await copy(png);
+  assert.deepEqual(sent[0], ['dfd-copy-png', 'abc', png, origin]);
+  await assert.rejects(copy(png), /PNG copy failed/);
+});
+
 test('child changes style new options without rewriting unchanged highlights', async () => {
   const writes = [];
   function element(opt) {

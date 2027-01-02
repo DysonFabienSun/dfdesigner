@@ -361,7 +361,7 @@ const fileDrag = wireFileDrop(() => {
   resetSearch();
   return refreshPasses();
 }, setStatus);
-window.addEventListener('message', event => {
+window.addEventListener('message', async event => {
   if (pageComparison(event, fileDrag)) return;
   const board = boardFrame();
   if (!board || event.origin !== boardOrigin || event.source !== board.frame.contentWindow) return;
@@ -383,6 +383,25 @@ window.addEventListener('message', event => {
   }
   if (type === 'dfd-dismiss') {
     if (document.activeElement === board.frame && navigator.userActivation?.isActive) dismissActive(board.id);
+    return;
+  }
+  if (type === 'dfd-copy-png') {
+    const port = event.ports[0];
+    if (!port) return;
+    const { png } = event.data;
+    try {
+      if (board.archive || document.activeElement !== board.frame || !document.hasFocus() ||
+          !navigator.userActivation?.isActive || !(png instanceof Blob) ||
+          png.type !== 'image/png' || !png.size || png.size > 50_000_000) {
+        return port.postMessage(false);
+      }
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+      port.postMessage(true);
+    } catch {
+      port.postMessage(false);
+    } finally {
+      port.close();
+    }
     return;
   }
   if (type === 'dfd-step' && [1, -1].includes(event.data.direction)) return stepFromKey(event.data.direction);

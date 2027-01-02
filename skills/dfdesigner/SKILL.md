@@ -7,6 +7,10 @@ description: Show HTML boards, images, GIFs, and videos to the owner in DFDesign
 
 DFDesigner, DFD (or `dfd`) for short, is a local viewer for design passes. Run the `dfd` command if it is on PATH. Otherwise resolve this skill directory through any junction, then run `node "<resolved skill directory>/../../bin/dfd.mjs"`.
 
+## Reuse existing tools before building a board
+
+For new boards and revisions, check the project's existing passes, generators and components first. Use DFDesigner's built-in media viewer, page comparison, saved choices and folder actions wherever they fit. For a custom board, start from the working examples in `reference/`. Reuse the shared interaction code unchanged and keep the board's content and layout separate. When something is missing, extend the smallest suitable shared helper instead of maintaining separate implementations in each board.
+
 ## Show a pass
 
 - Name the pass folder with a lowercase, hyphenated slug of two to four words. The folder name supplies the sidebar title, and a leading number or ID becomes a tag: `06-crops` shows as Crops with the tag 06, `d06-crops` as Crops with the tag D6. If you call the pass something in chat, such as D6, P24 or V2, start the folder name with that ID. For an existing folder use `--title "D6 Crops"`.
@@ -71,9 +75,9 @@ Give each board its own tag, or use its name in the reply if it has none. A pass
 
 ## Image previews inside HTML boards
 
-DFDesigner handles standalone images. For a custom image preview inside a board, use a modal dialog. Close it on Escape, the close button, or a click on the backdrop or empty space around the image. Count an outside click only when the press and release both occur outside the image and controls. Keep zoom on the image itself. Leave the preview open after a drag or a control interaction.
+Use the native viewer for standalone images. For images inside an HTML board, copy `reference/image-preview.js` unchanged alongside the HTML and use [the preview example](reference/what-boards-can-do.md#image-previews). Have the generator refresh that file from this skill when rebuilding. Keep each pass self-contained. Use the helper's Copy image action for full-resolution images. The embedded viewer blocks download links.
 
-Before handoff, test the backdrop and the empty margins separately. Check that zoom and any navigation still work.
+Click a thumbnail to open the preview. A click on the enlarged image does nothing. Never add click-to-zoom or double-click-to-zoom. Use the wheel at the pointer, drag to pan, use Fit or actual pixels, browse with the arrows, and hold H to compare. Keep the current image visible until the next one decodes. Preserve framing across related images. Before handoff, test clicks at fit and while zoomed, rapid arrows, dragging and releasing, Escape, an outside click, and copying an original from a cropped preview. A drag or control click must leave the preview open.
 
 ## Board starters
 

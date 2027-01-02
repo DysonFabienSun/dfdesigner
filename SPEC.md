@@ -48,6 +48,12 @@ One place to see what agents make for review: HTML boards, images, GIFs and vide
 
 Served HTML receives `data-dfd-theme="dark"` or `data-dfd-theme="light"` on the root before styles apply. The viewer updates it without reloading. The browser's `prefers-color-scheme` is independent. Both starters use the theme for their surroundings and retain the preview palette.
 
+## Shared image previews inside HTML boards
+
+The agent skill supplies `reference/image-preview.js` for boards with custom content. The preview opens over the board and fits the source image. Wheel zoom follows the pointer, dragging pans, 0 fits, and 1 shows actual pixels. Clicking the enlarged image leaves it unchanged. Arrows browse related items at the same framing. Hold H to compare with a supplied reference or the first opened item. Keep the previous image visible until the latest requested image decodes. Escape, Close and a click in the empty stage dismiss the preview. A drag does not dismiss it.
+
+Copy image writes the original image as PNG, regardless of the current crop. The viewer accepts a PNG blob up to 50 MB from the focused live board with recent user activation, checking the origin, source window and load ID. Imported documents and archived versions cannot use the bridge. Boards receive success or failure only. The iframe sandbox stays in place.
+
 ## Language
 - The viewer is in English or Simplified Chinese. It follows the system language until someone chooses: Settings opened by the gear at the right of the app title chooses System, English or 简体中文, and `dfd language [system|en|zh-CN]` reads or sets the choice. The choice is saved in `state.json` and applies to an open viewer at once, without reloading the board.
 - System languages other than Chinese use English. The app name, file and pass names, and board content are never translated. Command-line output and server logs stay English.

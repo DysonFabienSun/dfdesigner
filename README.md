@@ -28,6 +28,8 @@ Clicks save your choices locally. **Your agent waits for your reply.** You can a
 
 Ask your agent to **open the DFD guide** for help with search, screen sizes, version comparisons and sharing boards as HTML, PNG or PDF.
 
+On boards with the shared image preview, use the wheel to zoom, drag to pan and hold H to compare. **Copy image** copies the full picture.
+
 ## Local files
 
 DFD listens only on `127.0.0.1` (ports 47800 and 47801 by default). The default data folder is `%LOCALAPPDATA%\DFDesigner`. In design folders it writes only `selections.yaml` and previews under `.dfd/snapshots/`. HTML boards can run scripts, so open only boards you trust.

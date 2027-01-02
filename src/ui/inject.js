@@ -20,6 +20,21 @@
     }, true);
   }
   const readOnly = script.searchParams.has('archive');
+  // Keep the board sandbox intact. Only the focused viewer can write a PNG.
+  if (!readOnly && load) {
+    window.dfdCopyPng = png => new Promise((resolve, reject) => {
+      const { port1, port2 } = new MessageChannel();
+      function finish(ok) {
+        clearTimeout(timer);
+        port1.close();
+        if (ok) resolve();
+        else reject(new Error('PNG copy failed'));
+      }
+      const timer = setTimeout(() => finish(false), 10000);
+      port1.onmessage = event => finish(event.data === true);
+      window.parent.postMessage({ type: 'dfd-copy-png', load, png }, viewerOrigin, [port2]);
+    });
+  }
   const optionSelector = '[data-q][data-opt]';
   const textSelector = 'textarea[data-q][data-text], input[data-q][data-text]';
   const rootScroller = () => document.scrollingElement;
@@ -259,6 +274,8 @@
 
   let lastFit;
   function reportFit() {
+    // Panning intentionally clips the zoomed photo. Keep the underlying board's fit.
+    if (document.querySelector('dialog.dfd-preview[open]')?.open) return;
     const declared = declaredWidth();
     const width = window.innerWidth;
     const scrollbar = width - document.documentElement.clientWidth;
